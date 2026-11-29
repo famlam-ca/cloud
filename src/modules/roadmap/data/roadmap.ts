@@ -27,6 +27,11 @@ export const roadmap = [
         title: "Instance details",
       },
       {
+        note: "Bell in the header for system announcements, ahead of backups",
+        status: "in-progress",
+        title: "Notification system",
+      },
+      {
         status: "completed",
         title: "Activity log noise",
       },
@@ -56,11 +61,6 @@ export const roadmap = [
         note: "DB-backed permission matrix with editable roles and per-member overrides",
         status: "todo",
         title: "Per-org permissions / access control",
-      },
-      {
-        note: "Bell in the header for system announcements, ahead of backups",
-        status: "todo",
-        title: "Notification system",
       },
       {
         status: "todo",
