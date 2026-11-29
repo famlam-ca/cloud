@@ -1,4 +1,4 @@
-import { isNull, relations, sql } from "drizzle-orm"
+import { isNotNull, isNull, relations, sql } from "drizzle-orm"
 import {
   check,
   foreignKey,
@@ -13,6 +13,7 @@ import type * as z from "zod"
 
 import type { ActivityType, activityUserSchema } from "@/schemas/activity"
 import type { NotificationType } from "@/schemas/notification"
+import type { PermissionKey } from "@/server/permissions/registry"
 
 export const createTable = pgTableCreator((name) => name)
 
@@ -600,6 +601,70 @@ export const apikey = createTable(
     index("apikey_configId_idx").on(t.configId),
     index("apikey_referenceId_idx").on(t.referenceId),
     index("apikey_key_idx").on(t.key),
+  ],
+)
+
+export const accessBindingTable = createTable(
+  "access_binding",
+  (d) => ({
+    createdAt: d.timestamp("created_at").defaultNow().notNull(),
+    createdByUserId: d
+      .text("created_by_user_id")
+      .references(() => user.id, { onDelete: "set null" }),
+    id: d.text("id").primaryKey(),
+    instanceId: d
+      .text("instance_id")
+      .references(() => instanceTable.id, { onDelete: "cascade" }),
+    memberId: d
+      .text("member_id")
+      .notNull()
+      .references(() => member.id, { onDelete: "cascade" }),
+    role: d.text("role").notNull(),
+  }),
+  (t) => [
+    index("access_binding_instanceId_idx").on(t.instanceId),
+    index("access_binding_memberId_idx").on(t.memberId),
+    uniqueIndex("access_binding_instance_unique_idx")
+      .on(t.memberId, t.role, t.instanceId)
+      .where(isNotNull(t.instanceId)),
+    uniqueIndex("access_binding_org_unique_idx")
+      .on(t.memberId, t.role)
+      .where(isNull(t.instanceId)),
+  ],
+)
+
+export const accessOverrideTable = createTable(
+  "access_override",
+  (d) => ({
+    createdAt: d.timestamp("created_at").defaultNow().notNull(),
+    createdByUserId: d
+      .text("created_by_user_id")
+      .references(() => user.id, { onDelete: "set null" }),
+    effect: d.text("effect").$type<"allow" | "deny">().notNull(),
+    id: d.text("id").primaryKey(),
+    instanceId: d
+      .text("instance_id")
+      .references(() => instanceTable.id, { onDelete: "cascade" }),
+    memberId: d
+      .text("member_id")
+      .notNull()
+      .references(() => member.id, { onDelete: "cascade" }),
+    permission: d.text("permission").$type<PermissionKey>().notNull(),
+    reason: d.text("reason"),
+  }),
+  (t) => [
+    check(
+      "access_override_effect_check",
+      sql`${t.effect} in ('allow', 'deny')`,
+    ),
+    index("access_override_instanceId_idx").on(t.instanceId),
+    index("access_override_memberId_idx").on(t.memberId),
+    uniqueIndex("access_override_instance_unique_idx")
+      .on(t.memberId, t.permission, t.instanceId)
+      .where(isNotNull(t.instanceId)),
+    uniqueIndex("access_override_org_unique_idx")
+      .on(t.memberId, t.permission)
+      .where(isNull(t.instanceId)),
   ],
 )
 

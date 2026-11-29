@@ -6,28 +6,27 @@ import {
   ownerAc,
 } from "better-auth/plugins/organization/access"
 
+import { PERMISSION_KEYS, toStatements } from "@/server/permissions/registry"
+import { SYSTEM_ROLE_PERMISSIONS } from "@/server/permissions/roles"
+
 const statements = {
   ...defaultStatements,
-  apiKey: ["create", "read", "update", "delete"],
-  instance: ["create", "read", "update", "delete"],
+  ...toStatements(PERMISSION_KEYS),
 } as const
 
 export const ac = createAccessControl(statements)
 
 export const ownerRole = ac.newRole({
   ...ownerAc.statements,
-  apiKey: ["create", "read", "update", "delete"],
-  instance: ["create", "read", "update", "delete"],
+  ...toStatements(SYSTEM_ROLE_PERMISSIONS.owner),
 })
 
 export const adminRole = ac.newRole({
   ...adminAc.statements,
-  apiKey: ["create", "read", "update", "delete"],
-  instance: ["create", "read", "update", "delete"],
+  ...toStatements(SYSTEM_ROLE_PERMISSIONS.admin),
 })
 
 export const memberRole = ac.newRole({
   ...memberAc.statements,
-  apiKey: ["read"],
-  instance: ["read"],
+  ...toStatements(SYSTEM_ROLE_PERMISSIONS.member),
 })

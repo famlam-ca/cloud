@@ -14,8 +14,8 @@ import {
 } from "@/schemas/firewall-rule"
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
 import { instanceFirewallRuleTable, instanceTable } from "@/server/db/schema"
+import { assertCan } from "@/server/permissions/guard"
 import { getOrgFirewallRuleOrThrow } from "@/server/queries/firewall"
-import { getOrgInstanceOrThrow } from "@/server/queries/instance"
 import { addFirewallSyncJob } from "@/server/queues/firewall-sync-queue"
 import { logActivity } from "@/server/services/activity"
 
@@ -40,11 +40,12 @@ export const firewallRuleRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await getOrgInstanceOrThrow(
-        input.instanceId,
-        ctx.organizationId,
-        ctx.session.session.userId,
-      )
+      await assertCan({
+        instanceId: input.instanceId,
+        organizationId: ctx.organizationId,
+        permission: "firewall:write",
+        userId: ctx.session.session.userId,
+      })
 
       const rule = await ctx.db.transaction(async (tx) => {
         await tx
@@ -146,6 +147,7 @@ export const firewallRuleRouter = createTRPCRouter({
         input.id,
         ctx.organizationId,
         ctx.session.session.userId,
+        "firewall:write",
       )
 
       const rule = await ctx.db.transaction(async (tx) => {
@@ -207,11 +209,12 @@ export const firewallRuleRouter = createTRPCRouter({
     .input(z.object({ instanceId: z.string() }))
     .output(z.array(selectInstanceFirewallRuleSchema))
     .query(async ({ ctx, input }) => {
-      await getOrgInstanceOrThrow(
-        input.instanceId,
-        ctx.organizationId,
-        ctx.session.session.userId,
-      )
+      await assertCan({
+        instanceId: input.instanceId,
+        organizationId: ctx.organizationId,
+        permission: "firewall:read",
+        userId: ctx.session.session.userId,
+      })
 
       return ctx.db.query.instanceFirewallRuleTable.findMany({
         orderBy: (r, { asc }) => [asc(r.priority)],
@@ -244,11 +247,12 @@ export const firewallRuleRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await getOrgInstanceOrThrow(
-        input.instanceId,
-        ctx.organizationId,
-        ctx.session.session.userId,
-      )
+      await assertCan({
+        instanceId: input.instanceId,
+        organizationId: ctx.organizationId,
+        permission: "firewall:write",
+        userId: ctx.session.session.userId,
+      })
 
       const rules = await ctx.db.query.instanceFirewallRuleTable.findMany({
         where: (r, { eq }) => eq(r.instanceId, input.instanceId),
@@ -344,11 +348,12 @@ export const firewallRuleRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await getOrgInstanceOrThrow(
-        input.instanceId,
-        ctx.organizationId,
-        ctx.session.session.userId,
-      )
+      await assertCan({
+        instanceId: input.instanceId,
+        organizationId: ctx.organizationId,
+        permission: "firewall:write",
+        userId: ctx.session.session.userId,
+      })
 
       await ctx.db
         .update(instanceTable)
@@ -415,6 +420,7 @@ export const firewallRuleRouter = createTRPCRouter({
         input.id,
         ctx.organizationId,
         ctx.session.session.userId,
+        "firewall:write",
       )
 
       const merged = {
