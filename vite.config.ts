@@ -71,5 +71,6 @@ export default defineConfig({
   },
   staged: {
     "*": "vp check --fix",
+    "src/**/*.{ts,tsx": "vp test related --run",
   },
 })
