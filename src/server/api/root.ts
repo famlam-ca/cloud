@@ -1,6 +1,7 @@
 import { toORPCRouter } from "@orpc/trpc"
 
 import { adminInstanceRouter } from "@/modules/admin/api/routers/instance"
+import { accessRouter } from "@/server/api/routers/access"
 import { activityRouter } from "@/server/api/routers/activity"
 import { firewallRuleRouter } from "@/server/api/routers/firewall-rule"
 import { instanceRouter } from "@/server/api/routers/instance"
@@ -15,6 +16,7 @@ import { sshKeyRouter } from "@/server/api/routers/sshkey"
 import { createCallerFactory, createTRPCRouter } from "./init"
 
 export const appRouter = createTRPCRouter({
+  access: accessRouter,
   activity: activityRouter,
   admin: createTRPCRouter({
     instance: adminInstanceRouter,

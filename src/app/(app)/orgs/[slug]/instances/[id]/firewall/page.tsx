@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { HydrateClient, api } from "@/lib/api/server"
 import { InstanceFirewallConfigurator } from "@/modules/dashboard/ui/instance-firewall/configurator"
 import { requireSession } from "@/server/auth/utils"
+import { requireInstancePermission } from "@/server/permissions/require"
 
 export async function generateMetadata({
   params,
@@ -24,6 +25,8 @@ export default async function Page({
   const { id: instanceId } = await params
 
   if (!instanceId) return redirect("/404")
+
+  await requireInstancePermission(instanceId, "firewall:read")
 
   await Promise.all([
     api.firewallRule.list.prefetch({ instanceId }),

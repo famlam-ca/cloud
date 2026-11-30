@@ -13,7 +13,10 @@ export default async function Layout({
 
   if (!instanceId) return redirect("/404")
 
-  await api.instance.get.prefetch({ id: instanceId })
+  await Promise.all([
+    api.instance.get.prefetch({ id: instanceId }),
+    api.access.forInstance.prefetch({ instanceId }),
+  ])
 
   return (
     <HydrateClient>
