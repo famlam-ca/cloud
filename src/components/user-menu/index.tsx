@@ -32,6 +32,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { initials } from "@/helpers/initials"
 import { authClient } from "@/lib/auth/client"
 import type { User } from "@/server/auth/utils"
 
@@ -58,7 +59,7 @@ export function UserMenuContent({ user }: { user: User }) {
           <div className="relative">
             <Avatar size="lg">
               <AvatarImage alt={user.name} src={user.image || ""} />
-              <AvatarFallback>{user.name.at(0)?.toUpperCase()}</AvatarFallback>
+              <AvatarFallback>{initials(user.name)}</AvatarFallback>
               <AvatarBadge className="bg-green-600" />
             </Avatar>
           </div>
