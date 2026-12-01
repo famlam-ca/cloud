@@ -1,0 +1,699 @@
+import { sql } from "drizzle-orm"
+/**
+ * Runs the permission code against a real Postgres. Skipped unless
+ * TEST_DATABASE_URL points at a database that has had the migrations applied.
+ * The test creates its own organizations and users and deletes them again.
+ *
+ *   TEST_DATABASE_URL=postgres://user@localhost:5432/hhn_test vp test run \
+ *     src/server/permissions/tests/access.integration.test.ts
+ */
+import { randomUUID } from "node:crypto"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test"
+
+import type * as InitModule from "@/server/api/init"
+import type * as AccessModule from "@/server/api/routers/access"
+import type * as ActivityModule from "@/server/api/routers/activity"
+import type * as InstanceModule from "@/server/api/routers/instance"
+import type * as DbModule from "@/server/db"
+import type * as SchemaModule from "@/server/db/schema"
+import type * as GuardModule from "@/server/permissions/guard"
+
+// The app validates a long list of production env vars on import. Only the
+// values this test actually touches are needed.
+vi.mock("@/env", () => ({
+  env: {
+    DATABASE_URL: process.env.TEST_DATABASE_URL,
+    NEXT_PUBLIC_PROXMOX_CLOUD_VM_VMID_RANGE: [1, 2_000_000],
+    NEXT_PUBLIC_PROXMOX_TEMPLATE_VMID_RANGE: [1, 2_000_000],
+    NODE_ENV: "test",
+  },
+}))
+vi.mock("@/lib/proxmox", () => ({ getProxmoxClient: () => ({}) }))
+vi.mock("@/server/queues/delete-instance-queue", () => ({}))
+vi.mock("@/server/queues/power-action-queue", () => ({}))
+vi.mock("@/server/queues/provision-queue", () => ({}))
+vi.mock("@/server/services/firewall", () => ({}))
+vi.mock("@/server/services/network", () => ({}))
+vi.mock("@/server/queries/network", () => ({}))
+vi.mock("@/server/auth", () => ({ auth: { api: {} } }))
+vi.mock("@/server/queries/api-key", () => ({
+  getApiKeyFromHeaders: () => Promise.resolve({ apiKey: null }),
+}))
+
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL
+
+type Db = (typeof DbModule)["db"]
+
+interface Person {
+  email: string
+  id: string
+  memberId: string
+  name: string
+}
+
+describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
+  const run = randomUUID().slice(0, 8)
+  const orgA = `org-a-${run}`
+  const orgB = `org-b-${run}`
+
+  let db: Db
+  let accessRouter: (typeof AccessModule)["accessRouter"]
+  let activityRouter: (typeof ActivityModule)["activityRouter"]
+  let instanceRouter: (typeof InstanceModule)["instanceRouter"]
+  let createCallerFactory: (typeof InitModule)["createCallerFactory"]
+  let assertCan: (typeof GuardModule)["assertCan"]
+  let schema: typeof SchemaModule
+
+  const people = {} as Record<
+    "admin" | "member1" | "member2" | "outsider" | "owner",
+    Person
+  >
+  let instanceWeb = ""
+  let instanceDb = ""
+  let instanceOther = ""
+
+  async function makePerson(
+    key: keyof typeof people,
+    organizationId: string,
+    role: string,
+  ) {
+    const id = `user-${key}-${run}`
+    const person: Person = {
+      email: `${key}-${run}@example.test`,
+      id,
+      memberId: `member-${key}-${run}`,
+      name: `${key} ${run}`,
+    }
+    await db.execute(
+      sql`insert into "user" (id, name, email) values (${id}, ${person.name}, ${person.email})`,
+    )
+    await db.execute(
+      sql`insert into member (id, organization_id, user_id, role) values (${person.memberId}, ${organizationId}, $id}, ${role})`,
+    )
+    people[key] = person
+  }
+
+  async function makeInstance(
+    id: string,
+    organizationId: string,
+    vmid: number,
+  ) {
+    await db.execute(sql`
+      insert into instance (id, hostname, organization_id, network_id, operating_system_id,
+        resource_plan_id, cores, memory, disk, pve_node, pve_vmid, status)
+      values (${id}, ${id}, ${organizationId}, ${`net-${run}`}, ${`os-${run}`},
+        ${`plan-${run}`}, 1, 512, 10, 'node', ${vmid}, 'stopped')`)
+  }
+
+  function as(key: keyof typeof people, organizationId = orgA) {
+    const person = people[key]
+    return createCallerFactory(accessRouter)({
+      db,
+      headers: new Headers(),
+      session: {
+        session: { activeOrganizationId: organizationId, userId: person.id },
+        user: {
+          email: person.email,
+          id: person.id,
+          image: null,
+          name: person.name,
+        },
+      },
+    } as never)
+  }
+
+  function asActivity(key: keyof typeof people) {
+    const person = people[key]
+    return createCallerFactory(activityRouter)({
+      db,
+      headers: new Headers(),
+      session: {
+        session: { activeOrganizationId: orgA, userId: person.id },
+        user: {
+          email: person.email,
+          id: person.id,
+          image: null,
+          name: person.name,
+        },
+      },
+    } as never)
+  }
+
+  function asInstance(key: keyof typeof people) {
+    const person = people[key]
+    return createCallerFactory(instanceRouter)({
+      db,
+      headers: new Headers(),
+      session: {
+        session: { activeOrganizationId: orgA, userId: person.id },
+        user: {
+          email: person.email,
+          id: person.id,
+          image: null,
+          name: person.name,
+        },
+      },
+    } as never)
+  }
+
+  async function rejects(promise: Promise<unknown>, code: string) {
+    await expect(promise).rejects.toMatchObject({ code })
+  }
+
+  async function count(table: string, where: ReturnType<typeof sql>) {
+    const rows = await db.execute<{ n: string }>(
+      sql`select count(*)::text as n from ${sql.raw(table)} where ${where}`,
+    )
+    return Number(rows[0]?.n)
+  }
+
+  beforeAll(async () => {
+    ;({ db } = await import("@/server/db"))
+    ;({ accessRouter } = await import("@/server/api/routers/access"))
+    ;({ activityRouter } = await import("@/server/api/routers/activity"))
+    ;({ instanceRouter } = await import("@/server/api/routers/instance"))
+    ;({ createCallerFactory } = await import("@/server/api/init"))
+    ;({ assertCan } = await import("@/server/permissions/guard"))
+    schema = await import("@/server/db/schema")
+
+    await db.execute(
+      sql`insert into organization (id, name, slug) values (${orgA}, 'A', ${orgA}), (${orgB}, 'B', ${orgB})`,
+    )
+    await db.execute(sql`insert into network (id, name, network, gateway, vlan_id, dns_servers)
+      values (${`net-${run}`}, 'n', '10.0.0.0', '10.0.0.1', 1, '{1.1.1.1}')`)
+    await db.execute(sql`insert into operating_system_category (id, name)
+      values (${`cat-${run}`}, 'linux')`)
+    await db.execute(sql`insert into operating_system_release (id, category_id, family, version)
+      values (${`rel-${run}`}, ${`cat-${run}`}, 'ubuntu', '24.04')`)
+    await db.execute(sql`insert into operating_system (id, name, slug, pve_vmid, release_id, status)
+      values (${`os-${run}`}, 'os', ${`os-${run}`}, ${900000 + Math.floor(Math.random() * 90000)}, ${`rel-${run}`}, active')`)
+    await db.execute(sql`insert into resource_plan (id, name, slug, description, cores, memory, disk, status)
+      values (${`plan-${run}`}, 'p', ${`plan-${run}`}, 'd', 1, 512, 10, 'active')`)
+
+    await makePerson("owner", orgA, "owner")
+    await makePerson("admin", orgA, "admin")
+    await makePerson("member1", orgA, "member")
+    await makePerson("member2", orgA, "member")
+    await makePerson("outsider", orgB, "owner")
+
+    const base = 700000 + Math.floor(Math.random() * 90000) * 3
+    instanceWeb = `web-${run}`
+    instanceDb = `db-${run}`
+    instanceOther = `other-${run}`
+    await makeInstance(instanceWeb, orgA, base)
+    await makeInstance(instanceDb, orgA, base + 1)
+    await makeInstance(instanceOther, orgB, base + 2)
+  })
+
+  afterAll(async () => {
+    if (!db) return
+    await db.execute(
+      sql`delete from activity where organization_id in (${orgA}, ${orgB})`,
+    )
+    await db.execute(
+      sql`delete from organization where id in (${orgA}, ${orgB})`,
+    )
+    await db.execute(
+      sql`delete from "user" where email like ${`%-${run}@example.test`}`,
+    )
+    await db.execute(sql`delete from network where id = ${`net-${run}`}`)
+    await db.execute(
+      sql`delete from operating_system where id = ${`os-${run}`}`,
+    )
+    await db.execute(
+      sql`delete from operating_system_release where id = ${`rel-${run}`}`,
+    )
+    await db.execute(
+      sql`delete from operating_system_category where id = ${`cat-${run}`}`,
+    )
+    await db.execute(sql`delete from resource_plan where id = ${`plan-${run}`}`)
+  })
+
+  describe("who can see and manage whom", () => {
+    it("lets an owner list members, and marks who they may manage", async () => {
+      const members = await as("owner").members()
+      const byId = new Map(members.map((m) => [m.userId, m]))
+
+      expect(members).toHaveLength(4)
+      expect(byId.get(people.owner.id)?.manageable).toBe(false) // self
+      expect(byId.get(people.admin.id)?.manageable).toBe(true)
+      expect(byId.get(people.member1.id)?.manageable).toBe(true)
+    })
+
+    it("only lets admins manage plain members", async () => {
+      const members = await as("admin").members()
+      const byId = new Map(members.map((m) => [m.userId, m]))
+
+      expect(byId.get(people.member1.id)?.manageable).toBe(true)
+      expect(byId.get(people.owner.id)?.manageable).toBe(false)
+      expect(byId.get(people.admin.id)?.manageable).toBe(false)
+    })
+
+    it("keeps the member list from plain members", async () => {
+      await rejects(as("member1").members(), "FORBIDDEN")
+    })
+
+    it("does not leak other organizations' members", async () => {
+      const members = await as("outsider", orgB).members()
+      expect(members.map((m) => m.userId)).toEqual([people.outsider.id])
+    })
+  })
+
+  describe("role assignments (bindings)", () => {
+    it("gives a member a role on one instance, and only there", async () => {
+      await as("admin").addBinding({
+        instanceId: instanceWeb,
+        memberId: people.member1.memberId,
+        role: "instance-owner",
+      })
+
+      // member1 can now manage the firewall of web, but not of db.
+      await expect(
+        assertCan({
+          instanceId: instanceWeb,
+          organizationId: orgA,
+          permission: "firewall:write",
+          userId: people.member1.id,
+        }),
+      ).resolves.toBeDefined()
+
+      await rejects(
+        assertCan({
+          instanceId: instanceDb,
+          organizationId: orgA,
+          permission: "firewall:write",
+          userId: people.member1.id,
+        }),
+        "FORBIDDEN",
+      )
+    })
+
+    it("rejects the same assignment twice, org-wide and per instance", async () => {
+      await rejects(
+        as("admin").addBinding({
+          instanceId: instanceWeb,
+          memberId: people.member1.memberId,
+          role: "instance-owner",
+        }),
+        "CONFLICT",
+      )
+
+      const input = {
+        instanceId: null,
+        memberId: people.member2.memberId,
+        role: "instance-owner",
+      } as const
+      await as("admin").addBinding(input)
+      await rejects(as("admin").addBinding(input), "CONFLICT")
+      await as("admin").removeBinding({
+        id: (
+          await as("admin").memberAccess({ memberId: people.member2.memberId })
+        ).bindings[0]!.id,
+      })
+    })
+
+    it("treats other organizations' instances and members as missing", async () => {
+      await rejects(
+        as("admin").addBinding({
+          instanceId: instanceOther,
+          memberId: people.member1.memberId,
+          role: "instance-owner",
+        }),
+        "NOT_FOUND",
+      )
+      await rejects(
+        as("admin").addBinding({
+          instanceId: null,
+          memberId: people.outsider.memberId,
+          role: "instance-owner",
+        }),
+        "NOT_FOUND",
+      )
+    })
+
+    it("stops people changing their own access", async () => {
+      await rejects(
+        as("admin").addBinding({
+          instanceId: null,
+          memberId: people.admin.memberId,
+          role: "instance-owner",
+        }),
+        "FORBIDDEN",
+      )
+    })
+
+    it("stops admins managing admins and owners", async () => {
+      await rejects(
+        as("admin").setOverride({
+          effect: "deny",
+          instanceId: null,
+          memberId: people.owner.memberId,
+          permission: "instance:read",
+        }),
+        "FORBIDDEN",
+      )
+    })
+
+    it("lets owners manage admins", async () => {
+      const { id } = await as("owner").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.admin.memberId,
+        permission: "audit:read",
+      })
+      expect(id).toBeTruthy()
+      const access = await as("owner").memberAccess({
+        memberId: people.admin.memberId,
+      })
+      expect(access.effective).not.toContain("audit:read")
+      await as("owner").removeOverride({ id })
+    })
+
+    it("does not let a member with the admin role manage anyone", async () => {
+      await as("owner").addBinding({
+        instanceId: null,
+        memberId: people.member2.memberId,
+        role: "admin",
+      })
+      // member2 now has access:manage, but ranks as a plain member.
+      await rejects(
+        as("member2").addBinding({
+          instanceId: null,
+          memberId: people.member1.memberId,
+          role: "instance-owner",
+        }),
+        "FORBIDDEN",
+      )
+      const [binding] = (
+        await as("owner").memberAccess({ memberId: people.member2.memberId })
+      ).bindings
+      await as("owner").removeBinding({ id: binding!.id })
+    })
+  })
+
+  describe("handing out more than you have", () => {
+    it("refuses a role containing permissions the granter lacks", async () => {
+      const { id } = await as("owner").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.admin.memberId,
+        permission: "firewall:write",
+      })
+
+      await rejects(
+        as("admin").addBinding({
+          instanceId: instanceDb,
+          memberId: people.member2.memberId,
+          role: "instance-owner",
+        }),
+        "FORBIDDEN",
+      )
+
+      await rejects(
+        as("admin").setOverride({
+          effect: "allow",
+          instanceId: null,
+          memberId: people.member2.memberId,
+          permission: "firewall:write",
+        }),
+        "FORBIDDEN",
+      )
+
+      // Taking something away is still fine.
+      const deny = await as("admin").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.member2.memberId,
+        permission: "firewall:write",
+      })
+      await as("admin").removeOverride({ id: deny.id })
+
+      await as("owner").removeOverride({ id })
+    })
+  })
+
+  describe("overrides", () => {
+    it("denies beat roles, and are scoped as asked", async () => {
+      const { id } = await as("admin").setOverride({
+        effect: "deny",
+        instanceId: instanceDb,
+        memberId: people.member2.memberId,
+        permission: "instance:read",
+      })
+
+      await rejects(
+        assertCan({
+          instanceId: instanceDb,
+          organizationId: orgA,
+          permission: "instance:read",
+          userId: people.member2.id,
+        }),
+        "NOT_FOUND",
+      )
+      await expect(
+        assertCan({
+          instanceId: instanceWeb,
+          organizationId: orgA,
+          permission: "instance:read",
+          userId: people.member2.id,
+        }),
+      ).resolves.toBeDefined()
+
+      await as("admin").removeOverride({ id })
+    })
+
+    it("replaces an existing override instead of stacking them", async () => {
+      const set = (effect: "allow" | "deny") =>
+        as("admin").setOverride({
+          effect,
+          instanceId: null,
+          memberId: people.member2.memberId,
+          permission: "audit:read",
+        })
+
+      await set("deny")
+      await set("deny")
+      const { id } = await set("deny")
+
+      expect(
+        await count(
+          "access_override",
+          sql`member_id = ${people.member2.memberId} and permission = 'audit:read'`,
+        ),
+      ).toBe(1)
+
+      await as("admin").removeOverride({ id })
+    })
+
+    it("rejects scopes that don't make sense for a permission", async () => {
+      await rejects(
+        as("admin").setOverride({
+          effect: "deny",
+          instanceId: instanceWeb,
+          memberId: people.member1.memberId,
+          permission: "instance:create",
+        }),
+        "BAD_REQUEST",
+      )
+    })
+
+    it("cannot touch another organization's bindings or overrides", async () => {
+      const mine = await as("admin").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.member1.memberId,
+        permission: "usage:read",
+      })
+
+      await rejects(
+        as("outsider", orgB).removeOverride({ id: mine.id }),
+        "NOT_FOUND",
+      )
+
+      await as("admin").removeOverride({ id: mine.id })
+    })
+  })
+
+  describe("effects on the rest of the system", () => {
+    it("shows the member's effective org-wide access", async () => {
+      const access = await as("admin").memberAccess({
+        memberId: people.member1.memberId,
+      })
+      expect(access.effective).toContain("instance:read")
+      expect(access.effective).not.toContain("firewall:write")
+      expect(access.bindings).toHaveLength(1)
+      expect(access.bindings[0]?.instanceHostname).toBe(instanceWeb)
+    })
+
+    it("removes bindings when their instance is deleted", async () => {
+      await as("admin").addBinding({
+        instanceId: instanceDb,
+        memberId: people.member2.memberId,
+        role: "instance-owner",
+      })
+      expect(
+        await count("access_binding", sql`instance_id = ${instanceDb}`),
+      ).toBe(1)
+
+      await db.execute(sql`delete from instance where id = ${instanceDb}`)
+
+      expect(
+        await count("access_binding", sql`instance_id = ${instanceDb}`),
+      ).toBe(0)
+    })
+
+    it("reports who the current user may act as", async () => {
+      expect((await as("member1").forOrg()).permissions).toContain(
+        "instance:read",
+      )
+      expect((await as("member1").forOrg()).permissions).not.toContain(
+        "access:manage",
+      )
+      expect((await as("owner").forOrg()).permissions).toContain(
+        "access:manage",
+      )
+    })
+
+    it("logs access changes, visible to auditors but not to plain members", async () => {
+      const owner = await asActivity("owner").list({
+        limit: 100,
+        scope: "organization",
+      })
+      const types = new Set(owner.items.map((item) => item.type))
+      expect(types.has("access_binding_added")).toBe(true)
+      expect(types.has("access_override_set")).toBe(true)
+
+      // member1 can read their own activity only, and has done nothing.
+      const member = await asActivity("member1").list({
+        limit: 100,
+        scope: "organization",
+      })
+      expect(member.items).toHaveLength(0)
+
+      const first = owner.items[0]
+      expect(first).toBeDefined()
+      await rejects(asActivity("member1").get({ id: first!.id }), "NOT_FOUND")
+      await expect(
+        asActivity("owner").get({ id: first!.id }),
+      ).resolves.toBeDefined()
+    })
+
+    it("lets members see their own activity entries", async () => {
+      await db.insert(schema.activityTable).values({
+        actorId: people.member1.id,
+        actorSnapshot: {
+          email: people.member1.email,
+          id: people.member1.id,
+          image: null,
+          name: people.member1.name,
+        },
+        actorType: "user",
+        channel: "api",
+        id: randomUUID(),
+        metadata: {},
+        organizationId: orgA,
+        referenceId: instanceWeb,
+        referenceType: "instance",
+        type: "instance_updated",
+      })
+
+      const mine = await asActivity("member1").list({
+        limit: 100,
+        scope: "organization",
+      })
+      expect(mine.items).toHaveLength(1)
+      expect(mine.items[0]?.type).toBe("instance_updated")
+    })
+  })
+
+  describe("instance list and detail respect access", () => {
+    // Own instances and a clean slate, independent of what earlier tests did.
+    let instanceWeb = ""
+    let instanceDb = ""
+
+    beforeAll(async () => {
+      await db.execute(
+        sql`delete from access_override where member_id in (select id from member where organization_id = ${orgA})`,
+      )
+      await db.execute(
+        sql`delete from access_binding where member_id in (select id from member where organization_id = ${orgA})`,
+      )
+      await db.execute(
+        sql`delete from instance where organization_id = ${orgA}`,
+      )
+      const base = 800000 + Math.floor(Math.random() * 90000) * 3
+      instanceWeb = `lweb-${run}`
+      instanceDb = `ldb-${run}`
+      await makeInstance(instanceWeb, orgA, base)
+      await makeInstance(instanceDb, orgA, base + 1)
+    })
+
+    const hostnames = async (key: keyof typeof people) =>
+      (await asInstance(key).list({ limit: 50 })).items.map((i) => i.hostname)
+
+    it("shows everything to someone with org-wide instance access", async () => {
+      // member role has instance:read org-wide (the default roles)
+      expect((await hostnames("member1")).sort()).toEqual(
+        [instanceWeb, instanceDb].sort(),
+      )
+    })
+
+    it("hides instances with an instance-scoped deny", async () => {
+      const { id } = await as("admin").setOverride({
+        effect: "deny",
+        instanceId: instanceDb,
+        memberId: people.member1.memberId,
+        permission: "instance:read",
+      })
+
+      expect(await hostnames("member1")).toEqual([instanceWeb])
+      await rejects(asInstance("member1").get({ id: instanceDb }), "NOT_FOUND")
+      await expect(
+        asInstance("member1").get({ id: instanceWeb }),
+      ).resolves.toMatchObject({ hostname: instanceWeb })
+
+      await as("admin").removeOverride({ id })
+    })
+
+    it("shows only bound instances without org-wide access", async () => {
+      const deny = await as("owner").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.member2.memberId,
+        permission: "instance:read",
+      })
+      expect(await hostnames("member2")).toEqual([])
+
+      // an org-wide deny beats an instance binding too
+      const binding = await as("admin").addBinding({
+        instanceId: instanceDb,
+        memberId: people.member2.memberId,
+        role: "instance-owner",
+      })
+      expect(await hostnames("member2")).toEqual([])
+
+      await as("owner").removeOverride({ id: deny.id })
+      expect((await hostnames("member2")).sort()).toEqual(
+        [instanceWeb, instanceDb].sort(),
+      )
+      await as("admin").removeBinding({ id: binding.id })
+    })
+
+    it("never lists another organization's instances", async () => {
+      expect(await hostnames("owner")).not.toContain(instanceOther)
+      await rejects(asInstance("owner").get({ id: instanceOther }), "NOT_FOUND")
+    })
+
+    it("checks the specific permission, not just visibility", async () => {
+      // member1 can see web (role binding on it from earlier) but a plain
+      // member has no power permission anywhere else.
+      await expect(
+        asInstance("member1").get({ id: instanceWeb }),
+      ).resolves.toBeDefined()
+      await rejects(
+        asInstance("member2").delete({ id: instanceWeb }),
+        "FORBIDDEN",
+      )
+    })
+  })
+})

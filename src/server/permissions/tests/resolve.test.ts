@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vite-plus/test"
 
 import type { AccessInput } from "../resolve"
-import { accessibleInstanceIds, can, effectivePermissions } from "../resolve"
+import {
+  accessibleInstanceIds,
+  can,
+  effectivePermissions,
+  instanceFilter,
+} from "../resolve"
 import { SYSTEM_ROLE_PERMISSIONS } from "../roles"
 
 const A = "instance-a"
@@ -236,5 +241,73 @@ describe("accessibleInstanceIds", () => {
       ],
     })
     expect(accessibleInstanceIds(access, "instance:read", [A, B])).toEqual([A])
+  })
+})
+
+describe("instanceFilter", () => {
+  it("is 'some' with only the bound instances without org-wide access", () => {
+    const access = input({
+      bindings: [{ instanceId: A, role: "instance-owner" }],
+      memberRoles: [],
+    })
+    expect(instanceFilter(access, "instance:read")).toEqual({
+      ids: [A],
+      kind: "some",
+    })
+  })
+
+  it("is 'some' with nothing when the member has no instance access", () => {
+    expect(instanceFilter(input({ memberRoles: [] }), "instance:read")).toEqual(
+      { ids: [], kind: "some" },
+    )
+  })
+
+  it("is 'all' for an org-wide grant", () => {
+    expect(
+      instanceFilter(input({ memberRoles: ["admin"] }), "instance:read"),
+    ).toEqual({ exceptIds: [], kind: "all" })
+  })
+
+  it("lists instance-scoped denies as exceptions to an org-wide grant", () => {
+    const access = input({
+      memberRoles: ["admin"],
+      overrides: [
+        { effect: "deny", instanceId: B, permission: "instance:read" },
+      ],
+    })
+    expect(instanceFilter(access, "instance:read")).toEqual({
+      exceptIds: [B],
+      kind: "all",
+    })
+  })
+
+  it("excludes bound instances where the permission is denied", () => {
+    const access = input({
+      bindings: [
+        { instanceId: A, role: "instance-owner" },
+        { instanceId: B, role: "instance-owner" },
+      ],
+      memberRoles: [],
+      overrides: [
+        { effect: "deny", instanceId: B, permission: "instance:read" },
+      ],
+    })
+    expect(instanceFilter(access, "instance:read")).toEqual({
+      ids: [A],
+      kind: "some",
+    })
+  })
+
+  it("shows nothing when an org-wide deny beats an instance binding", () => {
+    const access = input({
+      bindings: [{ instanceId: A, role: "instance-owner" }],
+      overrides: [
+        { effect: "deny", instanceId: null, permission: "instance:read" },
+      ],
+    })
+    expect(instanceFilter(access, "instance:read")).toEqual({
+      ids: [],
+      kind: "some",
+    })
   })
 })
