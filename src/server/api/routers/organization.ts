@@ -22,7 +22,9 @@ import {
   member as memberTable,
   networkTable,
   member as organizationMemberTable,
+  organization as organizationTable,
   sshKeyTable,
+  user as userTable,
 } from "@/server/db/schema"
 import { isUniqueConstraintError } from "@/server/db/utils"
 
@@ -194,6 +196,73 @@ export const organizationRouter = createTRPCRouter({
       return organization
     }),
 
+  getDefault: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "GET",
+          path: "/organization/default",
+          summary: "Get the default organization for the user",
+          tags: ["Organization"],
+        }),
+      ),
+    )
+    .output(
+      selectOrganizationSchema.pick({
+        id: true,
+        logo: true,
+        name: true,
+        slug: true,
+      }),
+    )
+    .query(async ({ ctx }) => {
+      const defaultOrgId = await ctx.db.query.user.findFirst({
+        columns: { defaultOrganizationId: true },
+        where: (user, { eq }) => eq(user.id, ctx.session.user.id),
+      })
+
+      if (!defaultOrgId?.defaultOrganizationId) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "No default organization found for the user",
+        })
+      }
+
+      const [org] = await ctx.db
+        .select({
+          id: organizationTable.id,
+          logo: organizationTable.logo,
+          name: organizationTable.name,
+          slug: organizationTable.slug,
+        })
+        .from(organizationTable)
+        .where(
+          and(
+            eq(organizationTable.id, defaultOrgId.defaultOrganizationId),
+            exists(
+              ctx.db
+                .select({ id: memberTable.id })
+                .from(memberTable)
+                .where(
+                  and(
+                    eq(memberTable.organizationId, organizationTable.id),
+                    eq(memberTable.userId, ctx.session.user.id),
+                  ),
+                ),
+            ),
+          ),
+        )
+
+      if (!org) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "No default organization found for the user",
+        })
+      }
+
+      return org
+    }),
+
   list: protectedProcedure
     .meta(
       toTRPCMeta(
@@ -324,6 +393,55 @@ export const organizationRouter = createTRPCRouter({
         snapshotCount: snapshotCount[0].count,
         sshKeyCount: sshKeyCount[0].count,
       }
+    }),
+
+  setDefault: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "POST",
+          path: "/organization/default/set",
+          summary: "Set the default organization for the user",
+          tags: ["Organization"],
+        }),
+      ),
+    )
+    .input(
+      z.object({
+        organizationId: z.string(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const org = await ctx.db.query.organization.findFirst({
+        columns: { id: true },
+        where: (org, { eq }) =>
+          and(
+            eq(org.id, input.organizationId),
+            exists(
+              ctx.db
+                .select({ id: memberTable.id })
+                .from(memberTable)
+                .where(
+                  and(
+                    eq(memberTable.organizationId, org.id),
+                    eq(memberTable.userId, ctx.session.user.id),
+                  ),
+                ),
+            ),
+          ),
+      })
+
+      if (!org) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Organization not found",
+        })
+      }
+
+      await ctx.db
+        .update(userTable)
+        .set({ defaultOrganizationId: input.organizationId })
+        .where(eq(userTable.id, ctx.session.user.id))
     }),
 
   update: protectedProcedure
