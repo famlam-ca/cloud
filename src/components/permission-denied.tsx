@@ -16,7 +16,7 @@ export function PermissionDenied({
   permission: PermissionKey
 }) {
   return (
-    <Empty>
+    <Empty className="bg-card h-full">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <IconLock />
