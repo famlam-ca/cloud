@@ -69,6 +69,7 @@ export default defineConfig({
       "vite-plus/prefer-vite-plus-imports": "error",
     },
   },
+  resolve: { alias: { "@": `${import.meta.dirname}/src` } },
   staged: {
     "*": "vp check --fix",
     "src/**/*.{ts,tsx": "vp test related --run",
