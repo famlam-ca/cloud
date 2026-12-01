@@ -30,56 +30,70 @@ export function MembersList() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Members</CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle>Members</CardTitle>
+            <Badge variant="outline">{plural(members.length, "member")}</Badge>
+          </div>
           <CardDescription>
-            A member&apos;s organization role sets their baseline. Extra roles
-            and overrides can widen or narrow it, for everything or for a single
-            instance.
+            Review each member&apos;s baseline role and additional access.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="divide-y">
-            {members.map((member) => (
-              <div
-                className="flex flex-wrap items-center gap-3 py-3"
-                key={member.id}
-              >
-                <Avatar>
-                  <AvatarImage
-                    alt={member.name}
-                    src={member.image ?? undefined}
-                  />
-                  <AvatarFallback>{initials(member.name)}</AvatarFallback>
-                </Avatar>
+          {members.length === 0 ? (
+            <p className="text-muted-foreground rounded-md border border-dashed px-4 py-8 text-center text-sm">
+              No members to show.
+            </p>
+          ) : (
+            <div className="divide-y">
+              {members.map((member) => (
+                <div
+                  className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0"
+                  key={member.id}
+                >
+                  <Avatar>
+                    <AvatarImage
+                      alt={member.name}
+                      src={member.image ?? undefined}
+                    />
+                    <AvatarFallback>{initials(member.name)}</AvatarFallback>
+                  </Avatar>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate font-medium">{member.name}</span>
-                    <Badge variant="secondary">
-                      {memberRoleLabel(member.role)}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="truncate font-medium">
+                        {member.name}
+                      </span>
+                      <Badge variant="secondary">
+                        {memberRoleLabel(member.role)}
+                      </Badge>
+                    </div>
+                    <p className="text-muted-foreground truncate text-xs">
+                      {member.email}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5 text-xs">
+                    <Badge variant="outline">
+                      {plural(member.bindingCount, "extra role")}
+                    </Badge>
+                    <Badge variant="outline">
+                      {plural(member.overrideCount, "override")}
                     </Badge>
                   </div>
-                  <p className="text-muted-foreground truncate text-xs">
-                    {member.email}
-                  </p>
+
+                  <Button
+                    aria-label={`${member.manageable ? "Manage" : "View"} access for ${member.name}`}
+                    className="w-full sm:w-auto"
+                    onClick={() => setSelectedId(member.id)}
+                    variant="outline"
+                  >
+                    {member.manageable ? <IconShieldLock /> : <IconEye />}
+                    {member.manageable ? "Manage access" : "View access"}
+                  </Button>
                 </div>
-
-                <p className="text-muted-foreground text-xs">
-                  {plural(member.bindingCount, "extra role")} -{" "}
-                  {plural(member.overrideCount, "override")}
-                </p>
-
-                <Button
-                  onClick={() => setSelectedId(member.id)}
-                  size="sm"
-                  variant="outline"
-                >
-                  {member.manageable ? <IconShieldLock /> : <IconEye />}
-                  {member.manageable ? "Manage access" : "View access"}
-                </Button>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
