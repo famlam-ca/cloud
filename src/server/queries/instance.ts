@@ -5,6 +5,8 @@ import type { Proxmox } from "proxmox-api"
 import { env } from "@/env"
 import { db } from "@/server/db"
 import { instanceTable } from "@/server/db/schema"
+import { assertCan } from "@/server/permissions/guard"
+import type { PermissionKey } from "@/server/permissions/registry"
 import { isVmNotFoundError } from "@/server/services/instance"
 
 const NEXT_PUBLIC_PROXMOX_CLOUD_VM_VMID_RANGE =
@@ -77,26 +79,24 @@ export async function getOrgInstanceOrThrow(
   instanceId: string,
   organizationId: string,
   userId: string,
+  permission: PermissionKey,
   extra?: {
     ipAllocations?: boolean
     sshKeys?: boolean
   },
 ) {
+  await assertCan({ instanceId, organizationId, permission, userId })
+
   const instance = await db.query.instanceTable.findFirst({
     where: (i, { and, eq }) =>
       and(eq(i.id, instanceId), eq(i.organizationId, organizationId)),
     with: {
       ipAllocations: extra?.ipAllocations ? true : undefined,
-      organization: {
-        with: {
-          members: { where: (m, { eq }) => eq(m.userId, userId) },
-        },
-      },
       sshKeys: extra?.sshKeys ? true : undefined,
     },
   })
 
-  if (!instance || instance.organization.members.length === 0) {
+  if (!instance) {
     throw new TRPCError({
       code: "NOT_FOUND",
       message: "Instance not found",

@@ -7,6 +7,8 @@ import * as z from "zod"
 import { activityRegistry, selectActivitySchema } from "@/schemas/activity"
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
 import { activityTable } from "@/server/db/schema"
+import { assertCan } from "@/server/permissions/guard"
+import { can } from "@/server/permissions/resolve"
 
 const activityListInput = z.object({
   cursor: z
@@ -41,11 +43,24 @@ export const activityRouter = createTRPCRouter({
     .input(z.object({ id: z.uuid() }))
     .output(selectActivitySchema)
     .query(async ({ ctx, input }) => {
+      const userId = ctx.session.session.userId
+
+      const access = await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "activity:read",
+        userId,
+      })
+
+      // Without audit access you only see what you did yourself; anything else
+      // looks like it does not exist.
+      const canAudit = can(access, "audit:read")
+
       const activity = await ctx.db.query.activityTable.findFirst({
         where: (activity, { eq }) =>
           and(
             eq(activity.id, input.id),
             eq(activity.organizationId, ctx.organizationId),
+            canAudit ? undefined : eq(activity.actorId, userId),
           ),
       })
 
@@ -93,10 +108,20 @@ export const activityRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      if (input.scope === "instance" && !input.instanceId) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "instanceId is required when scope is 'instance'",
+      const userId = ctx.session.session.userId
+
+      const access = await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "activity:read",
+        userId,
+      })
+
+      if (input.scope === "instance" && input.instanceId) {
+        await assertCan({
+          instanceId: input.instanceId,
+          organizationId: ctx.organizationId,
+          permission: "instance:read",
+          userId,
         })
       }
 
@@ -105,6 +130,10 @@ export const activityRouter = createTRPCRouter({
       const referenceType = input.scope === "instance" ? "instance" : undefined
 
       const conditions = [eq(activityTable.organizationId, ctx.organizationId)]
+
+      if (!can(access, "audit:read")) {
+        conditions.push(eq(activityTable.actorId, userId))
+      }
 
       if (input.cursor) {
         const cursorCondition = or(

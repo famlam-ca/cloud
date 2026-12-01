@@ -21,13 +21,18 @@ import {
 import { selectSSHKeySchema } from "@/schemas/ssh-key"
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
 import {
+  accessBindingTable,
   firewallSyncStatusEnum,
   instanceSSHKeyTable,
   instanceTable,
   ipAllocationTable,
+  member as organizationMemberTable,
   sshKeyTable,
 } from "@/server/db/schema"
 import { isUniqueConstraintError } from "@/server/db/utils"
+import { assertCan } from "@/server/permissions/guard"
+import { loadAccessInput } from "@/server/permissions/load"
+import { can, instanceFilter } from "@/server/permissions/resolve"
 import { getNextVmid, getOrgInstanceOrThrow } from "@/server/queries/instance"
 import { getCloudNetwork } from "@/server/queries/network"
 import { addDeleteInstanceJob } from "@/server/queues/delete-instance-queue"
@@ -89,6 +94,23 @@ export const instanceRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.session.userId
+
+      const access = await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "instance:create",
+        userId,
+      })
+
+      // The key is attached to the new instance, so the user must be allowed
+      // to see the organization's SSH keys.
+      if (!can(access, "sshKey:read")) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Missing permission: sshKey:read",
+        })
+      }
+
       const network = await getCloudNetwork()
       if (!network) {
         throw new TRPCError({
@@ -117,7 +139,12 @@ export const instanceRouter = createTRPCRouter({
       const [sshKey] = await ctx.db
         .select()
         .from(sshKeyTable)
-        .where(eq(sshKeyTable.id, input.sshKeyId))
+        .where(
+          and(
+            eq(sshKeyTable.id, input.sshKeyId),
+            eq(sshKeyTable.organizationId, ctx.organizationId),
+          ),
+        )
 
       if (!sshKey) {
         throw new TRPCError({
@@ -205,6 +232,32 @@ export const instanceRouter = createTRPCRouter({
           })
         }
 
+        // The creator manages what they create, whatever their org-wide role.
+        const [creator] = await tx
+          .select({ id: organizationMemberTable.id })
+          .from(organizationMemberTable)
+          .where(
+            and(
+              eq(organizationMemberTable.organizationId, ctx.organizationId),
+              eq(organizationMemberTable.userId, userId),
+            ),
+          )
+
+        if (!creator) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Organization not found",
+          })
+        }
+
+        await tx.insert(accessBindingTable).values({
+          createdByUserId: userId,
+          id: randomUUID(),
+          instanceId: newInstance.id,
+          memberId: creator.id,
+          role: "instance-owner",
+        })
+
         await createDhcpReservation(
           network.ip.split("/")[0],
           macAddress,
@@ -271,24 +324,12 @@ export const instanceRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const existingInstance = await ctx.db.query.instanceTable.findFirst({
-        where: (i, { and, eq }) =>
-          and(eq(i.id, input.id), eq(i.organizationId, ctx.organizationId)),
-      })
-
-      if (!existingInstance) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: `Instance ${input.id} not found`,
-        })
-      }
-
-      if (existingInstance.organizationId !== ctx.organizationId) {
-        throw new TRPCError({
-          code: "FORBIDDEN",
-          message: "You do not have permission to delete this instance",
-        })
-      }
+      const existingInstance = await getOrgInstanceOrThrow(
+        input.id,
+        ctx.organizationId,
+        ctx.session.session.userId,
+        "instance:delete",
+      )
 
       if (existingInstance.deletedAt) {
         throw new TRPCError({
@@ -376,6 +417,7 @@ export const instanceRouter = createTRPCRouter({
         input.instanceId,
         ctx.organizationId,
         ctx.session.session.userId,
+        "firewall:read",
       )
 
       return {
@@ -403,6 +445,7 @@ export const instanceRouter = createTRPCRouter({
         input.id,
         ctx.organizationId,
         ctx.session.session.userId,
+        "instance:read",
         { ipAllocations: true, sshKeys: true },
       )
 
@@ -427,6 +470,7 @@ export const instanceRouter = createTRPCRouter({
         input.id,
         ctx.organizationId,
         ctx.session.session.userId,
+        "instance:read",
         { sshKeys: true },
       )
 
@@ -475,13 +519,37 @@ export const instanceRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      // Not an error when they can see nothing: they just get an empty list.
+      const access = await loadAccessInput({
+        organizationId: ctx.organizationId,
+        userId: ctx.session.session.userId,
+      })
+
+      if (!access) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Organization not found",
+        })
+      }
+
+      const visible = instanceFilter(access, "instance:read")
+
+      if (visible.kind === "some" && visible.ids.length === 0) {
+        return { items: [], nextCursor: undefined }
+      }
+
       const instances = await ctx.db.query.instanceTable.findMany({
         limit: input.limit + 1,
         orderBy: (instances, { desc }) => desc(instances.createdAt),
-        where: (i, { and, eq }) =>
+        where: (i, { and, eq, inArray, notInArray }) =>
           and(
             eq(i.organizationId, ctx.organizationId),
             isNull(i.deletedAt),
+            visible.kind === "some"
+              ? inArray(i.id, visible.ids)
+              : visible.exceptIds.length > 0
+                ? notInArray(i.id, visible.exceptIds)
+                : undefined,
             input.cursor
               ? or(
                   lt(i.createdAt, input.cursor.createdAt),
@@ -605,6 +673,7 @@ export const instanceRouter = createTRPCRouter({
         input.id,
         ctx.organizationId,
         ctx.session.session.userId,
+        "instance:update",
         { ipAllocations: true },
       )
 
@@ -665,6 +734,7 @@ export const instanceRouter = createTRPCRouter({
         input.id,
         ctx.organizationId,
         ctx.session.session.userId,
+        "instance:update",
       )
 
       const instanceHostname = input.hostname?.toLowerCase()
@@ -694,6 +764,7 @@ async function powerAction(
     input.id,
     ctx.organizationId,
     ctx.session.session.userId,
+    "instance:power",
   )
 
   const [updated] = await ctx.db

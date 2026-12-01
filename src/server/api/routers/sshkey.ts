@@ -13,6 +13,7 @@ import {
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
 import { sshKeyTable } from "@/server/db/schema"
 import { isUniqueConstraintError } from "@/server/db/utils"
+import { assertCan } from "@/server/permissions/guard"
 import { logActivity } from "@/server/services/activity"
 import type { ParsedSSHPublicKey } from "@/server/services/ssh-key"
 import {
@@ -43,6 +44,12 @@ export const sshKeyRouter = createTRPCRouter({
     .input(z.object({ id: z.string().uuid() }))
     .output(z.object({ success: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
+      await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "sshKey:delete",
+        userId: ctx.session.session.userId,
+      })
+
       const [sshKey] = await ctx.db
         .delete(sshKeyTable)
         .where(
@@ -88,6 +95,12 @@ export const sshKeyRouter = createTRPCRouter({
     .input(generateSSHKeySchema)
     .output(z.object({ ...selectSSHKeySchema.shape, privateKey: z.string() }))
     .mutation(async ({ ctx, input }) => {
+      await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "sshKey:create",
+        userId: ctx.session.session.userId,
+      })
+
       const name = formatSSHKeyName(input.name)
 
       let publicKeyString: string
@@ -222,6 +235,12 @@ export const sshKeyRouter = createTRPCRouter({
     .input(importSSHKeySchema)
     .output(selectSSHKeySchema)
     .mutation(async ({ ctx, input }) => {
+      await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "sshKey:create",
+        userId: ctx.session.session.userId,
+      })
+
       const name = formatSSHKeyName(input.name)
 
       let parsed: ParsedSSHPublicKey
@@ -295,6 +314,12 @@ export const sshKeyRouter = createTRPCRouter({
     )
     .output(z.array(selectSSHKeySchema))
     .query(async ({ ctx }) => {
+      await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "sshKey:read",
+        userId: ctx.session.session.userId,
+      })
+
       const sshKeys = await ctx.db.query.sshKeyTable.findMany({
         where: (sshKey, { eq }) =>
           eq(sshKey.organizationId, ctx.organizationId),
