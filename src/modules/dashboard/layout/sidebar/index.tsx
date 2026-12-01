@@ -42,6 +42,7 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 import { APP_NAME } from "@/constants/app"
+import { api } from "@/lib/api/client"
 import { organizationPath } from "@/lib/organization-path"
 import { getApiVersion, getBaseUrl } from "@/lib/utils"
 import { OrgSwitcher } from "@/modules/dashboard/layout/sidebar/org-switcher"
@@ -60,6 +61,9 @@ interface DashboardSidebarProps {
 export function DashboardSidebar({ org }: DashboardSidebarProps) {
   const pathname = usePathname()
   const orgPath = (path = "") => organizationPath(org.slug, path)
+
+  const { data: orgAccess } = api.access.forOrg.useQuery()
+  const canViewMembers = orgAccess?.permissions.includes("access:read") ?? false
 
   const NAV_ITEMS: NavItems = {
     footer: [
@@ -148,12 +152,16 @@ export function DashboardSidebar({ org }: DashboardSidebarProps) {
         isActive: pathname.startsWith(orgPath("ssh-keys")),
         label: "SSH Keys",
       },
-      {
-        href: orgPath("members"),
-        icon: IconUsers,
-        isActive: pathname.startsWith(orgPath("members")),
-        label: "Members",
-      },
+      ...(canViewMembers
+        ? [
+            {
+              href: orgPath("members"),
+              icon: IconUsers,
+              isActive: pathname.startsWith(orgPath("members")),
+              label: "Members",
+            },
+          ]
+        : []),
       {
         href: orgPath("activity"),
         icon: IconActivity,

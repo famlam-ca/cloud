@@ -8,6 +8,18 @@ interface PermissionDefinition {
 }
 
 export const PERMISSIONS = {
+  "access:manage": {
+    description:
+      "Change other members' access: assign roles and add allow/deny overrides",
+    label: "Manage member access",
+    requires: ["access:read"],
+    scopes: ["org"],
+  },
+  "access:read": {
+    description: "View members and their roles, assignments and overrides",
+    label: "View member access",
+    scopes: ["org"],
+  },
   "activity:read": {
     description: "View the activity log entries you caused yourself",
     label: "View own activity",

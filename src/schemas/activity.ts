@@ -4,6 +4,7 @@ import {
   IconCalendarRepeat,
   IconKey,
   IconServer2,
+  IconShieldLock,
   IconUser,
   IconWall,
 } from "@tabler/icons-react"
@@ -61,6 +62,60 @@ function powerActionActivityLabel(action: InstancePowerActionEnum) {
 }
 
 export const activityRegistry = {
+  access_binding_added: activityType({
+    icon: IconShieldLock,
+    metadataSchema: z.object({
+      instanceHostname: z.string().nullable(),
+      instanceId: z.string().nullable(),
+      memberName: z.string(),
+      role: z.string(),
+    }),
+    render: (m) =>
+      `Assigned role ${m.role} to ${m.memberName}${
+        m.instanceHostname ? ` on ${m.instanceHostname}` : ""
+      }`,
+  }),
+  access_binding_removed: activityType({
+    icon: IconShieldLock,
+    metadataSchema: z.object({
+      instanceHostname: z.string().nullable(),
+      instanceId: z.string().nullable(),
+      memberName: z.string(),
+      role: z.string(),
+    }),
+    render: (m) =>
+      `Removed role ${m.role} from ${m.memberName}${
+        m.instanceHostname ? ` on ${m.instanceHostname}` : ""
+      }`,
+  }),
+  access_override_removed: activityType({
+    icon: IconShieldLock,
+    metadataSchema: z.object({
+      effect: z.enum(["allow", "deny"]),
+      instanceHostname: z.string().nullable(),
+      instanceId: z.string().nullable(),
+      memberName: z.string(),
+      permission: z.string(),
+    }),
+    render: (m) =>
+      `Removed ${m.effect} override for ${m.permission} from ${m.memberName}${
+        m.instanceHostname ? ` on ${m.instanceHostname}` : ""
+      }`,
+  }),
+  access_override_set: activityType({
+    icon: IconShieldLock,
+    metadataSchema: z.object({
+      effect: z.enum(["allow", "deny"]),
+      instanceHostname: z.string().nullable(),
+      instanceId: z.string().nullable(),
+      memberName: z.string(),
+      permission: z.string(),
+    }),
+    render: (m) =>
+      `Set ${m.effect} override for ${m.permission} on ${m.memberName}${
+        m.instanceHostname ? ` (${m.instanceHostname})` : ""
+      }`,
+  }),
   activity_cleanup_completed: {
     icon: IconCalendarRepeat,
     metadataSchema: z.object({

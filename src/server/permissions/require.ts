@@ -17,3 +17,13 @@ export async function requireInstancePermission(
   const { permissions } = await api.access.forInstance({ instanceId })
   if (!permissions.includes(permission)) forbidden()
 }
+
+/**
+ * Like `requireInstancePermission`, for organization-wide pages (members,
+ * ...). Put a `forbidden.tsx` next to the page that shows
+ * `<PermissionDenied permission="..." />`.
+ */
+export async function requireOrgPermission(permission: PermissionKey) {
+  const { permissions } = await api.access.forOrg()
+  if (!permissions.includes(permission)) forbidden()
+}

@@ -123,3 +123,44 @@ export function accessibleInstanceIds(
 ): string[] {
   return instanceIds.filter((id) => can(input, permission, id))
 }
+
+/**
+ * Filter a list of instances down to the ones the member has
+ * `permission` on, without loading every instance first.
+ *
+ * - `all`: they have it org-wide. Show every instance except `exceptIds`
+ *   (instances with an instance-scoped deny).
+ * - `some`: they do not have it org-wide. Show only `ids` (instances where an
+ *   instance-scoped binding or allow gives it to them).
+ *
+ * Only instances that appear in a binding or override can differ from the
+ * org-wide answer.
+ */
+export type InstanceFilter =
+  | { exceptIds: string[]; kind: "all" }
+  | { ids: string[]; kind: "some" }
+
+export function instanceFilter(
+  input: AccessInput,
+  permission: PermissionKey,
+): InstanceFilter {
+  const mentioned = new Set<string>()
+  for (const binding of input.bindings) {
+    if (binding.instanceId) mentioned.add(binding.instanceId)
+  }
+  for (const override of input.overrides) {
+    if (override.instanceId) mentioned.add(override.instanceId)
+  }
+
+  if (can(input, permission)) {
+    return {
+      exceptIds: [...mentioned].filter((id) => !can(input, permission, id)),
+      kind: "all",
+    }
+  }
+
+  return {
+    ids: [...mentioned].filter((id) => can(input, permission, id)),
+    kind: "some",
+  }
+}

@@ -1,0 +1,64 @@
+import { getPermissionDefinition, isPermissionKey } from "./registry"
+import type { PermissionKey } from "./registry"
+import { effectivePermissions } from "./resolve"
+import type { AccessInput } from "./resolve"
+
+const OWNER_RANK = 3
+const ADMIN_RANK = 2
+const MEMBER_RANK = 1
+
+export function roleRank(memberRoles: readonly string[]): number {
+  if (memberRoles.includes("owner")) return OWNER_RANK
+  if (memberRoles.includes("admin")) return ADMIN_RANK
+  return MEMBER_RANK
+}
+
+export type ManageDenial =
+  | "cannot-manage-self"
+  | "target-outranks-you"
+  | "target-is-owner"
+
+/**
+ * Wheather `granterRoles` may change the access of `targetRoles`.
+ *
+ * - Nobody edits their own access
+ * - Owners can't be edited
+ * - You can only edit members who rank below you
+ */
+export function manageDenial(args: {
+  granterMemberId: string
+  granterRoles: readonly string[]
+  targetMemberId: string
+  targetRoles: readonly string[]
+}): ManageDenial | null {
+  if (args.granterMemberId === args.targetMemberId) return "cannot-manage-self"
+  const target = roleRank(args.targetRoles)
+  if (target === OWNER_RANK) return "target-is-owner"
+  if (target >= roleRank(args.granterRoles)) return "target-outranks-you"
+  return null
+}
+
+/**
+ * Which permissions of `rolePermissions` the granter does not hold at the
+ * given scope. A binding or allow may only be created when this is empty, so
+ * nobody can hand out more than they have.
+ *
+ * Permissions that don't apply at that scope (e.g. `instance:create` on an
+ * instance) are ignored, because the resolver never grants then.
+ */
+export function missingForGrant(args: {
+  granter: AccessInput
+  instanceId?: string
+  permissions: readonly string[]
+}): PermissionKey[] {
+  const held = effectivePermissions(args.granter, args.instanceId)
+  const scope = args.instanceId === undefined ? "org" : "instance"
+
+  const missing: PermissionKey[] = []
+  for (const key of args.permissions) {
+    if (!isPermissionKey(key)) continue
+    if (!getPermissionDefinition(key).scopes.includes(scope)) continue
+    if (!held.has(key)) missing.push(key)
+  }
+  return missing
+}
