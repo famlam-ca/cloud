@@ -295,7 +295,7 @@ function RoleEditor({
                 disabled={pending}
                 onClick={() => setConfirmDelete(true)}
                 type="button"
-                variant="outline"
+                variant="destructive"
               >
                 <IconTrash />
                 Delete
