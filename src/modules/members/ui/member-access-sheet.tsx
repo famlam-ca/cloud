@@ -5,6 +5,16 @@ import { IconCheck, IconPlus, IconTrash } from "@tabler/icons-react"
 import * as React from "react"
 import { toast } from "sonner"
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -33,6 +43,13 @@ import {
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -60,6 +77,7 @@ interface Member {
   manageable: boolean
   name: string
   role: string
+  roleChangeable: boolean
 }
 
 const ORG_SCOPE = "org"
@@ -248,7 +266,7 @@ function AddRoleForm({
         addBinding.mutate({
           instanceId: scope === ORG_SCOPE ? null : scope,
           memberId,
-          role: role as Parameters<typeof addBinding.mutate>[0]["role"],
+          role,
         })
       }}
     >
@@ -486,8 +504,121 @@ function AddOverrideForm({
   )
 }
 
+const BASE_ROLE_OPTIONS = [
+  { label: "Admin", value: "admin" },
+  { label: "User", value: "member" },
+  { label: "Owner", value: "owner" },
+] as const
+
+type BaseRole = (typeof BASE_ROLE_OPTIONS)[number]["value"]
+
+function currentBaseRole(role: string): BaseRole {
+  const parts = role.split(",").map((part) => part.trim())
+  if (parts.includes("owner")) return "owner"
+  if (parts.includes("admin")) return "admin"
+  return "member"
+}
+
+const BASE_ROLE_HINTS: Record<BaseRole, string> = {
+  admin: "Can manage members and instances",
+  member: "Gets the User role. Anything more comes from extra roles.",
+  owner: "Full access to the organization",
+}
+
+function BaseRoleControl({
+  member,
+  onDone,
+}: {
+  member: Member
+  onDone: () => void
+}) {
+  const current = currentBaseRole(member.role)
+
+  const [next, setNext] = React.useState<BaseRole | null>(null)
+
+  const setMemberRole = api.access.setMemberRole.useMutation({
+    onError: (error) => toast.error(error.message),
+    onSettled: () => setNext(null),
+    onSuccess() {
+      toast.success("Role updated")
+      onDone()
+    },
+  })
+
+  const label = (value: BaseRole) =>
+    BASE_ROLE_OPTIONS.find((opt) => opt.value === value)?.label ?? value
+
+  return (
+    <>
+      <Select
+        disabled={setMemberRole.isPending}
+        onValueChange={(val) => {
+          if (val && val !== current) setNext(val as BaseRole)
+        }}
+        value={current}
+      >
+        <SelectTrigger aria-label={`Role for ${member.name}`} className="w-32">
+          <SelectValue>{label(current)}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {BASE_ROLE_OPTIONS.map((opt) => (
+            <SelectItem key={opt.value} value={opt.value}>
+              {opt.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+
+      <AlertDialog
+        onOpenChange={(open) => {
+          if (!open && !setMemberRole.isPending) setNext(null)
+        }}
+        open={next !== null}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Make {member.name} {next ? label(next) : ""}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {next ? BASE_ROLE_HINTS[next] : ""}
+              {current === "owner" && next === "owner"
+                ? "Owners have unrestricted access to this organization."
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={setMemberRole.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={setMemberRole.isPending}
+              onClick={() => {
+                if (next) {
+                  setMemberRole.mutate({
+                    memberId: member.id,
+                    role: next,
+                  })
+                }
+              }}
+            >
+              {setMemberRole.isPending && <Spinner />}
+              Change role
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  )
+}
+
 function MemberAccess({ member }: { member: Member }) {
   const utils = api.useUtils()
+
+  const [orgRoles] = api.access.roles.useSuspenseQuery()
+
+  const labelFor = (key: string) =>
+    orgRoles.find((r) => r.name === key)?.label ?? roleLabel(key)
 
   const { data, isError, isFetching, isPending, refetch } =
     api.access.memberAccess.useQuery({
@@ -578,6 +709,9 @@ function MemberAccess({ member }: { member: Member }) {
                       Organization baseline · applies everywhere
                     </p>
                   </div>
+                  {member.roleChangeable ? (
+                    <BaseRoleControl member={member} onDone={refresh} />
+                  ) : null}
                 </Row>
 
                 {data.bindings.length === 0 ? (
@@ -590,7 +724,7 @@ function MemberAccess({ member }: { member: Member }) {
                   <Row key={binding.id}>
                     <div className="min-w-0 flex-1">
                       <span className="font-medium">
-                        {roleLabel(binding.role)}
+                        {labelFor(binding.role)}
                       </span>
                       <p className="text-muted-foreground text-xs leading-relaxed wrap-break-word">
                         {binding.instanceId
@@ -601,7 +735,7 @@ function MemberAccess({ member }: { member: Member }) {
                     {member.manageable ? (
                       <RemoveButton
                         disabled={removeBinding.isPending}
-                        label={`Remove ${roleLabel(binding.role)} from ${binding.instanceId ? (binding.instanceHostname ?? "the removed instance") : "the organization"}`}
+                        label={`Remove ${labelFor(binding.role)} from ${binding.instanceId ? (binding.instanceHostname ?? "the removed instance") : "the organization"}`}
                         onClick={() => removeBinding.mutate({ id: binding.id })}
                       />
                     ) : null}

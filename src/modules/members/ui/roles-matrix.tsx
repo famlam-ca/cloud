@@ -33,10 +33,7 @@ export function RolesMatrix() {
     <Card>
       <CardHeader>
         <CardTitle>Roles and permissions</CardTitle>
-        <CardDescription>
-          What each role grants. Roles are defined by the platform for now; use
-          extra roles and overrides on a member for exceptions.
-        </CardDescription>
+        <CardDescription>What each role grants, side by side.</CardDescription>
       </CardHeader>
       <CardContent>
         <section

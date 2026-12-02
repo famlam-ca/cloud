@@ -62,3 +62,34 @@ export function missingForGrant(args: {
   }
   return missing
 }
+
+export type RoleChangeDenial =
+  | "cannot-change-own-role"
+  | "last-owner"
+  | "only-owners-change-roles"
+
+/**
+ * Whether the granter may set a member's base role (`owner`, `admin` or
+ * `member`).
+ *
+ * - Only owners change base roles. Admins can still manage extra roles and
+ *   overrides of plain members, but can not promote anyone to admin.
+ * - Nobody changes their own base role.
+ * - An organization always keeps at least one owner.
+ */
+export function roleChangeDenial(args: {
+  granterMemberId: string
+  granterRoles: readonly string[]
+  ownerCount: number
+  targetMemberId: string
+  targetRoles: readonly string[]
+}): RoleChangeDenial | null {
+  if (!args.granterRoles.includes("owner")) return "only-owners-change-roles"
+  if (args.granterMemberId === args.targetMemberId) {
+    return "cannot-change-own-role"
+  }
+  if (args.targetRoles.includes("owner") && args.ownerCount <= 1) {
+    return "last-owner"
+  }
+  return null
+}

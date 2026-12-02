@@ -1,7 +1,7 @@
 import { openapi } from "@orpc/openapi"
 import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
-import { and, eq, inArray, isNull } from "drizzle-orm"
+import { and, count, eq, inArray, isNull, sql } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
@@ -10,15 +10,28 @@ import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
 import {
   accessBindingTable,
   accessOverrideTable,
+  accessRoleTable,
   instanceTable,
   member as organizationMemberTable,
   user as userTable,
 } from "@/server/db/schema"
 import type { DB } from "@/server/db/utils"
+import { isUniqueConstraintError } from "@/server/db/utils"
 import { assertCan } from "@/server/permissions/guard"
-import { loadAccessInput, parseMemberRoles } from "@/server/permissions/load"
-import type { ManageDenial } from "@/server/permissions/manage"
-import { manageDenial, missingForGrant } from "@/server/permissions/manage"
+import {
+  loadAccessInput,
+  loadOrgRoles,
+  parseMemberRoles,
+} from "@/server/permissions/load"
+import type {
+  ManageDenial,
+  RoleChangeDenial,
+} from "@/server/permissions/manage"
+import {
+  manageDenial,
+  missingForGrant,
+  roleChangeDenial,
+} from "@/server/permissions/manage"
 import {
   PERMISSION_KEYS,
   getPermissionDefinition,
@@ -27,6 +40,9 @@ import { effectivePermissions } from "@/server/permissions/resolve"
 import {
   SYSTEM_ROLE_LABELS,
   SYSTEM_ROLE_PERMISSIONS,
+  isEditableSystemRole,
+  isSystemRole,
+  withPrerequisites,
 } from "@/server/permissions/roles"
 import type { SystemRole } from "@/server/permissions/roles"
 import { logActivity } from "@/server/services/activity"
@@ -38,13 +54,39 @@ const DENIAL_MESSAGES: Record<ManageDenial, string> = {
     "You can only change access for members who rank below you",
 }
 
-const ASSIGNABLE_ROLES = (
-  Object.keys(SYSTEM_ROLE_PERMISSIONS) as SystemRole[]
-).filter((role) => role !== "owner")
+const BASE_ROLES = ["owner", "admin", "member"] as const
 
-const roleSchema = z.enum(ASSIGNABLE_ROLES as [SystemRole, ...SystemRole[]])
 const permissionSchema = z.enum(PERMISSION_KEYS)
+const roleNameSchema = z.string().trim().min(1).max(40)
+const roleDescriptionSchema = z.string().trim().max(200).nullish()
 const effectSchema = z.enum(["allow", "deny"])
+
+const roleOutputSchema = z.object({
+  assignable: z.boolean(),
+  bindingCount: z.number(),
+  defaultPermissions: z.array(z.string()).nullable(),
+  description: z.string().nullable(),
+  editable: z.boolean(),
+  kind: z.enum(["custom", "system"]),
+  label: z.string(),
+  modified: z.boolean(),
+  name: z.string(),
+  permissions: z.array(z.string()),
+})
+
+const ROLE_CHANGE_MESSAGES: Record<RoleChangeDenial, string> = {
+  "cannot-change-own-role": "You cannot change your own role",
+  "last-owner": "An organization needs at least one owner",
+  "only-owners-change-roles": "Only owners can change a member's role",
+}
+
+function memberRoleName(role: string) {
+  return parseMemberRoles(role)
+    .map((part) =>
+      isSystemRole(part) ? SYSTEM_ROLE_LABELS[part as SystemRole] : part,
+    )
+    .join(", ")
+}
 
 const bindingSchema = z.object({
   createdAt: z.date(),
@@ -174,6 +216,54 @@ async function getScopeInstance(
   return instance
 }
 
+type OrgRoles = Awaited<ReturnType<typeof loadOrgRoles>>
+
+function findRole(roles: OrgRoles, key: string) {
+  return roles.find((r: OrgRoles[number]) => r.key === key)
+}
+
+function displayName(role: OrgRoles[number]) {
+  return role.kind === "custom"
+    ? (role.name ?? role.key)
+    : SYSTEM_ROLE_LABELS[role.key as SystemRole]
+}
+
+/** Roles that can be bound to a member. Owner is base role role. */
+function assertAssignable(roles: OrgRoles, key: string) {
+  const role = findRole(roles, key)
+  if (!role || key === "owner") {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Role not found",
+    })
+  }
+  return role
+}
+
+/**
+ * Nobody can hand out permissions they do not hold themselves. Only the
+ * permissions a change adds are checked, so removing a permission you lack is
+ * fine.
+ */
+function assertCanGrantAdded(
+  granter: Parameters<typeof missingForGrant>[0]["granter"],
+  before: readonly string[],
+  after: readonly string[],
+) {
+  const added = after.filter((key) => !before.includes(key))
+  const missing = missingForGrant({ granter, permissions: added })
+  if (missing.length > 0) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: `You cannot grant permissions you do not hold: ${missing.join(", ")}`,
+    })
+  }
+}
+
+function sameSet(a: readonly string[], b: readonly string[]) {
+  return a.length === b.length && a.every((key) => b.includes(key))
+}
+
 function actor(ctx: Ctx) {
   return {
     actorId: ctx.session.session.userId,
@@ -199,7 +289,7 @@ export const accessRouter = createTRPCRouter({
       z.object({
         instanceId: z.string().nullable(),
         memberId: z.string(),
-        role: roleSchema,
+        role: z.string().min(1),
       }),
     )
     .output(z.object({ id: z.string() }))
@@ -215,10 +305,13 @@ export const accessRouter = createTRPCRouter({
         input.instanceId,
       )
 
+      const orgRoles = await loadOrgRoles(ctx.organizationId)
+      const role = assertAssignable(orgRoles, input.role)
+
       const missing = missingForGrant({
         granter: granterAccess,
         instanceId: input.instanceId ?? undefined,
-        permissions: SYSTEM_ROLE_PERMISSIONS[input.role],
+        permissions: role.permissions,
       })
 
       if (missing.length > 0) {
@@ -235,7 +328,7 @@ export const accessRouter = createTRPCRouter({
           id: randomUUID(),
           instanceId: input.instanceId,
           memberId: target.id,
-          role: input.role,
+          role: displayName(role),
         })
         .onConflictDoNothing()
         .returning({ id: accessBindingTable.id })
@@ -261,6 +354,153 @@ export const accessRouter = createTRPCRouter({
       })
 
       return { id: created.id }
+    }),
+
+  createRole: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "POST",
+          path: "/access/role",
+          summary: "Create a custom role",
+          tags: ["Access"],
+        }),
+      ),
+    )
+    .input(
+      z.object({
+        description: roleDescriptionSchema,
+        name: roleNameSchema,
+        permissions: z.array(permissionSchema).min(1),
+      }),
+    )
+    .output(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const access = await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "access:manage",
+        userId: ctx.session.session.userId,
+      })
+
+      const permissions = withPrerequisites(input.permissions)
+      assertCanGrantAdded(access, [], permissions)
+
+      const taken = Object.values(SYSTEM_ROLE_LABELS).some(
+        (label) => label.toLowerCase() === input.name.toLowerCase(),
+      )
+      const id = randomUUID()
+
+      const [created] = taken
+        ? []
+        : await ctx.db
+            .insert(accessRoleTable)
+            .values({
+              createdByUserId: ctx.session.session.userId,
+              description: input.description || null,
+              id,
+              name: input.name,
+              organizationId: ctx.organizationId,
+              permissions,
+            })
+            .onConflictDoNothing()
+            .returning({ id: accessRoleTable.id })
+
+      if (!created) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: " A role with this name already exists",
+        })
+      }
+
+      await logActivity(ctx.db, "access_role_created", {
+        ...actor(ctx),
+        metadata: {
+          permissions: permissions.length,
+          roleName: input.name,
+        },
+        organizationId: ctx.organizationId,
+        referenceId: ctx.session.session.userId,
+        referenceType: "user",
+      })
+
+      return { id }
+    }),
+
+  deleteRole: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "DELETE",
+          path: "/access/role/{key}",
+          summary: "Delete a custom role",
+          tags: ["Access"],
+        }),
+      ),
+    )
+    .input(z.object({ key: z.string() }))
+    .output(z.object({ success: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "access:manage",
+        userId: ctx.session.session.userId,
+      })
+
+      const role = await ctx.db.query.accessRoleTable.findFirst({
+        where: (r, { and, eq, isNull }) =>
+          and(
+            eq(r.id, input.key),
+            eq(r.organizationId, ctx.organizationId),
+            isNull(r.systemKey),
+          ),
+      })
+
+      if (!role) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Role not found",
+        })
+      }
+
+      const removed = await ctx.db.transaction(async (tx) => {
+        const bindings = await tx
+          .delete(accessBindingTable)
+          .where(
+            and(
+              eq(accessBindingTable.role, role.id),
+              inArray(
+                accessBindingTable.memberId,
+                tx
+                  .select({ id: organizationMemberTable.id })
+                  .from(organizationMemberTable)
+                  .where(
+                    eq(
+                      organizationMemberTable.organizationId,
+                      ctx.organizationId,
+                    ),
+                  ),
+              ),
+            ),
+          )
+          .returning({ memberId: accessBindingTable.memberId })
+
+        await tx.delete(accessRoleTable).where(eq(accessRoleTable.id, role.id))
+
+        return new Set(bindings.map((b) => b.memberId)).size
+      })
+
+      await logActivity(ctx.db, "access_role_deleted", {
+        ...actor(ctx),
+        metadata: {
+          members: removed,
+          roleName: role.name,
+        },
+        organizationId: ctx.organizationId,
+        referenceId: ctx.session.session.userId,
+        referenceType: "user",
+      })
+
+      return { success: true }
     }),
 
   forInstance: protectedProcedure
@@ -442,6 +682,7 @@ export const accessRouter = createTRPCRouter({
           name: z.string(),
           overrideCount: z.number(),
           role: z.string(),
+          roleChangeable: z.boolean(),
           userId: z.string(),
         }),
       ),
@@ -489,6 +730,9 @@ export const accessRouter = createTRPCRouter({
         list.filter((row) => row.memberId === id).length
 
       const granter = rows.find((r) => r.userId === userId)
+      const ownerCount = rows.filter((r) =>
+        parseMemberRoles(r.role).includes("owner"),
+      ).length
       const canManage = effectivePermissions(access).has("access:manage")
 
       return rows.map((row) => ({
@@ -508,6 +752,16 @@ export const accessRouter = createTRPCRouter({
         name: row.name,
         overrideCount: count(overrides, row.id),
         role: row.role,
+        roleChangeable:
+          canManage &&
+          !!granter &&
+          roleChangeDenial({
+            granterMemberId: granter.id,
+            granterRoles: parseMemberRoles(granter.role),
+            ownerCount,
+            targetMemberId: row.id,
+            targetRoles: parseMemberRoles(row.role),
+          }) === null,
         userId: row.userId,
       }))
     }),
@@ -549,6 +803,9 @@ export const accessRouter = createTRPCRouter({
         binding.instanceId,
       ).catch(() => null)
 
+      const orgRoles = await loadOrgRoles(ctx.organizationId)
+      const boundRole = findRole(orgRoles, binding.role)
+
       const [deleted] = await ctx.db
         .delete(accessBindingTable)
         .where(eq(accessBindingTable.id, binding.id))
@@ -567,7 +824,7 @@ export const accessRouter = createTRPCRouter({
           instanceHostname: instance?.hostname ?? null,
           instanceId: binding.instanceId,
           memberName: target.name,
-          role: binding.role,
+          role: boundRole ? displayName(boundRole) : binding.role,
         },
         organizationId: ctx.organizationId,
         referenceId: target.userId,
@@ -643,6 +900,65 @@ export const accessRouter = createTRPCRouter({
       return { success: true }
     }),
 
+  resetRole: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "POST",
+          path: "/access/role/{key}/reset",
+          summary: "Restore a built-in role to its default permissions",
+          tags: ["Access"],
+        }),
+      ),
+    )
+    .input(z.object({ key: z.string() }))
+    .output(z.object({ success: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const access = await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "access:manage",
+        userId: ctx.session.session.userId,
+      })
+
+      const roles = await loadOrgRoles(ctx.organizationId)
+      const role = findRole(roles, input.key)
+
+      if (!role || !isEditableSystemRole(input.key)) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Role not found",
+        })
+      }
+
+      const defaults = [...SYSTEM_ROLE_PERMISSIONS[input.key as SystemRole]]
+      assertCanGrantAdded(access, role.permissions, defaults)
+
+      await ctx.db
+        .delete(accessRoleTable)
+        .where(
+          and(
+            eq(accessRoleTable.organizationId, ctx.organizationId),
+            eq(accessRoleTable.systemKey, input.key),
+          ),
+        )
+
+      await logActivity(ctx.db, "access_role_updated", {
+        ...actor(ctx),
+        metadata: {
+          added: defaults.filter((key) => !role.permissions.includes(key)),
+          removed: role.permissions.filter(
+            (key: string) => !defaults.some((permission) => permission === key),
+          ),
+          roleName: displayName(role),
+        },
+        organizationId: ctx.organizationId,
+        referenceId: ctx.session.session.userId,
+        referenceType: "user",
+      })
+
+      return { success: true }
+    }),
+
   roles: protectedProcedure
     .meta(
       toTRPCMeta(
@@ -654,16 +970,7 @@ export const accessRouter = createTRPCRouter({
         }),
       ),
     )
-    .output(
-      z.array(
-        z.object({
-          assignable: z.boolean(),
-          label: z.string(),
-          name: z.string(),
-          permissions: z.array(z.string()),
-        }),
-      ),
-    )
+    .output(z.array(roleOutputSchema))
     .query(async ({ ctx }) => {
       await assertCan({
         organizationId: ctx.organizationId,
@@ -671,14 +978,130 @@ export const accessRouter = createTRPCRouter({
         userId: ctx.session.session.userId,
       })
 
-      return (Object.keys(SYSTEM_ROLE_PERMISSIONS) as SystemRole[]).map(
-        (name) => ({
-          assignable: name !== "owner",
-          label: SYSTEM_ROLE_LABELS[name],
-          name,
-          permissions: [...SYSTEM_ROLE_PERMISSIONS[name]],
-        }),
+      const [roles, bindingCounts] = await Promise.all([
+        loadOrgRoles(ctx.organizationId),
+        ctx.db
+          .select({
+            n: count(),
+            role: accessBindingTable.role,
+          })
+          .from(accessBindingTable)
+          .innerJoin(
+            organizationMemberTable,
+            eq(organizationMemberTable.id, accessBindingTable.memberId),
+          )
+          .where(eq(organizationMemberTable.organizationId, ctx.organizationId))
+          .groupBy(accessBindingTable.role),
+      ])
+
+      const used = new Map(
+        bindingCounts.map((b: { n: number; role: string }) => [b.role, b.n]),
       )
+
+      return roles.map((r) => {
+        const defaults: readonly string[] | undefined =
+          r.kind === "system"
+            ? SYSTEM_ROLE_PERMISSIONS[r.key as SystemRole]
+            : undefined
+
+        return {
+          assignable: r.key !== "owner",
+          bindingCount: used.get(r.key) ?? 0,
+          defaultPermissions: defaults ? [...defaults] : null,
+          description: r.description,
+          editable: r.kind === "custom" || isEditableSystemRole(r.key),
+          kind: r.kind,
+          label: displayName(r),
+          modified: r.modified,
+          name: r.key,
+          permissions: r.permissions,
+        }
+      })
+    }),
+
+  setMemberRole: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "PUT",
+          path: "/access/member/role",
+          summary: "Change a member's role",
+          tags: ["Access"],
+        }),
+      ),
+    )
+    .input(
+      z.object({
+        memberId: z.string(),
+        role: z.enum(BASE_ROLES),
+      }),
+    )
+    .output(z.object({ success: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.session.userId
+
+      await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "access:manage",
+        userId,
+      })
+
+      const [granter, target, [owners]] = await Promise.all([
+        getMemberByUser(ctx.db, ctx.organizationId, userId),
+        getMemberById(ctx.db, ctx.organizationId, input.memberId),
+        ctx.db
+          .select({ n: count() })
+          .from(organizationMemberTable)
+          .where(
+            and(
+              eq(organizationMemberTable.organizationId, ctx.organizationId),
+              sql`'owner' = any(string_to_array(replace(${organizationMemberTable.role}, ' ', ''), ','))`,
+            ),
+          ),
+      ])
+
+      if (!granter || !target) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Member not found",
+        })
+      }
+
+      const denial = roleChangeDenial({
+        granterMemberId: granter.id,
+        granterRoles: parseMemberRoles(granter.role),
+        ownerCount: owners.n ?? 0,
+        targetMemberId: target.id,
+        targetRoles: parseMemberRoles(target.role),
+      })
+
+      if (denial) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: ROLE_CHANGE_MESSAGES[denial],
+        })
+      }
+
+      if (target.role === input.role) return { success: true }
+
+      await ctx.db
+        .update(organizationMemberTable)
+        .set({ role: input.role })
+        .where(eq(organizationMemberTable.id, target.id))
+
+      await logActivity(ctx.db, "access_member_role_changed", {
+        ...actor(ctx),
+        metadata: {
+          from: memberRoleName(target.role),
+          memberName: target.name,
+          to: SYSTEM_ROLE_LABELS[input.role],
+        },
+        organizationId: ctx.organizationId,
+        referenceId: target.userId,
+        referenceType: "user",
+      })
+
+      return { success: true }
     }),
 
   setOverride: protectedProcedure
@@ -781,5 +1204,144 @@ export const accessRouter = createTRPCRouter({
       })
 
       return { id }
+    }),
+
+  updateRole: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "PUT",
+          path: "/access/role/{key}",
+          summary:
+            "Change a custom role, or the permissions of an editable built-in role",
+          tags: ["Access"],
+        }),
+      ),
+    )
+    .input(
+      z.object({
+        description: roleDescriptionSchema,
+        key: z.string(),
+        name: roleNameSchema.optional(),
+        permissions: z.array(permissionSchema).min(1),
+      }),
+    )
+    .output(z.object({ success: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const access = await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "access:manage",
+        userId: ctx.session.session.userId,
+      })
+
+      const roles = await loadOrgRoles(ctx.organizationId)
+      const role = findRole(roles, input.key)
+
+      if (!role) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Role not found",
+        })
+      }
+
+      const permissions = withPrerequisites(input.permissions)
+      assertCanGrantAdded(access, role.permissions, permissions)
+
+      if (role.kind === "system") {
+        if (!isEditableSystemRole(input.key)) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: `${displayName(role)} always has the same permissions and cannot be changed`,
+          })
+        }
+
+        const defaults = SYSTEM_ROLE_PERMISSIONS[input.key as SystemRole]
+        const orgId = ctx.organizationId
+
+        if (sameSet(permissions, defaults)) {
+          await ctx.db
+            .delete(accessRoleTable)
+            .where(
+              and(
+                eq(accessRoleTable.organizationId, orgId),
+                eq(accessRoleTable.systemKey, input.key),
+              ),
+            )
+        } else {
+          await ctx.db
+            .insert(accessRoleTable)
+            .values({
+              createdByUserId: ctx.session.session.userId,
+              id: randomUUID(),
+              name: displayName(role),
+              organizationId: orgId,
+              permissions,
+              systemKey: input.key,
+            })
+            .onConflictDoUpdate({
+              set: { permissions },
+              target: [
+                accessRoleTable.organizationId,
+                accessRoleTable.systemKey,
+              ],
+              targetWhere: sql`${accessRoleTable.systemKey} is not null`,
+            })
+        }
+      } else {
+        const name = input.name ?? role.name ?? ""
+        const clashesWithBuiltIn = Object.values(SYSTEM_ROLE_LABELS).some(
+          (label) => label.toLowerCase() === name.toLowerCase(),
+        )
+
+        const [updated] = clashesWithBuiltIn
+          ? []
+          : await ctx.db
+              .update(accessRoleTable)
+              .set({
+                description: input.description || null,
+                name,
+                permissions,
+              })
+              .where(
+                and(
+                  eq(accessRoleTable.id, input.key),
+                  eq(accessRoleTable.organizationId, ctx.organizationId),
+                ),
+              )
+              .returning({ id: accessRoleTable.id })
+              .catch((error: unknown) => {
+                if (
+                  isUniqueConstraintError(error, "access_role_name_unique_idx")
+                ) {
+                  return []
+                }
+                throw error
+              })
+
+        if (!updated) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "A role with this name already exists",
+          })
+        }
+      }
+
+      await logActivity(ctx.db, "access_role_updated", {
+        ...actor(ctx),
+        metadata: {
+          added: permissions.filter(
+            (key: string) => !role.permissions.includes(key),
+          ),
+          removed: role.permissions.filter(
+            (key: string) => !(permissions as string[]).includes(key),
+          ),
+          roleName: displayName(role),
+        },
+        organizationId: ctx.organizationId,
+        referenceId: ctx.session.session.userId,
+        referenceType: "user",
+      })
+
+      return { success: true }
     }),
 })

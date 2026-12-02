@@ -1,4 +1,8 @@
-import { PERMISSIONS, isPermissionKey } from "@/server/permissions/registry"
+import {
+  PERMISSIONS,
+  getRequiredPermissions,
+  isPermissionKey,
+} from "@/server/permissions/registry"
 import type { PermissionKey } from "@/server/permissions/registry"
 import { SYSTEM_ROLE_LABELS } from "@/server/permissions/roles"
 
@@ -63,4 +67,19 @@ export const ALL_PERMISSIONS: PermissionKey[] = (
 export function appliesToInstance(key: PermissionKey): boolean {
   const scopes: readonly string[] = PERMISSIONS[key].scopes
   return scopes.includes("instance")
+}
+
+export function dependentsOf(key: PermissionKey): PermissionKey[] {
+  const result = new Set<PermissionKey>()
+  function visit(target: PermissionKey) {
+    for (const candidate of ALL_PERMISSIONS) {
+      if (result.has(candidate)) continue
+      if (getRequiredPermissions(candidate).includes(target)) {
+        result.add(candidate)
+        visit(candidate)
+      }
+    }
+  }
+  visit(key)
+  return [...result]
 }

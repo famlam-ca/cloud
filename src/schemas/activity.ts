@@ -88,6 +88,15 @@ export const activityRegistry = {
         m.instanceHostname ? ` on ${m.instanceHostname}` : ""
       }`,
   }),
+  access_member_role_changed: activityType({
+    icon: IconShieldLock,
+    metadataSchema: z.object({
+      from: z.string(),
+      memberName: z.string(),
+      to: z.string(),
+    }),
+    render: (m) => `Changed ${m.memberName} from ${m.from} to ${m.to}`,
+  }),
   access_override_removed: activityType({
     icon: IconShieldLock,
     metadataSchema: z.object({
@@ -115,6 +124,31 @@ export const activityRegistry = {
       `Set ${m.effect} override for ${m.permission} on ${m.memberName}${
         m.instanceHostname ? ` (${m.instanceHostname})` : ""
       }`,
+  }),
+  access_role_created: activityType({
+    icon: IconShieldLock,
+    metadataSchema: z.object({
+      permissions: z.number(),
+      roleName: z.string(),
+    }),
+    render: (m) => `Created role ${m.roleName}`,
+  }),
+  access_role_deleted: activityType({
+    icon: IconShieldLock,
+    metadataSchema: z.object({
+      members: z.number(),
+      roleName: z.string(),
+    }),
+    render: (m) => `Deleted role ${m.roleName}`,
+  }),
+  access_role_updated: activityType({
+    icon: IconShieldLock,
+    metadataSchema: z.object({
+      added: z.array(z.string()),
+      removed: z.array(z.string()),
+      roleName: z.string(),
+    }),
+    render: (m) => `Updated role ${m.roleName}`,
   }),
   activity_cleanup_completed: {
     icon: IconCalendarRepeat,
