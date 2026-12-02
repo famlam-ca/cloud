@@ -246,6 +246,13 @@
       "when": 1795940680667,
       "tag": "0034_even_captain_america",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796179937287,
+      "tag": "0035_gigantic_tombstone",
+      "breakpoints": true
     }
   ]
 }

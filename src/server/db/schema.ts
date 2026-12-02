@@ -668,6 +668,36 @@ export const accessOverrideTable = createTable(
   ],
 )
 
+export const accessRoleTable = createTable(
+  "access_role",
+  (d) => ({
+    createdAt: d.timestamp("created_at").defaultNow().notNull(),
+    createdByUserId: d
+      .text("created_by_user_id")
+      .references(() => user.id, { onDelete: "set null" }),
+    description: d.text("description"),
+    id: d.text("id").primaryKey(),
+    name: d.text("name").notNull(),
+    organizationId: d
+      .text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    permissions: d.jsonb("permissions").$type<string[]>().notNull(),
+    systemKey: d.text("system_key"),
+    updatedAt: d
+      .timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  }),
+  (t) => [
+    index("access_role_organizationId_idx").on(t.organizationId),
+    uniqueIndex("access_role_system_unique_idx")
+      .on(t.organizationId, t.systemKey)
+      .where(isNotNull(t.systemKey)),
+  ],
+)
+
 export const userRelations = relations(user, ({ many }) => ({
   accounts: many(account),
   invitations: many(invitation),
