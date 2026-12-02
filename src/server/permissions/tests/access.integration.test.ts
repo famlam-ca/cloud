@@ -17,6 +17,7 @@ import type * as InstanceModule from "@/server/api/routers/instance"
 import type * as DbModule from "@/server/db"
 import type * as SchemaModule from "@/server/db/schema"
 import type * as GuardModule from "@/server/permissions/guard"
+import type { PermissionKey } from "@/server/permissions/registry"
 
 // The app validates a long list of production env vars on import. Only the
 // values this test actually touches are needed.
@@ -88,7 +89,7 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
       sql`insert into "user" (id, name, email) values (${id}, ${person.name}, ${person.email})`,
     )
     await db.execute(
-      sql`insert into member (id, organization_id, user_id, role) values (${person.memberId}, ${organizationId}, $id}, ${role})`,
+      sql`insert into member (id, organization_id, user_id, role) values (${person.memberId}, ${organizationId}, ${id}, ${role})`,
     )
     people[key] = person
   }
@@ -186,7 +187,7 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
     await db.execute(sql`insert into operating_system_release (id, category_id, family, version)
       values (${`rel-${run}`}, ${`cat-${run}`}, 'ubuntu', '24.04')`)
     await db.execute(sql`insert into operating_system (id, name, slug, pve_vmid, release_id, status)
-      values (${`os-${run}`}, 'os', ${`os-${run}`}, ${900000 + Math.floor(Math.random() * 90000)}, ${`rel-${run}`}, active')`)
+      values (${`os-${run}`}, 'os', ${`os-${run}`}, ${900000 + Math.floor(Math.random() * 90000)}, ${`rel-${run}`}, 'active')`)
     await db.execute(sql`insert into resource_plan (id, name, slug, description, cores, memory, disk, status)
       values (${`plan-${run}`}, 'p', ${`plan-${run}`}, 'd', 1, 512, 10, 'active')`)
 
@@ -694,6 +695,240 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
         asInstance("member2").delete({ id: instanceWeb }),
         "FORBIDDEN",
       )
+    })
+  })
+
+  describe("editable roles", () => {
+    const orgRole = async (key: string) =>
+      (await as("owner").roles()).find((role) => role.name === key)
+
+    const effective = async (key: keyof typeof people) =>
+      (await as("owner").memberAccess({ memberId: people[key].memberId }))
+        .effective
+
+    beforeAll(async () => {
+      await db.execute(
+        sql`delete from access_override where member_id in (select id from member where organization_id = ${orgA})`,
+      )
+      await db.execute(
+        sql`delete from access_binding where member_id in (select id from member where organization_id = ${orgA})`,
+      )
+    })
+
+    it("creates a custom role with its prerequisites and assigns it", async () => {
+      const { id } = await as("owner").createRole({
+        description: "Can edit firewalls",
+        name: "Network editor",
+        permissions: ["firewall:write"],
+      })
+
+      const role = await orgRole(id)
+      expect(role).toMatchObject({
+        editable: true,
+        kind: "custom",
+        label: "Network editor",
+      })
+      expect(role?.permissions.sort()).toEqual([
+        "firewall:read",
+        "firewall:write",
+        "instance:read",
+      ])
+
+      const binding = await as("admin").addBinding({
+        instanceId: null,
+        memberId: people.member2.memberId,
+        role: id,
+      })
+      expect(await effective("member2")).toContain("firewall:write")
+
+      await as("admin").removeBinding({ id: binding.id })
+      expect(await effective("member2")).not.toContain("firewall:write")
+      await as("owner").deleteRole({ key: id })
+    })
+
+    it("rejects duplicate names and built-in names", async () => {
+      const { id } = await as("owner").createRole({
+        name: "Billing",
+        permissions: ["usage:read"],
+      })
+      await rejects(
+        as("owner").createRole({
+          name: "billing",
+          permissions: ["usage:read"],
+        }),
+        "CONFLICT",
+      )
+      await rejects(
+        as("owner").createRole({ name: "admin", permissions: ["usage:read"] }),
+        "CONFLICT",
+      )
+      await as("owner").deleteRole({ key: id })
+    })
+
+    it("only lets people grant permissions they hold", async () => {
+      const deny = await as("owner").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.admin.memberId,
+        permission: "firewall:write",
+      })
+
+      await rejects(
+        as("admin").createRole({
+          name: "Too much",
+          permissions: ["firewall:write"],
+        }),
+        "FORBIDDEN",
+      )
+      await expect(
+        as("admin").createRole({ name: "Fine", permissions: ["usage:read"] }),
+      ).resolves.toBeDefined()
+
+      await as("owner").removeOverride({ id: deny.id })
+      const roles = await as("owner").roles()
+      for (const role of roles.filter((r) => r.kind === "custom")) {
+        await as("owner").deleteRole({ key: role.name })
+      }
+    })
+
+    it("blocks plain members from managing roles", async () => {
+      await rejects(
+        as("member1").createRole({ name: "Nope", permissions: ["usage:read"] }),
+        "FORBIDDEN",
+      )
+    })
+
+    it("changes what the User role grants, and resets it", async () => {
+      await as("admin").updateRole({
+        key: "member",
+        permissions: ["activity:read", "sshKey:read"],
+      })
+
+      expect((await orgRole("member"))?.modified).toBe(true)
+      expect(await effective("member1")).not.toContain("instance:read")
+      expect(
+        (await asInstance("member1").list({ limit: 50 })).items,
+      ).toHaveLength(0)
+
+      await as("admin").resetRole({ key: "member" })
+      expect((await orgRole("member"))?.modified).toBe(false)
+      expect(await effective("member1")).toContain("instance:read")
+    })
+
+    it("treats an update back to the defaults as a reset", async () => {
+      const defaults = ((await orgRole("member"))?.defaultPermissions ??
+        []) as PermissionKey[]
+      await as("owner").updateRole({
+        key: "member",
+        permissions: ["usage:read"],
+      })
+      await as("owner").updateRole({ key: "member", permissions: defaults })
+      expect((await orgRole("member"))?.modified).toBe(false)
+    })
+
+    it("keeps role changes inside one organization", async () => {
+      await as("owner").updateRole({
+        key: "member",
+        permissions: ["activity:read"],
+      })
+      const other = await as("outsider", orgB).roles()
+      expect(other.find((r) => r.name === "member")?.modified).toBe(false)
+      await as("owner").resetRole({ key: "member" })
+    })
+
+    it("never lets owner or admin be edited", async () => {
+      await rejects(
+        as("owner").updateRole({ key: "admin", permissions: ["usage:read"] }),
+        "FORBIDDEN",
+      )
+      await rejects(
+        as("owner").updateRole({ key: "owner", permissions: ["usage:read"] }),
+        "FORBIDDEN",
+      )
+      await rejects(as("owner").resetRole({ key: "admin" }), "NOT_FOUND")
+      await rejects(as("owner").deleteRole({ key: "admin" }), "NOT_FOUND")
+    })
+
+    it("can't assign another organization's custom role", async () => {
+      const { id } = await as("outsider", orgB).createRole({
+        name: "Other org role",
+        permissions: ["usage:read"],
+      })
+
+      await rejects(
+        as("owner").addBinding({
+          instanceId: null,
+          memberId: people.member1.memberId,
+          role: id,
+        }),
+        "NOT_FOUND",
+      )
+      await rejects(as("owner").deleteRole({ key: id }), "NOT_FOUND")
+      await as("outsider", orgB).deleteRole({ key: id })
+    })
+
+    it("deleting a role removes it from every member", async () => {
+      const { id } = await as("owner").createRole({
+        name: "Temporary",
+        permissions: ["usage:read"],
+      })
+      for (const key of ["member1", "member2"] as const) {
+        await as("owner").addBinding({
+          instanceId: null,
+          memberId: people[key].memberId,
+          role: id,
+        })
+      }
+      expect(await effective("member1")).toContain("usage:read")
+
+      await as("owner").deleteRole({ key: id })
+
+      expect(await effective("member1")).not.toContain("usage:read")
+      expect(await count("access_binding", sql`role = ${id}`)).toBe(0)
+    })
+
+    it("lets only owners change base roles", async () => {
+      await rejects(
+        as("admin").setMemberRole({
+          memberId: people.member1.memberId,
+          role: "admin",
+        }),
+        "FORBIDDEN",
+      )
+      await rejects(
+        as("owner").setMemberRole({
+          memberId: people.owner.memberId,
+          role: "member",
+        }),
+        "FORBIDDEN",
+      )
+
+      await as("owner").setMemberRole({
+        memberId: people.member1.memberId,
+        role: "admin",
+      })
+      expect(await effective("member1")).toContain("access:manage")
+
+      await as("owner").setMemberRole({
+        memberId: people.member1.memberId,
+        role: "member",
+      })
+      expect(await effective("member1")).not.toContain("access:manage")
+    })
+
+    it("records role changes in the activity log", async () => {
+      const types = new Set(
+        (
+          await asActivity("owner").list({
+            limit: 100,
+            scope: "organization",
+          })
+        ).items.map((item) => item.type),
+      )
+      expect(types.has("access_role_created")).toBe(true)
+      expect(types.has("access_role_updated")).toBe(true)
+      expect(types.has("access_role_deleted")).toBe(true)
+      expect(types.has("access_member_role_changed")).toBe(true)
     })
   })
 })
