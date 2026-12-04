@@ -164,6 +164,16 @@ export const activityRegistry = {
     }),
     render: () => "Failed activity cleanup",
   },
+  api_key_created: activityType({
+    icon: IconKey,
+    metadataSchema: z.object({ keyName: z.string() }),
+    render: (m) => `Created API key ${m.keyName}`,
+  }),
+  api_key_revoked: activityType({
+    icon: IconKey,
+    metadataSchema: z.object({ keyName: z.string() }),
+    render: (m) => `Revoked API key ${m.keyName}`,
+  }),
   firewall_rule_created: {
     icon: IconWall,
     metadataSchema: z.object({}),
