@@ -32,6 +32,11 @@ return value
 
 export const auth = betterAuth({
   account: { encryptOAuthTokens: true },
+  advanced: {
+    ipAddress: {
+      trustedProxies: env.TRUSTED_PROXIES?.split(",") ?? [],
+    },
+  },
   appName: APP_NAME,
   baseURL: env.NEXT_PUBLIC_URL,
   database: drizzleAdapter(db, { provider: "pg" }),

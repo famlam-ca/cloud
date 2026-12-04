@@ -62,6 +62,7 @@ export const env = createEnv({
     PROXMOX_TOKEN_ID: process.env.PROXMOX_TOKEN_ID,
     PROXMOX_TOKEN_SECRET: process.env.PROXMOX_TOKEN_SECRET,
     REDIS_URL: process.env.REDIS_URL,
+    TRUSTED_PROXIES: process.env.TRUSTED_PROXIES,
   },
   server: {
     BETTER_AUTH_SECRET: z.string(),
@@ -87,6 +88,7 @@ export const env = createEnv({
     PROXMOX_TOKEN_ID: z.string(),
     PROXMOX_TOKEN_SECRET: z.string(),
     REDIS_URL: z.url(),
+    TRUSTED_PROXIES: z.string().optional(),
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 })
