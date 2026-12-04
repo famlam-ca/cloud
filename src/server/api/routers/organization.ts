@@ -5,6 +5,7 @@ import { APIError } from "better-auth"
 import { and, count, eq, exists, inArray, isNull } from "drizzle-orm"
 import * as z from "zod"
 
+import { GLOBAL_API_KEY_CONFIG_ID } from "@/constants/auth"
 import { slugify } from "@/lib/slugify"
 import { toTRPCError } from "@/lib/to-trpc-error"
 import {
@@ -16,6 +17,8 @@ import {
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
 import { auth } from "@/server/auth"
 import {
+  apiKeyCreatorTable,
+  apikey,
   instanceFirewallRuleTable,
   instanceTable,
   ipAllocationTable,
@@ -27,6 +30,13 @@ import {
   user as userTable,
 } from "@/server/db/schema"
 import { isUniqueConstraintError } from "@/server/db/utils"
+import { loadAccessInput } from "@/server/permissions/load"
+import type { PermissionKey } from "@/server/permissions/registry"
+import {
+  type AccessInput,
+  can,
+  instanceFilter,
+} from "@/server/permissions/resolve"
 
 export const organizationRouter = createTRPCRouter({
   create: protectedProcedure
@@ -310,55 +320,95 @@ export const organizationRouter = createTRPCRouter({
     )
     .output(
       z.object({
+        // `null` means the caller is not allowed to see that number.
         apiKeyCount: z.number(),
-        firewallRuleCount: z.number(),
-        instanceCount: z.number(),
-        memberCount: z.number(),
-        networkCount: z.number(),
-        primaryIpCount: z.number(),
-        snapshotCount: z.number(),
-        sshKeyCount: z.number(),
+        firewallRuleCount: z.number().nullable(),
+        instanceCount: z.number().nullable(),
+        memberCount: z.number().nullable(),
+        networkCount: z.number().nullable(),
+        primaryIpCount: z.number().nullable(),
+        snapshotCount: z.number().nullable(),
+        sshKeyCount: z.number().nullable(),
       }),
     )
     .query(async ({ ctx }) => {
-      const orgInstanceIds = await ctx.db.query.instanceTable.findMany({
-        columns: { id: true },
-        where: and(
-          eq(instanceTable.organizationId, ctx.organizationId),
-          isNull(instanceTable.deletedAt),
-        ),
+      const userId = ctx.session.session.userId
+
+      const access = await loadAccessInput({
+        organizationId: ctx.organizationId,
+        userId,
       })
+      if (!access) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Organization not found",
+        })
+      }
+
+      const allInstanceIds = (
+        await ctx.db.query.instanceTable.findMany({
+          columns: { id: true },
+          where: and(
+            eq(instanceTable.organizationId, ctx.organizationId),
+            isNull(instanceTable.deletedAt),
+          ),
+        })
+      ).map((i) => i.id)
+
+      // Counts only cover what the caller may see, so they can not be used to
+      // learn about instances hidden from them.
+      // Pass the narrowed access input explicitly because TypeScript still sees
+      // the captured `access` as nullable inside `idsFor`.
+      function idsFor(input: AccessInput, permission: PermissionKey) {
+        const filter = instanceFilter(input, permission)
+        return filter.kind === "some"
+          ? allInstanceIds.filter((id) => filter.ids.includes(id))
+          : allInstanceIds.filter((id) => !filter.exceptIds.includes(id))
+      }
+
+      const visibleInstanceIds = idsFor(access, "instance:read")
+      const firewallInstanceIds = idsFor(access, "firewall:read").filter((id) =>
+        visibleInstanceIds.includes(id),
+      )
+      const seeAllKeys = can(access, "apiKey:read")
+      const seeSshKeys = can(access, "sshKey:read")
+      const seeFirewall = firewallInstanceIds.length > 0
+
+      const zero = [{ count: 0 }]
 
       const [
         apiKeyCount,
         firewallRuleCount,
-        instanceCount,
         memberCount,
         networkCount,
         primaryIpCount,
-        snapshotCount,
         sshKeyCount,
       ] = await Promise.all([
-        // oxlint-disable-next-line typescript/await-thenable
-        [{ count: 0 }],
         ctx.db
           .select({ count: count() })
-          .from(instanceFirewallRuleTable)
-          .where(
-            inArray(
-              instanceFirewallRuleTable.instanceId,
-              orgInstanceIds.map((i) => i.id),
-            ),
-          ),
-        ctx.db
-          .select({ count: count() })
-          .from(instanceTable)
+          .from(apikey)
+          .leftJoin(
+            apiKeyCreatorTable,
+            eq(apiKeyCreatorTable.apiKeyId, apikey.id),
+          )
           .where(
             and(
-              eq(instanceTable.organizationId, ctx.organizationId),
-              isNull(instanceTable.deletedAt),
+              eq(apikey.referenceId, ctx.organizationId),
+              eq(apikey.configId, GLOBAL_API_KEY_CONFIG_ID),
+              seeAllKeys ? undefined : eq(apiKeyCreatorTable.userId, userId),
             ),
           ),
+        firewallInstanceIds.length === 0
+          ? zero
+          : ctx.db
+              .select({ count: count() })
+              .from(instanceFirewallRuleTable)
+              .where(
+                inArray(
+                  instanceFirewallRuleTable.instanceId,
+                  firewallInstanceIds,
+                ),
+              ),
         ctx.db
           .select({ count: count() })
           .from(organizationMemberTable)
@@ -366,32 +416,31 @@ export const organizationRouter = createTRPCRouter({
             eq(organizationMemberTable.organizationId, ctx.organizationId),
           ),
         ctx.db.select({ count: count() }).from(networkTable),
-        ctx.db
-          .select({ count: count() })
-          .from(ipAllocationTable)
-          .where(
-            inArray(
-              ipAllocationTable.instanceId,
-              orgInstanceIds.map((instance) => instance.id),
-            ),
-          ),
-        // oxlint-disable-next-line typescript/await-thenable
-        [{ count: 0 }],
-        ctx.db
-          .select({ count: count() })
-          .from(sshKeyTable)
-          .where(eq(sshKeyTable.organizationId, ctx.organizationId)),
+        visibleInstanceIds.length === 0
+          ? zero
+          : ctx.db
+              .select({ count: count() })
+              .from(ipAllocationTable)
+              .where(inArray(ipAllocationTable.instanceId, visibleInstanceIds)),
+        seeSshKeys
+          ? ctx.db
+              .select({ count: count() })
+              .from(sshKeyTable)
+              .where(eq(sshKeyTable.organizationId, ctx.organizationId))
+          : null,
       ])
 
       return {
-        apiKeyCount: apiKeyCount[0].count,
-        firewallRuleCount: firewallRuleCount[0].count,
-        instanceCount: instanceCount[0].count,
-        memberCount: memberCount[0].count,
-        networkCount: networkCount[0].count,
-        primaryIpCount: primaryIpCount[0].count,
-        snapshotCount: snapshotCount[0].count,
-        sshKeyCount: sshKeyCount[0].count,
+        apiKeyCount: apiKeyCount[0]?.count ?? 0,
+        firewallRuleCount: seeFirewall
+          ? (firewallRuleCount[0]?.count ?? 0)
+          : null,
+        instanceCount: visibleInstanceIds.length,
+        memberCount: memberCount[0]?.count ?? 0,
+        networkCount: networkCount[0]?.count ?? 0,
+        primaryIpCount: primaryIpCount[0]?.count ?? 0,
+        snapshotCount: 0,
+        sshKeyCount: sshKeyCount ? (sshKeyCount[0]?.count ?? 0) : null,
       }
     }),
 
