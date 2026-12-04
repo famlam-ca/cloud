@@ -27,3 +27,11 @@ export async function requireOrgPermission(permission: PermissionKey) {
   const { permissions } = await api.access.forOrg()
   if (!permissions.includes(permission)) forbidden()
 }
+
+/** Like `requireOrgPermission`, but any one of the permissions is enough. */
+export async function requireAnyOrgPermission(
+  permissions: readonly PermissionKey[],
+) {
+  const { permissions: held } = await api.access.forOrg()
+  if (!permissions.some((p) => held.includes(p))) forbidden()
+}
