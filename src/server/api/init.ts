@@ -55,12 +55,54 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
 })
 
 const authMiddleware = t.middleware(async ({ ctx, next }) => {
-  if (!ctx.session?.user) throw new TRPCError({ code: "UNAUTHORIZED" })
-
+  // A valid API key wins over any session: the request acts as the key's
+  // creator, inside the key's organization, with that user's current
+  // permissions. Keys whose creator left the organization do not verify at all.
   const { apiKey } = await getApiKeyFromHeaders(ctx.headers, false)
 
+  if (apiKey) {
+    const creator = await ctx.db.query.user.findFirst({
+      where: (u, { eq }) => eq(u.id, apiKey.creatorUserId),
+    })
+
+    if (!creator || creator.banned) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+      })
+    }
+
+    const now = new Date()
+    const session = {
+      session: {
+        activeOrganizationId: apiKey.referenceId,
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + 60 * 60 * 1000),
+        id: `api-key:${apiKey.id}`,
+        ipAddress: null,
+        token: "",
+        updatedAt: now,
+        userAgent: null,
+        userId: creator.id,
+      },
+      user: creator,
+    } as unknown as NonNullable<typeof ctx.session>
+
+    return next({
+      ctx: {
+        organizationId: apiKey.referenceId,
+        session,
+        viaApiKey: true,
+      },
+    })
+  }
+
+  if (!ctx.session?.user) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+    })
+  }
+
   const organizationId =
-    apiKey?.referenceId ??
     ctx.session.session.activeOrganizationId ??
     ctx.session.user.defaultOrganizationId
 
@@ -68,6 +110,7 @@ const authMiddleware = t.middleware(async ({ ctx, next }) => {
     ctx: {
       organizationId,
       session: { ...ctx.session, user: ctx.session.user },
+      viaApiKey: false,
     },
   })
 })
