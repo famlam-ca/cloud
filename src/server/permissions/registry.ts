@@ -28,7 +28,6 @@ export const PERMISSIONS = {
   "apiKey:create": {
     description: "Create API keys (you can always see the keys you created)",
     label: "Create API keys",
-    requires: ["apiKey:read"],
     scopes: ["org"],
   },
   "apiKey:read": {
