@@ -87,6 +87,13 @@ export const auth = betterAuth({
       },
     },
   },
+  disabledPaths: [
+    "/api-key/create",
+    "/api-key/delete",
+    "/api-key/get",
+    "/api-key/list",
+    "/api-key/update",
+  ],
   emailAndPassword: { enabled: false },
   hooks: {
     after: createAuthMiddleware(async (ctx) => {
