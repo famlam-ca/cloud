@@ -21,5 +21,7 @@
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",
   "oxc.disableNestedConfig": true,
-  "oxc.fmt.disableNestedConfig": true
+  "oxc.fmt.disableNestedConfig": true,
+  "js/ts.experimental.useTsgo": true,
+  "js/ts.tsdk.path": "node_modules/typescript"
 }
