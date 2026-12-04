@@ -3,6 +3,7 @@ import { toORPCRouter } from "@orpc/trpc"
 import { adminInstanceRouter } from "@/modules/admin/api/routers/instance"
 import { accessRouter } from "@/server/api/routers/access"
 import { activityRouter } from "@/server/api/routers/activity"
+import { apiKeyRouter } from "@/server/api/routers/api-key"
 import { firewallRuleRouter } from "@/server/api/routers/firewall-rule"
 import { instanceRouter } from "@/server/api/routers/instance"
 import { ipAllocationRouter } from "@/server/api/routers/ip-allocation"
@@ -21,6 +22,7 @@ export const appRouter = createTRPCRouter({
   admin: createTRPCRouter({
     instance: adminInstanceRouter,
   }),
+  apiKey: apiKeyRouter,
   firewallRule: firewallRuleRouter,
   instance: instanceRouter,
   ipAllocation: ipAllocationRouter,
