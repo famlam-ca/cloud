@@ -604,6 +604,22 @@ export const apikey = createTable(
   ],
 )
 
+export const apiKeyCreatorTable = createTable(
+  "apikey_creator",
+  (d) => ({
+    apiKeyId: d
+      .text("api_key_id")
+      .primaryKey()
+      .references(() => apikey.id, { onDelete: "cascade" }),
+    createdAt: d.timestamp("created_at").defaultNow().notNull(),
+    userId: d
+      .text("user_id")
+      .references(() => user.id, { onDelete: "cascade" })
+      .notNull(),
+  }),
+  (t) => [index("api_key_creator_userId_idx").on(t.userId)],
+)
+
 export const accessBindingTable = createTable(
   "access_binding",
   (d) => ({
