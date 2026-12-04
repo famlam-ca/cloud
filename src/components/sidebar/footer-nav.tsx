@@ -54,7 +54,6 @@ export function FooterNav({
                   }}
                   render={
                     <Link
-                      // @ts-expect-error: cannot use typedRoutes here
                       href={item.href}
                       target={isExternalLink ? "_blank" : "_self"}
                     />
