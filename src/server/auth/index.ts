@@ -1,11 +1,7 @@
 import { apiKey } from "@better-auth/api-key"
 import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
-import {
-  APIError,
-  createAuthMiddleware,
-  getSessionFromCtx,
-} from "better-auth/api"
+import { APIError, createAuthMiddleware } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
 import { admin, genericOAuth, organization } from "better-auth/plugins"
 import { and, eq, isNotNull } from "drizzle-orm"
@@ -108,23 +104,6 @@ export const auth = betterAuth({
             metadata: {},
             organizationId: newSession.session.activeOrganizationId ?? null,
             referenceId: newSession.user.id,
-            referenceType: "user",
-          })
-        }
-      }
-    }),
-    before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path === "/sign-out") {
-        const session = await getSessionFromCtx(ctx, { disableRefresh: true })
-        if (session) {
-          await logActivity(db, "user_logged_out", {
-            actorId: session.user.id,
-            actorSnapshot: session.user,
-            actorType: "user",
-            channel: "api",
-            metadata: {},
-            organizationId: session.session.activeOrganizationId,
-            referenceId: session.user.id,
             referenceType: "user",
           })
         }

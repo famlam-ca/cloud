@@ -302,11 +302,6 @@ export const activityRegistry = {
     metadataSchema: z.object({}),
     render: () => "User logged in",
   },
-  user_logged_out: {
-    icon: IconUser,
-    metadataSchema: z.object({}),
-    render: () => "User logged out",
-  },
   user_updated: {
     icon: IconUser,
     metadataSchema: z.object({}),

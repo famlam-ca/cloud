@@ -260,6 +260,13 @@
       "when": 1796346477629,
       "tag": "0036_bright_wendigo",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796354694399,
+      "tag": "0037_remove_user_logged_out_activity",
+      "breakpoints": true
     }
   ]
 }

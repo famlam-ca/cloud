@@ -1,0 +1,1 @@
+DELETE FROM "activity" WHERE "type" = 'user_logged_out';
