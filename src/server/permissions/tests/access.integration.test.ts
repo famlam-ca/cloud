@@ -13,7 +13,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 import type * as InitModule from "@/server/api/init"
 import type * as AccessModule from "@/server/api/routers/access"
 import type * as ActivityModule from "@/server/api/routers/activity"
+import type * as ApiKeyModule from "@/server/api/routers/api-key"
 import type * as InstanceModule from "@/server/api/routers/instance"
+import type * as OrganizationModule from "@/server/api/routers/organization"
 import type * as DbModule from "@/server/db"
 import type * as SchemaModule from "@/server/db/schema"
 import type * as GuardModule from "@/server/permissions/guard"
@@ -36,10 +38,55 @@ vi.mock("@/server/queues/provision-queue", () => ({}))
 vi.mock("@/server/services/firewall", () => ({}))
 vi.mock("@/server/services/network", () => ({}))
 vi.mock("@/server/queries/network", () => ({}))
-vi.mock("@/server/auth", () => ({ auth: { api: {} } }))
-vi.mock("@/server/queries/api-key", () => ({
-  getApiKeyFromHeaders: () => Promise.resolve({ apiKey: null }),
-}))
+// A stand-in for the API key plugin that stores keys in the real `apikey`
+// table, so the code around it (creator tracking, key authentication) runs
+// for real.
+vi.mock("@/server/auth", async () => {
+  const { randomUUID } = await import("node:crypto")
+  const { sql } = await import("drizzle-orm")
+  const { db } = await import("@/server/db")
+
+  const toKey = (row: Record<string, unknown>) => ({
+    configId: row.config_id as string,
+    enabled: row.enabled as boolean,
+    id: row.id as string,
+    name: row.name as string | null,
+    referenceId: row.reference_id as string,
+  })
+
+  return {
+    auth: {
+      api: {
+        createApiKey: async ({
+          body,
+        }: {
+          body: { name?: string; organizationId: string }
+        }) => {
+          const id = randomUUID()
+          const key = `org_${randomUUID()}`
+          await db.execute(
+            sql`insert into apikey (id, config_id, key, name, reference_id, start, updated_at)
+                values (${id}, 'org-keys', ${key}, ${body.name ?? null}, ${body.organizationId}, ${key.slice(0, 6)}, now())`,
+          )
+          return { id, key }
+        },
+        deleteApiKey: async ({ body }: { body: { keyId: string } }) => {
+          await db.execute(sql`delete from apikey where id = ${body.keyId}`)
+          return { success: true }
+        },
+        verifyApiKey: async ({ body }: { body: { key: string } }) => {
+          const rows = await db.execute(
+            sql`select * from apikey where key = ${body.key}`,
+          )
+          const row = rows[0]
+          return row
+            ? { error: null, key: toKey(row), valid: true }
+            : { error: null, key: null, valid: false }
+        },
+      },
+    },
+  }
+})
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL
 
@@ -60,7 +107,10 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
   let db: Db
   let accessRouter: (typeof AccessModule)["accessRouter"]
   let activityRouter: (typeof ActivityModule)["activityRouter"]
+  let apiKeyRouter: (typeof ApiKeyModule)["apiKeyRouter"]
+  let organizationRouter: (typeof OrganizationModule)["organizationRouter"]
   let instanceRouter: (typeof InstanceModule)["instanceRouter"]
+
   let createCallerFactory: (typeof InitModule)["createCallerFactory"]
   let assertCan: (typeof GuardModule)["assertCan"]
   let schema: typeof SchemaModule
@@ -123,6 +173,53 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
     } as never)
   }
 
+  function asApiKey(key: keyof typeof people) {
+    const person = people[key]
+    return createCallerFactory(apiKeyRouter)({
+      db,
+      headers: new Headers(),
+      session: {
+        session: { activeOrganizationId: orgA, userId: person.id },
+        user: {
+          email: person.email,
+          id: person.id,
+          image: null,
+          name: person.name,
+        },
+      },
+    } as never)
+  }
+
+  function asOrganization(key: keyof typeof people) {
+    const person = people[key]
+    return createCallerFactory(organizationRouter)({
+      db,
+      headers: new Headers(),
+      session: {
+        session: { activeOrganizationId: orgA, userId: person.id },
+        user: {
+          email: person.email,
+          id: person.id,
+          image: null,
+          name: person.name,
+        },
+      },
+    } as never)
+  }
+
+  /** Requests that only carry an API key, with no session. */
+  const keyContext = (secret: string) =>
+    ({
+      db,
+      headers: new Headers({ "x-api-key": secret }),
+      session: null,
+    }) as never
+
+  const instanceWithKey = (secret: string) =>
+    createCallerFactory(instanceRouter)(keyContext(secret))
+  const apiKeyWithKey = (secret: string) =>
+    createCallerFactory(apiKeyRouter)(keyContext(secret))
+
   function asActivity(key: keyof typeof people) {
     const person = people[key]
     return createCallerFactory(activityRouter)({
@@ -172,6 +269,9 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
     ;({ db } = await import("@/server/db"))
     ;({ accessRouter } = await import("@/server/api/routers/access"))
     ;({ activityRouter } = await import("@/server/api/routers/activity"))
+    ;({ apiKeyRouter } = await import("@/server/api/routers/api-key"))
+    ;({ organizationRouter } =
+      await import("@/server/api/routers/organization"))
     ;({ instanceRouter } = await import("@/server/api/routers/instance"))
     ;({ createCallerFactory } = await import("@/server/api/init"))
     ;({ assertCan } = await import("@/server/permissions/guard"))
@@ -210,6 +310,9 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
     if (!db) return
     await db.execute(
       sql`delete from activity where organization_id in (${orgA}, ${orgB})`,
+    )
+    await db.execute(
+      sql`delete from apikey where reference_id in (${orgA}, ${orgB})`,
     )
     await db.execute(
       sql`delete from organization where id in (${orgA}, ${orgB})`,
@@ -929,6 +1032,225 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
       expect(types.has("access_role_updated")).toBe(true)
       expect(types.has("access_role_deleted")).toBe(true)
       expect(types.has("access_member_role_changed")).toBe(true)
+    })
+  })
+
+  describe("API keys", () => {
+    let keyRoleId = ""
+    let readRoleId = ""
+
+    beforeAll(async () => {
+      await db.execute(
+        sql`delete from access_override where member_id in (select id from member where organization_id = ${orgA})`,
+      )
+      await db.execute(
+        sql`delete from access_binding where member_id in (select id from member where organization_id = ${orgA})`,
+      )
+      keyRoleId = (
+        await as("owner").createRole({
+          name: "Key maker",
+          permissions: ["apiKey:create"],
+        })
+      ).id
+      readRoleId = (
+        await as("owner").createRole({
+          name: "Key auditor",
+          permissions: ["apiKey:read", "apiKey:revoke"],
+        })
+      ).id
+    })
+
+    const grant = (key: keyof typeof people, role: string) =>
+      as("owner").addBinding({
+        instanceId: null,
+        memberId: people[key].memberId,
+        role,
+      })
+
+    it("requires apiKey:create to create a key", async () => {
+      await rejects(asApiKey("member1").create({ name: "nope" }), "FORBIDDEN")
+      await expect(
+        asApiKey("owner").create({ name: "ci" }),
+      ).resolves.toMatchObject({ key: expect.stringMatching(/^org_/) })
+    })
+
+    it("shows members only the keys they made, unless they can read all", async () => {
+      const binding = await grant("member1", keyRoleId)
+      const mine = await asApiKey("member1").create({ name: "mine" })
+
+      const own = await asApiKey("member1").list()
+      expect(own.map((k) => k.name)).toEqual(["mine"])
+      expect(own[0]).toMatchObject({ creatorActive: true, own: true })
+
+      const all = await asApiKey("owner").list()
+      expect(
+        all
+          .map((k) => k.name)
+          .toSorted((a, b) => (a ?? "").localeCompare(b ?? "")),
+      ).toEqual(["ci", "mine"])
+
+      const reader = await grant("member1", readRoleId)
+      expect((await asApiKey("member1").list()).length).toBe(2)
+      await as("owner").removeBinding({ id: reader.id })
+
+      expect((await asApiKey("member1").list()).length).toBe(1)
+      await as("owner").removeBinding({ id: binding.id })
+      await asApiKey("member1").revoke({ id: mine.id })
+    })
+
+    it("lets people revoke their own keys, others need apiKey:revoke", async () => {
+      await grant("member1", keyRoleId)
+      const ownerKey = (await asApiKey("owner").list())[0]
+      if (!ownerKey) throw new Error("expected an owner key")
+
+      // can't even see the owner's key
+      await rejects(
+        asApiKey("member1").revoke({ id: ownerKey.id }),
+        "NOT_FOUND",
+      )
+
+      const mine = await asApiKey("member1").create({ name: "again" })
+      await expect(
+        asApiKey("member1").revoke({ id: mine.id }),
+      ).resolves.toEqual({ success: true })
+
+      // read without revoke: visible, but not allowed
+      const onlyRead = await as("owner").createRole({
+        name: "Key viewer",
+        permissions: ["apiKey:read"],
+      })
+      await grant("member2", onlyRead.id)
+      await rejects(
+        asApiKey("member2").revoke({ id: ownerKey.id }),
+        "FORBIDDEN",
+      )
+
+      // an admin can
+      await expect(
+        asApiKey("admin").revoke({ id: ownerKey.id }),
+      ).resolves.toEqual({ success: true })
+    })
+
+    it("never reaches into another organization", async () => {
+      const key = await asApiKey("owner").create({ name: "org a key" })
+      await rejects(
+        (async () => {
+          const caller = createCallerFactory(apiKeyRouter)({
+            db,
+            headers: new Headers(),
+            session: {
+              session: {
+                activeOrganizationId: orgB,
+                userId: people.outsider.id,
+              },
+              user: {
+                email: people.outsider.email,
+                id: people.outsider.id,
+                image: null,
+                name: people.outsider.name,
+              },
+            },
+          } as never)
+          return caller.revoke({ id: key.id })
+        })(),
+        "NOT_FOUND",
+      )
+      await asApiKey("owner").revoke({ id: key.id })
+    })
+
+    it("authenticates as the creator, with the creator's current permissions", async () => {
+      await grant("member2", keyRoleId)
+      const { key } = await asApiKey("member2").create({ name: "script" })
+
+      const list = await instanceWithKey(key).list({ limit: 50 })
+      expect(list.items.length).toBeGreaterThan(0)
+
+      // keys can't manage keys
+      await rejects(apiKeyWithKey(key).list(), "FORBIDDEN")
+      await rejects(apiKeyWithKey(key).create({ name: "chain" }), "FORBIDDEN")
+
+      // follows the creator's permissions as they change
+      const deny = await as("owner").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.member2.memberId,
+        permission: "instance:read",
+      })
+      expect(
+        (await instanceWithKey(key).list({ limit: 50 })).items,
+      ).toHaveLength(0)
+      await as("owner").removeOverride({ id: deny.id })
+    })
+
+    it("stops working when the creator leaves the organization", async () => {
+      const { key } = await asApiKey("member2").create({ name: "orphan" })
+      await expect(
+        instanceWithKey(key).list({ limit: 50 }),
+      ).resolves.toBeDefined()
+
+      await db.execute(
+        sql`delete from member where id = ${people.member2.memberId}`,
+      )
+
+      await rejects(instanceWithKey(key).list({ limit: 50 }), "UNAUTHORIZED")
+
+      const listed = await asApiKey("owner").list()
+      const orphan = listed.find((k) => k.name === "orphan")
+      expect(orphan).toMatchObject({ creatorActive: false })
+
+      await db.execute(
+        sql`insert into member (id, organization_id, user_id, role) values (${people.member2.memberId}, ${orgA}, $people.member2.id}, 'member')`,
+      )
+    })
+
+    it("rejects unknown keys", async () => {
+      await rejects(
+        instanceWithKey("org_not-a-real-key").list({ limit: 50 }),
+        "UNAUTHORIZED",
+      )
+    })
+  })
+
+  describe("resource summary", () => {
+    beforeAll(async () => {
+      await db.execute(
+        sql`delete from access_override where member_id in (select id from member where organization_id = ${orgA})`,
+      )
+      await db.execute(
+        sql`delete from access_binding where member_id in (select id from member where organization_id = ${orgA})`,
+      )
+    })
+
+    it("counts everything for someone who can see everything", async () => {
+      const summary = await asOrganization("owner").resourceSummary()
+      expect(summary.instanceCount).toBeGreaterThan(0)
+      expect(summary.sshKeyCount).not.toBeNull()
+    })
+
+    it("hides instance counts and SSH keys without the permissions", async () => {
+      const denyInstances = await as("owner").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.member1.memberId,
+        permission: "instance:read",
+      })
+      const denySsh = await as("owner").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.member1.memberId,
+        permission: "sshKey:read",
+      })
+
+      const summary = await asOrganization("member1").resourceSummary()
+      expect(summary).toMatchObject({
+        firewallRuleCount: null,
+        instanceCount: 0,
+        primaryIpCount: 0,
+        sshKeyCount: null,
+      })
+
+      await as("owner").removeOverride({ id: denyInstances.id })
+      await as("owner").removeOverride({ id: denySsh.id })
     })
   })
 })
