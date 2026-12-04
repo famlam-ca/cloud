@@ -112,15 +112,12 @@ export function ActivityCard({
                           </AvatarFallback>
                         </Avatar>
                       </ItemMedia>
-                      <ItemContent>
-                        <Hint
-                          align="start"
-                          label={item.type}
-                          side="top"
-                          sideOffset={8}
-                        >
-                          <ItemTitle className="line-clamp-1 text-left text-base font-normal">
-                            {renderActivity(item)}
+                      <ItemContent className="min-w-0">
+                        <Hint label={item.type} side="top" sideOffset={8}>
+                          <ItemTitle className="w-full text-left text-base font-normal">
+                            <span className="block truncate">
+                              {renderActivity(item)}
+                            </span>
                           </ItemTitle>
                         </Hint>
                         <ItemDescription className="line-clamp-2 text-xs capitalize">
