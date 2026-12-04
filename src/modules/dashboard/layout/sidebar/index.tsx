@@ -3,6 +3,7 @@
 import {
   IconActivity,
   IconApi,
+  IconApiApp,
   IconChevronRight,
   IconHeartHandshake,
   IconKey,
@@ -63,7 +64,12 @@ export function DashboardSidebar({ org }: DashboardSidebarProps) {
   const orgPath = (path = "") => organizationPath(org.slug, path)
 
   const { data: orgAccess } = api.access.forOrg.useQuery()
+
   const canViewMembers = orgAccess?.permissions.includes("access:read") ?? false
+  const canUseApiKeys =
+    orgAccess?.permissions.some(
+      (p) => p === "apiKey:create" || p === "apiKey:read",
+    ) ?? false
 
   const NAV_ITEMS: NavItems = {
     footer: [
@@ -152,6 +158,16 @@ export function DashboardSidebar({ org }: DashboardSidebarProps) {
         isActive: pathname.startsWith(orgPath("ssh-keys")),
         label: "SSH Keys",
       },
+      ...(canUseApiKeys
+        ? [
+            {
+              href: orgPath("api-keys"),
+              icon: IconApiApp,
+              isActive: pathname.startsWith(orgPath("api-keys")),
+              label: "API Keys",
+            },
+          ]
+        : []),
       ...(canViewMembers
         ? [
             {

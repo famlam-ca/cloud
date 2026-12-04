@@ -62,6 +62,7 @@ export function OrgResources() {
     },
     {
       icon: IconApiApp,
+      link: slug ? organizationPath(slug, "api-keys") : undefined,
       name: "API Keys",
       value: resourceSummary.apiKeyCount,
     },
@@ -81,6 +82,9 @@ export function OrgResources() {
       <ScrollArea className="h-[calc(var(--dashboard-card-height)-var(--dashboard-0rg-resources-header-height))]">
         <div className="grid grid-cols-1 md:grid-cols-2">
           {ORG_RESOURCES.map((resource) => {
+            // Hide resource if user has no access to it
+            if (resource.value === null || resource.value < 0) return null
+
             const Icon = resource.icon
 
             return (
@@ -97,7 +101,7 @@ export function OrgResources() {
               >
                 <Icon className="stroke-primary size-7 stroke-[1.5]" />
                 <div className="flex flex-col">
-                  <p className="text-xl font-medium">{resource.value}</p>
+                  <p className="text-xl font-medium">{resource.value ?? "—"}</p>
                   <p className="text-muted-foreground text-[15px] text-wrap">
                     {resource.name}
                   </p>

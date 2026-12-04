@@ -1,0 +1,375 @@
+"use client"
+
+import {
+  IconApiApp,
+  IconCheck,
+  IconCopy,
+  IconPlus,
+  IconTrash,
+} from "@tabler/icons-react"
+import * as React from "react"
+import { toast } from "sonner"
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
+import { APP_NAME } from "@/constants/app"
+import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
+import { api } from "@/lib/api/client"
+
+const EXPIRY_OPTIONS = [
+  { label: "Never", value: "never" },
+  { label: "30 days", value: "30" },
+  { label: "90 days", value: "90" },
+  { label: "1 year", value: "365" },
+] as const
+
+function formatDate(value: Date | null) {
+  return value ? new Date(value).toLocaleDateString() : "never"
+}
+
+function CreateKeyDialog({
+  onCreated,
+  onOpenChange,
+  open,
+}: {
+  onCreated: (key: string) => void
+  onOpenChange: (open: boolean) => void
+  open: boolean
+}) {
+  const formId = React.useId()
+  const [name, setName] = React.useState("")
+  const [expiry, setExpiry] = React.useState<string>("never")
+
+  const create = api.apiKey.create.useMutation({
+    onError: (error) => toast.error(error.message),
+    onSuccess(data) {
+      setName("")
+      setExpiry("never")
+      onCreated(data.key)
+    },
+  })
+
+  return (
+    <Dialog onOpenChange={onOpenChange} open={open}>
+      <DialogContent>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            create.mutate({
+              expiresInDays: expiry === "never" ? null : Number(expiry),
+              name: name.trim(),
+            })
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Create API Key</DialogTitle>
+            <DialogDescription>
+              The key acts as you, with your permissions in this organization.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <Field>
+              <FieldLabel htmlFor={`${formId}-name`}>Name</FieldLabel>
+              <Input
+                autoComplete="off"
+                id={`${formId}-name`}
+                maxLength={60}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="e.g. Terraform"
+                value={name}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor={`${formId}-expiry`}>Expires</FieldLabel>
+              <Select
+                onValueChange={(value) => value && setExpiry(value)}
+                value={expiry}
+              >
+                <SelectTrigger id={`${formId}-expiry`}>
+                  <SelectValue>
+                    {EXPIRY_OPTIONS.find((o) => o.value === expiry)?.label}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {EXPIRY_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button
+              disabled={create.isPending}
+              onClick={() => onOpenChange(false)}
+              type="button"
+              variant="ghost"
+            >
+              Cancel
+            </Button>
+            <Button disabled={!name.trim() || create.isPending} type="submit">
+              {create.isPending && <Spinner />}
+              Create key
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function RevealKeyDialog({
+  onClose,
+  secret,
+}: {
+  onClose: () => void
+  secret: string | null
+}) {
+  const { copyToClipboard, isCopied } = useCopyToClipboard()
+
+  return (
+    <Dialog
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+      open={secret !== null}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Copy your API key</DialogTitle>
+          <DialogDescription>
+            This is the only time the full key is shown. Store it somewhere
+            safe.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="bg-muted/30 flex items-center gap-2 border p-3">
+          <code className="min-w-0 flex-1 text-sm break-all">{secret}</code>
+          <Button
+            aria-label="Copy key"
+            onClick={() => secret && void copyToClipboard(secret)}
+            size="icon"
+            type="button"
+            variant="outline"
+          >
+            {isCopied ? <IconCheck /> : <IconCopy />}
+          </Button>
+        </div>
+        <DialogFooter>
+          <Button onClick={onClose} type="button">
+            Done
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export function ApiKeysView() {
+  const utils = api.useUtils()
+  const [keys] = api.apiKey.list.useSuspenseQuery()
+  const [ownAccess] = api.access.forOrg.useSuspenseQuery()
+  const canCreate = ownAccess.permissions.includes("apiKey:create")
+  const canRevokeAny = ownAccess.permissions.includes("apiKey:revoke")
+
+  const [creating, setCreating] = React.useState(false)
+  const [revealed, setRevealed] = React.useState<string | null>(null)
+  const [toRevoke, setToRevoke] = React.useState<(typeof keys)[number] | null>(
+    null,
+  )
+
+  const revoke = api.apiKey.revoke.useMutation({
+    onError: (error) => toast.error(error.message),
+    onSuccess() {
+      toast.success("API key revoked")
+      setToRevoke(null)
+      void utils.apiKey.list.invalidate()
+      void utils.organization.resourceSummary.invalidate()
+    },
+  })
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <CardTitle>API Keys</CardTitle>
+          <CardDescription>
+            Keys belong to the organization but act as the person who created
+            them, with that person&apos;s permissions. They stop working when
+            that person leaves.
+          </CardDescription>
+        </div>
+        {canCreate ? (
+          <Button onClick={() => setCreating(true)} size="sm">
+            <IconPlus /> Create key
+          </Button>
+        ) : null}
+      </CardHeader>
+      <CardContent>
+        {keys.length === 0 ? (
+          <Empty className="bg-muted/20 mt-4 border py-16">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <IconApiApp className="text-muted-foreground size-6" />
+              </EmptyMedia>
+              <EmptyTitle>No API keys yet</EmptyTitle>
+              <EmptyDescription>
+                {canCreate
+                  ? `Create a key to use the ${APP_NAME} API from scripts and tools.`
+                  : "You can see the keys you create here."}
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <div className="mt-4 divide-y">
+            {keys.map((key) => {
+              const expired = key.expired
+              const dead = !key.enabled || expired || !key.creatorActive
+
+              return (
+                <div
+                  className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4 first:pt-0 last:pb-0"
+                  key={key.id}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-medium">
+                        {key.name ?? "Unnamed key"}
+                      </span>
+                      {key.start ? (
+                        <code className="text-muted-foreground text-xs">
+                          {key.start}...
+                        </code>
+                      ) : null}
+                      {key.own ? (
+                        <Badge variant="secondary">Yours</Badge>
+                      ) : null}
+                      {!key.creatorActive ? (
+                        <Badge variant="destructive">Creator left</Badge>
+                      ) : expired ? (
+                        <Badge variant="destructive">Expired</Badge>
+                      ) : !key.enabled ? (
+                        <Badge variant="outline">Disabled</Badge>
+                      ) : null}
+                    </div>
+                    <p className="text-muted-foreground text-xs">
+                      {key.creator ? `Created by ${key.creator.name} · ` : ""}
+                      {new Date(key.createdAt).toLocaleDateString()} · Expires{" "}
+                      {formatDate(key.expiresAt)} · Last used{" "}
+                      {key.lastRequest
+                        ? new Date(key.lastRequest).toLocaleDateString()
+                        : "never"}
+                    </p>
+                  </div>
+                  {key.own || canRevokeAny ? (
+                    <Button
+                      aria-label={`Revoke ${key.name ?? "key"}`}
+                      onClick={() => setToRevoke(key)}
+                      size="sm"
+                      variant="outline"
+                    >
+                      <IconTrash />
+                      {dead ? "Remove" : "Revoke"}
+                    </Button>
+                  ) : null}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </CardContent>
+
+      <CreateKeyDialog
+        onCreated={(key) => {
+          setCreating(false)
+          setRevealed(key)
+          void utils.apiKey.list.invalidate()
+          void utils.organization.resourceSummary.invalidate()
+        }}
+        onOpenChange={setCreating}
+        open={creating}
+      />
+
+      <RevealKeyDialog onClose={() => setRevealed(null)} secret={revealed} />
+
+      <AlertDialog
+        onOpenChange={(open) => {
+          if (!open && !revoke.isPending) setToRevoke(null)
+        }}
+        open={toRevoke !== null}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+              <IconTrash />
+            </AlertDialogMedia>
+            <AlertDialogTitle>
+              Revoke &quot;{toRevoke?.name ?? "this key"}&quot;?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Anything using this key stops working immediately. This cannot be
+              undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={revoke.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={revoke.isPending}
+              onClick={() => toRevoke && revoke.mutate({ id: toRevoke.id })}
+              variant="destructive"
+            >
+              {revoke.isPending && <Spinner />}
+              Revoke
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </Card>
+  )
+}
