@@ -328,7 +328,7 @@ export const accessRouter = createTRPCRouter({
           id: randomUUID(),
           instanceId: input.instanceId,
           memberId: target.id,
-          role: displayName(role),
+          role: role.key,
         })
         .onConflictDoNothing()
         .returning({ id: accessBindingTable.id })
@@ -346,7 +346,7 @@ export const accessRouter = createTRPCRouter({
           instanceHostname: instance?.hostname ?? null,
           instanceId: input.instanceId,
           memberName: target.name,
-          role: input.role,
+          role: displayName(role),
         },
         organizationId: ctx.organizationId,
         referenceId: target.userId,
