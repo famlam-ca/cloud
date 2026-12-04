@@ -101,7 +101,10 @@ export const auth = betterAuth({
             actorSnapshot: newSession.user,
             actorType: "user",
             channel: "api",
-            metadata: {},
+            metadata: {
+              ipAddress: newSession.session.ipAddress ?? null,
+              userAgent: newSession.session.userAgent ?? null,
+            },
             organizationId: newSession.session.activeOrganizationId ?? null,
             referenceId: newSession.user.id,
             referenceType: "user",

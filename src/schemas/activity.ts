@@ -297,11 +297,15 @@ export const activityRegistry = {
     metadataSchema: z.object({}),
     render: () => "Deleted user",
   },
-  user_logged_in: {
+  user_logged_in: activityType({
     icon: IconUser,
-    metadataSchema: z.object({}),
-    render: () => "User logged in",
-  },
+    metadataSchema: z.object({
+      ipAddress: z.string().nullable().optional(),
+      userAgent: z.string().nullable().optional(),
+    }),
+    render: (m) =>
+      m.ipAddress ? `User logged in from ${m.ipAddress}` : "User logged in",
+  }),
   user_updated: {
     icon: IconUser,
     metadataSchema: z.object({}),
