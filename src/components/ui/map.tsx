@@ -1,27 +1,48 @@
 "use client"
 
-import {
-  IconLiveView,
-  IconMaximize,
-  IconMinus,
-  IconPlus,
-  IconX,
-} from "@tabler/icons-react"
 import { cn } from "cn"
-import "maplibre-gl/dist/maplibre-gl.css"
 import type * as GeoJSON from "geojson"
+import "maplibre-gl/dist/maplibre-gl.css"
+import { Loader2, Locate, Maximize, Minus, Plus, X } from "lucide-react"
+import type * as MapLibreGL from "maplibre-gl"
 import type { MarkerOptions, PopupOptions } from "maplibre-gl"
-import * as MapLibreGL from "maplibre-gl"
-import * as React from "react"
+import {
+  type ReactNode,
+  createContext,
+  forwardRef,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import { createPortal } from "react-dom"
 
-import { Spinner } from "@/components/ui/spinner"
+type MapLibreModule = typeof MapLibreGL
 
-if (typeof window !== "undefined" && !MapLibreGL.getWorkerUrl()) {
-  MapLibreGL.setWorkerUrl(
-    `https://unpkg.com/maplibre-gl@${MapLibreGL.getVersion()}/dist/maplibre-gl-worker.mjs`,
-  )
+let maplibrePromise: Promise<MapLibreModule> | null = null
+
+function loadMapLibre() {
+  maplibrePromise ??= import("maplibre-gl")
+    .then((lib) => {
+      if (!lib.getWorkerUrl()) {
+        lib.setWorkerUrl(
+          `https://unpkg.com/maplibre-gl@${lib.getVersion()}/dist/maplibre-gl-worker.mjs`,
+        )
+      }
+      return lib
+    })
+    .catch((error) => {
+      maplibrePromise = null
+      throw error
+    })
+  return maplibrePromise
 }
+
+if (typeof window !== "undefined") loadMapLibre().catch(() => {})
 
 const defaultStyles = {
   dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
@@ -46,11 +67,25 @@ const blankMapStyle: MapLibreGL.StyleSpecification = {
   version: 8,
 }
 
+// On a globe the background only covers the sphere, so a neutral tint gives it
+// a visible edge in both themes.
+const blankGlobeStyle: MapLibreGL.StyleSpecification = {
+  ...blankMapStyle,
+  layers: [
+    {
+      id: "background",
+      paint: { "background-color": "rgba(128, 128, 128, 0.12)" },
+      type: "background",
+    },
+  ],
+  projection: { type: "globe" },
+}
+
 // Prevent equivalent inline style objects from triggering a full map style reload.
 function useStableValue<T>(value: T): T {
-  const key = React.useMemo(() => JSON.stringify(value) ?? "", [value])
-  // oxlint-disable-next-line react-hooks/exhaustive-deps
-  return React.useMemo(() => value, [key])
+  const key = useMemo(() => JSON.stringify(value) ?? "", [value])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => value, [key])
 }
 
 function mergeHoverPaint<T extends Record<string, unknown>>(
@@ -98,11 +133,11 @@ function getSystemTheme(): Theme {
 }
 
 function useResolvedTheme(themeProp?: "light" | "dark"): Theme {
-  const [detectedTheme, setDetectedTheme] = React.useState<Theme>(
+  const [detectedTheme, setDetectedTheme] = useState<Theme>(
     () => getDocumentTheme() ?? getSystemTheme(),
   )
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (themeProp) return // Skip detection if theme is provided via prop
 
     // Watch for document theme changes (e.g., next-themes toggling the class
@@ -140,17 +175,26 @@ function useResolvedTheme(themeProp?: "light" | "dark"): Theme {
 type MapContextValue = {
   isLoaded: boolean
   map: MapLibreGL.Map | null
+  mapLib: MapLibreModule | null
   resolvedTheme: Theme
 }
 
-const MapContext = React.createContext<MapContextValue | null>(null)
+const MapContext = createContext<MapContextValue | null>(null)
 
 function useMap() {
-  const context = React.useContext(MapContext)
+  const context = useContext(MapContext)
   if (!context) {
     throw new Error("useMap must be used within a Map component")
   }
   return context
+}
+
+function useMapLib() {
+  const { mapLib } = useMap()
+  if (!mapLib) {
+    throw new Error("useMapLib must be used within a Map component")
+  }
+  return mapLib
 }
 
 /** Map viewport state */
@@ -174,11 +218,11 @@ type MapProps = {
    * Use a transparent, tile-less basemap instead of the default Carto street
    * basemap — a blank canvas. Used alone it renders nothing; add your own
    * layers on top (`<MapGeoJSON>`, `<MapArc>`, markers, etc.). Ideal for data
-   * visualizations (choropleths, arcs, dot maps).
+   * visualizations (choropleths, arcs, dot maps). Globes get a tinted sphere.
    * Ignored when an explicit `styles` prop is provided.
    */
   blank?: boolean
-  children?: React.ReactNode
+  children?: ReactNode
   /** Additional CSS classes for the map container */
   className?: string
   /** Show a loading indicator on the map */
@@ -210,11 +254,11 @@ type MapProps = {
 
 function DefaultLoader() {
   return (
-    <div className="bg-background/50 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-xs">
+    <div className="bg-background/50 absolute inset-0 z-10 flex items-center justify-center">
       <div className="flex gap-1">
-        <span className="bg-muted-foreground/60 size-1.5 animate-pulse" />
-        <span className="bg-muted-foreground/60 size-1.5 animate-pulse [animation-delay:150ms]" />
-        <span className="bg-muted-foreground/60 size-1.5 animate-pulse [animation-delay:300ms]" />
+        <span className="bg-muted-foreground/60 size-1.5 animate-pulse rounded-full" />
+        <span className="bg-muted-foreground/60 size-1.5 animate-pulse rounded-full [animation-delay:150ms]" />
+        <span className="bg-muted-foreground/60 size-1.5 animate-pulse rounded-full [animation-delay:300ms]" />
       </div>
     </div>
   )
@@ -230,7 +274,7 @@ function getViewport(map: MapLibreGL.Map): MapViewport {
   }
 }
 
-const MapComponent = React.forwardRef<MapRef, MapProps>(function MapComponent(
+const Map = forwardRef<MapRef, MapProps>(function Map(
   {
     blank = false,
     children,
@@ -245,29 +289,28 @@ const MapComponent = React.forwardRef<MapRef, MapProps>(function MapComponent(
   },
   ref,
 ) {
-  const containerRef = React.useRef<HTMLDivElement>(null)
-  const [mapInstance, setMapInstance] = React.useState<MapLibreGL.Map | null>(
-    null,
-  )
-  const [isLoaded, setIsLoaded] = React.useState(false)
-  const [isStyleLoaded, setIsStyleLoaded] = React.useState(false)
-  const [pendingStyle, setPendingStyle] = React.useState<MapStyleOption | null>(
-    null,
-  )
-  const currentStyleRef = React.useRef<MapStyleOption | null>(null)
-  const styleSwapInFlightRef = React.useRef(false)
-  const internalUpdateRef = React.useRef(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const [mapLib, setMapLib] = useState<MapLibreModule | null>(null)
+  const [mapInstance, setMapInstance] = useState<MapLibreGL.Map | null>(null)
+  const [isLoaded, setIsLoaded] = useState(false)
+  const [isStyleLoaded, setIsStyleLoaded] = useState(false)
+  const currentStyleRef = useRef<MapStyleOption | null>(null)
+  const pendingStyleRef = useRef<MapStyleOption | null>(null)
+  const styleSwapInFlightRef = useRef(false)
+  const internalUpdateRef = useRef(false)
   const resolvedTheme = useResolvedTheme(themeProp)
 
   const isControlled = viewport !== undefined && onViewportChange !== undefined
 
-  const onViewportChangeRef = React.useRef(onViewportChange)
-  // oxlint-disable-next-line react/refs
-  onViewportChangeRef.current = onViewportChange
+  const onViewportChangeRef = useRef(onViewportChange)
+  useEffect(() => {
+    onViewportChangeRef.current = onViewportChange
+  }, [onViewportChange])
 
   const stableStyles = useStableValue(styles)
+  const isGlobe = projection?.type === "globe"
 
-  const mapStyles = React.useMemo(() => {
+  const mapStyles = useMemo(() => {
     // Explicit styles win. Otherwise `blank` opts into the transparent
     // tile-less basemap; with neither, fall back to the Carto defaults.
     if (stableStyles) {
@@ -277,66 +320,86 @@ const MapComponent = React.forwardRef<MapRef, MapProps>(function MapComponent(
       }
     }
     if (blank) {
-      return { dark: blankMapStyle, light: blankMapStyle }
+      const style = isGlobe ? blankGlobeStyle : blankMapStyle
+      return { dark: style, light: style }
     }
     return defaultStyles
-  }, [stableStyles, blank])
+  }, [stableStyles, blank, isGlobe])
+
+  const initOptionsRef = useRef({ mapStyles, props, resolvedTheme, viewport })
+  useEffect(() => {
+    initOptionsRef.current = { mapStyles, props, resolvedTheme, viewport }
+  }, [mapStyles, props, resolvedTheme, viewport])
 
   // Expose the map instance to the parent component
-  React.useImperativeHandle(ref, () => mapInstance as MapLibreGL.Map, [
-    mapInstance,
-  ])
+  useImperativeHandle(ref, () => mapInstance as MapLibreGL.Map, [mapInstance])
 
-  // Initialize the map
-  React.useEffect(() => {
-    if (!containerRef.current) return
+  // Initialize the map once maplibre-gl has loaded
+  useEffect(() => {
+    let cancelled = false
+    let map: MapLibreGL.Map | undefined
 
-    const initialStyle =
-      resolvedTheme === "dark" ? mapStyles.dark : mapStyles.light
-    currentStyleRef.current = initialStyle
+    loadMapLibre()
+      .then((lib) => {
+        if (cancelled || !containerRef.current) return
 
-    const map = new MapLibreGL.Map({
-      attributionControl: {
-        compact: true,
-      },
-      container: containerRef.current,
-      renderWorldCopies: false,
-      style: initialStyle,
-      ...props,
-      ...viewport,
-    })
+        // Latest props, not the first render's
+        const { mapStyles, props, resolvedTheme, viewport } =
+          initOptionsRef.current
+        const initialStyle =
+          resolvedTheme === "dark" ? mapStyles.dark : mapStyles.light
+        currentStyleRef.current = initialStyle
 
-    const styleLoadHandler = () => {
-      styleSwapInFlightRef.current = false
-      setIsStyleLoaded(true)
-    }
-    const loadHandler = () => setIsLoaded(true)
+        // Create the map (no painter means WebGL2 is unavailable)
+        const instance = new lib.Map({
+          attributionControl: {
+            compact: true,
+          },
+          container: containerRef.current,
+          renderWorldCopies: false,
+          style: initialStyle,
+          ...props,
+          ...viewport,
+        })
+        if (!instance.painter) throw new lib.GPUInitializationError({}, null)
+        map = instance
 
-    // Viewport change handler - skip if triggered by internal update
-    const handleMove = () => {
-      if (internalUpdateRef.current) return
-      onViewportChangeRef.current?.(getViewport(map))
-    }
+        // Track load state
+        instance.on("load", () => setIsLoaded(true))
+        instance.on("style.load", () => {
+          styleSwapInFlightRef.current = false
+          setIsStyleLoaded(true)
+        })
+        // Skip viewport changes triggered by internal updates
+        instance.on("move", () => {
+          if (internalUpdateRef.current) return
+          onViewportChangeRef.current?.(getViewport(instance))
+        })
 
-    map.on("load", loadHandler)
-    map.on("style.load", styleLoadHandler)
-    map.on("move", handleMove)
-    setMapInstance(map)
+        // set values for context
+        setMapLib(lib)
+        setMapInstance(instance)
+      })
+      // Rethrow during render so an error boundary catches it
+      .catch((error) => {
+        if (cancelled) return
+        setMapInstance(() => {
+          throw error
+        })
+      })
 
     return () => {
-      map.off("load", loadHandler)
-      map.off("style.load", styleLoadHandler)
-      map.off("move", handleMove)
+      cancelled = true
+      if (!map) return
       map.remove()
       setIsLoaded(false)
       setIsStyleLoaded(false)
       setMapInstance(null)
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Sync controlled viewport to map
-  React.useEffect(() => {
+  useEffect(() => {
     if (!mapInstance || !isControlled || !viewport) return
     if (mapInstance.isMoving()) return
 
@@ -365,7 +428,7 @@ const MapComponent = React.forwardRef<MapRef, MapProps>(function MapComponent(
 
   // Handle style change: close the gate (so layer children tear down and
   // re-add on the incoming style) - the swap itself is staged to the effect below.
-  React.useEffect(() => {
+  useEffect(() => {
     if (!mapInstance || !resolvedTheme) return
 
     const newStyle = resolvedTheme === "dark" ? mapStyles.dark : mapStyles.light
@@ -373,35 +436,36 @@ const MapComponent = React.forwardRef<MapRef, MapProps>(function MapComponent(
     if (currentStyleRef.current === newStyle) return
 
     currentStyleRef.current = newStyle
+    pendingStyleRef.current = newStyle
     setIsStyleLoaded(false)
-    setPendingStyle(newStyle)
   }, [mapInstance, resolvedTheme, mapStyles])
 
-  React.useEffect(() => {
-    if (!mapInstance || !pendingStyle) return
+  useEffect(() => {
+    const pendingStyle = pendingStyleRef.current
+    if (!mapInstance || !pendingStyle || isStyleLoaded) return
 
-    // oxlint-disable-next-line react/set-state-in-effect
-    setPendingStyle(null)
+    pendingStyleRef.current = null
     styleSwapInFlightRef.current = true
     // Full reload (no diff) so `style.load` fires deterministically. A
     // successful diff would never fire it, leaving isStyleLoaded stuck false.
     mapInstance.setStyle(pendingStyle, { diff: false })
-  }, [mapInstance, pendingStyle])
+  }, [mapInstance, isStyleLoaded])
 
   // Sync projection when the prop changes after mount.
-  React.useEffect(() => {
+  useEffect(() => {
     if (!mapInstance || !isStyleLoaded || !projection) return
     if (styleSwapInFlightRef.current) return
     mapInstance.setProjection(projection)
   }, [mapInstance, isStyleLoaded, projection])
 
-  const contextValue = React.useMemo(
+  const contextValue = useMemo(
     () => ({
       isLoaded: isLoaded && isStyleLoaded,
       map: mapInstance,
+      mapLib,
       resolvedTheme,
     }),
-    [mapInstance, isLoaded, isStyleLoaded, resolvedTheme],
+    [mapInstance, mapLib, isLoaded, isStyleLoaded, resolvedTheme],
   )
 
   return (
@@ -423,10 +487,10 @@ type MarkerContextValue = {
   marker: MapLibreGL.Marker
 }
 
-const MarkerContext = React.createContext<MarkerContextValue | null>(null)
+const MarkerContext = createContext<MarkerContextValue | null>(null)
 
 function useMarkerContext() {
-  const context = React.useContext(MarkerContext)
+  const context = useContext(MarkerContext)
   if (!context) {
     throw new Error("Marker components must be used within MapMarker")
   }
@@ -435,7 +499,7 @@ function useMarkerContext() {
 
 type MapMarkerProps = {
   /** Marker subcomponents (MarkerContent, MarkerPopup, MarkerTooltip, MarkerLabel) */
-  children: React.ReactNode
+  children: ReactNode
   /** Latitude coordinate for marker position */
   latitude: number
   /** Longitude coordinate for marker position */
@@ -468,8 +532,9 @@ function MapMarker({
   ...markerOptions
 }: MapMarkerProps) {
   const { map } = useMap()
+  const { Marker } = useMapLib()
 
-  const callbacksRef = React.useRef({
+  const callbacksRef = useRef({
     onClick,
     onDrag,
     onDragEnd,
@@ -477,59 +542,67 @@ function MapMarker({
     onMouseEnter,
     onMouseLeave,
   })
-  // oxlint-disable-next-line react/refs
-  callbacksRef.current = {
-    onClick,
-    onDrag,
-    onDragEnd,
-    onDragStart,
-    onMouseEnter,
-    onMouseLeave,
-  }
+  useEffect(() => {
+    callbacksRef.current = {
+      onClick,
+      onDrag,
+      onDragEnd,
+      onDragStart,
+      onMouseEnter,
+      onMouseLeave,
+    }
+  }, [onClick, onDrag, onDragEnd, onDragStart, onMouseEnter, onMouseLeave])
 
-  const marker = React.useMemo(() => {
-    const markerInstance = new MapLibreGL.Marker({
+  const marker = useMemo(() => {
+    const markerInstance = new Marker({
       ...markerOptions,
       draggable,
       element: document.createElement("div"),
     }).setLngLat([longitude, latitude])
 
+    return markerInstance
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const element = marker.getElement()
     const handleClick = (e: MouseEvent) => callbacksRef.current.onClick?.(e)
     const handleMouseEnter = (e: MouseEvent) =>
       callbacksRef.current.onMouseEnter?.(e)
     const handleMouseLeave = (e: MouseEvent) =>
       callbacksRef.current.onMouseLeave?.(e)
-
-    markerInstance.getElement()?.addEventListener("click", handleClick)
-    markerInstance
-      .getElement()
-      ?.addEventListener("mouseenter", handleMouseEnter)
-    markerInstance
-      .getElement()
-      ?.addEventListener("mouseleave", handleMouseLeave)
-
     const handleDragStart = () => {
-      const lngLat = markerInstance.getLngLat()
+      const lngLat = marker.getLngLat()
       callbacksRef.current.onDragStart?.({ lat: lngLat.lat, lng: lngLat.lng })
     }
     const handleDrag = () => {
-      const lngLat = markerInstance.getLngLat()
+      const lngLat = marker.getLngLat()
       callbacksRef.current.onDrag?.({ lat: lngLat.lat, lng: lngLat.lng })
     }
     const handleDragEnd = () => {
-      const lngLat = markerInstance.getLngLat()
+      const lngLat = marker.getLngLat()
       callbacksRef.current.onDragEnd?.({ lat: lngLat.lat, lng: lngLat.lng })
     }
 
-    markerInstance.on("dragstart", handleDragStart)
-    markerInstance.on("drag", handleDrag)
-    markerInstance.on("dragend", handleDragEnd)
+    element.addEventListener("click", handleClick)
+    element.addEventListener("mouseenter", handleMouseEnter)
+    element.addEventListener("mouseleave", handleMouseLeave)
+    marker.on("dragstart", handleDragStart)
+    marker.on("drag", handleDrag)
+    marker.on("dragend", handleDragEnd)
 
-    return markerInstance
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    return () => {
+      element.removeEventListener("click", handleClick)
+      element.removeEventListener("mouseenter", handleMouseEnter)
+      element.removeEventListener("mouseleave", handleMouseLeave)
+      marker.off("dragstart", handleDragStart)
+      marker.off("drag", handleDrag)
+      marker.off("dragend", handleDragEnd)
+    }
+  }, [marker])
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!map) return
 
     marker.addTo(map)
@@ -537,12 +610,13 @@ function MapMarker({
     return () => {
       marker.remove()
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map])
 
   const { offset, pitchAlignment, rotation, rotationAlignment } = markerOptions
 
-  React.useEffect(() => {
+  useEffect(() => {
     const current = marker.getLngLat()
     if (current.lng !== longitude || current.lat !== latitude) {
       marker.setLngLat([longitude, latitude])
@@ -590,7 +664,7 @@ function MapMarker({
 
 type MarkerContentProps = {
   /** Custom marker content. Defaults to a blue dot if not provided */
-  children?: React.ReactNode
+  children?: ReactNode
   /** Additional CSS classes for the marker container */
   className?: string
 }
@@ -608,7 +682,7 @@ function MarkerContent({ children, className }: MarkerContentProps) {
 
 function DefaultMarkerIcon() {
   return (
-    <div className="relative h-4 w-4 border-2 border-white bg-blue-500 shadow-lg" />
+    <div className="relative h-4 w-4 rounded-full border-2 border-white bg-blue-500 shadow-lg" />
   )
 }
 
@@ -616,18 +690,18 @@ function PopupCloseButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       aria-label="Close popup"
-      className="text-foreground hover:bg-muted focus-visible:ring-ring absolute top-1 right-1 z-10 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
+      className="focus-visible:ring-ring hover:bg-muted text-foreground absolute top-1 right-1 z-10 inline-flex size-5 cursor-pointer items-center justify-center rounded-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset"
       onClick={onClick}
       type="button"
     >
-      <IconX className="size-3.5" />
+      <X className="size-3.5" />
     </button>
   )
 }
 
 type MarkerPopupProps = {
   /** Popup content */
-  children: React.ReactNode
+  children: ReactNode
   /** Additional CSS classes for the popup container */
   className?: string
   /** Show a close button in the popup (default: false) */
@@ -641,11 +715,12 @@ function MarkerPopup({
   ...popupOptions
 }: MarkerPopupProps) {
   const { map, marker } = useMarkerContext()
-  const container = React.useMemo(() => document.createElement("div"), [])
+  const { Popup } = useMapLib()
+  const container = useMemo(() => document.createElement("div"), [])
   const { maxWidth, offset } = popupOptions
 
-  const popup = React.useMemo(() => {
-    const popupInstance = new MapLibreGL.Popup({
+  const popup = useMemo(() => {
+    const popupInstance = new Popup({
       offset: 16,
       ...popupOptions,
       closeButton: false,
@@ -654,10 +729,10 @@ function MarkerPopup({
       .setDOMContent(container)
 
     return popupInstance
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!map) return
 
     popup.setDOMContent(container)
@@ -666,11 +741,11 @@ function MarkerPopup({
     return () => {
       marker.setPopup(null)
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map])
 
   // Sync popup options when they change.
-  React.useEffect(() => {
+  useEffect(() => {
     popup.setOffset(offset ?? 16)
     if (maxWidth) {
       popup.setMaxWidth(maxWidth)
@@ -683,7 +758,7 @@ function MarkerPopup({
     <div
       className={cn(
         "bg-popover text-popover-foreground relative max-w-62 rounded-md border p-3 shadow-md",
-        "fade-in-0 zoom-in-95 animate-in duration-200 ease-out",
+        "animate-in fade-in-0 zoom-in-95 duration-200 ease-out",
         className,
       )}
     >
@@ -696,7 +771,7 @@ function MarkerPopup({
 
 type MarkerTooltipProps = {
   /** Tooltip content */
-  children: React.ReactNode
+  children: ReactNode
   /** Additional CSS classes for the tooltip container */
   className?: string
 } & Omit<PopupOptions, "className" | "closeButton" | "closeOnClick">
@@ -707,11 +782,12 @@ function MarkerTooltip({
   ...popupOptions
 }: MarkerTooltipProps) {
   const { map, marker } = useMarkerContext()
-  const container = React.useMemo(() => document.createElement("div"), [])
+  const { Popup } = useMapLib()
+  const container = useMemo(() => document.createElement("div"), [])
   const { maxWidth, offset } = popupOptions
 
-  const tooltip = React.useMemo(() => {
-    const tooltipInstance = new MapLibreGL.Popup({
+  const tooltip = useMemo(() => {
+    const tooltipInstance = new Popup({
       offset: 16,
       ...popupOptions,
       closeButton: false,
@@ -719,10 +795,10 @@ function MarkerTooltip({
     }).setMaxWidth("none")
 
     return tooltipInstance
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!map) return
 
     tooltip.setDOMContent(container)
@@ -740,11 +816,11 @@ function MarkerTooltip({
       marker.getElement()?.removeEventListener("mouseleave", handleMouseLeave)
       tooltip.remove()
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map])
 
   // Sync tooltip options when they change.
-  React.useEffect(() => {
+  useEffect(() => {
     tooltip.setOffset(offset ?? 16)
     if (maxWidth) {
       tooltip.setMaxWidth(maxWidth)
@@ -755,7 +831,7 @@ function MarkerTooltip({
     <div
       className={cn(
         "bg-foreground text-background pointer-events-none rounded-md px-2 py-1 text-xs text-balance shadow-md",
-        "fade-in-0 zoom-in-95 animate-in duration-200 ease-out",
+        "animate-in fade-in-0 zoom-in-95 duration-200 ease-out",
         className,
       )}
     >
@@ -767,7 +843,7 @@ function MarkerTooltip({
 
 type MarkerLabelProps = {
   /** Label text content */
-  children: React.ReactNode
+  children: ReactNode
   /** Additional CSS classes for the label */
   className?: string
   /** Position of the label relative to the marker (default: "top") */
@@ -870,21 +946,21 @@ function MapControls({
   showZoom = true,
 }: MapControlsProps) {
   const { map } = useMap()
-  const [waitingForLocation, setWaitingForLocation] = React.useState(false)
+  const [waitingForLocation, setWaitingForLocation] = useState(false)
 
-  const handleZoomIn = React.useCallback(() => {
+  const handleZoomIn = useCallback(() => {
     map?.zoomTo(map.getZoom() + 1, { duration: 300 })
   }, [map])
 
-  const handleZoomOut = React.useCallback(() => {
+  const handleZoomOut = useCallback(() => {
     map?.zoomTo(map.getZoom() - 1, { duration: 300 })
   }, [map])
 
-  const handleResetBearing = React.useCallback(() => {
+  const handleResetBearing = useCallback(() => {
     map?.resetNorthPitch({ duration: 300 })
   }, [map])
 
-  const handleLocate = React.useCallback(() => {
+  const handleLocate = useCallback(() => {
     if (!("geolocation" in navigator)) return
     setWaitingForLocation(true)
     navigator.geolocation.getCurrentPosition(
@@ -911,13 +987,17 @@ function MapControls({
     )
   }, [map, onLocate])
 
-  const handleFullscreen = React.useCallback(() => {
+  const handleFullscreen = useCallback(() => {
     const container = map?.getContainer()
     if (!container) return
     if (document.fullscreenElement) {
-      void document.exitFullscreen()
+      void document
+        .exitFullscreen()
+        .catch((error) => console.error("Failed to exit fullscreen:", error))
     } else {
-      void container.requestFullscreen()
+      void container
+        .requestFullscreen()
+        .catch((error) => console.error("Failed to enter fullscreen:", error))
     }
   }, [map])
 
@@ -932,10 +1012,10 @@ function MapControls({
       {showZoom && (
         <ControlGroup>
           <ControlButton label="Zoom in" onClick={handleZoomIn}>
-            <IconPlus className="size-4" />
+            <Plus className="size-4" />
           </ControlButton>
           <ControlButton label="Zoom out" onClick={handleZoomOut}>
-            <IconMinus className="size-4" />
+            <Minus className="size-4" />
           </ControlButton>
         </ControlGroup>
       )}
@@ -952,9 +1032,9 @@ function MapControls({
             onClick={handleLocate}
           >
             {waitingForLocation ? (
-              <Spinner />
+              <Loader2 className="size-4 animate-spin" />
             ) : (
-              <IconLiveView className="size-4" />
+              <Locate className="size-4" />
             )}
           </ControlButton>
         </ControlGroup>
@@ -962,7 +1042,7 @@ function MapControls({
       {showFullscreen && (
         <ControlGroup>
           <ControlButton label="Toggle fullscreen" onClick={handleFullscreen}>
-            <IconMaximize className="size-4" />
+            <Maximize className="size-4" />
           </ControlButton>
         </ControlGroup>
       )}
@@ -972,9 +1052,9 @@ function MapControls({
 
 function CompassButton({ onClick }: { onClick: () => void }) {
   const { map } = useMap()
-  const compassRef = React.useRef<SVGSVGElement>(null)
+  const compassRef = useRef<SVGSVGElement>(null)
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!map || !compassRef.current) return
 
     const compass = compassRef.current
@@ -1003,7 +1083,6 @@ function CompassButton({ onClick }: { onClick: () => void }) {
         style={{ transformStyle: "preserve-3d" }}
         viewBox="0 0 24 24"
       >
-        <title>Compass</title>
         <path className="fill-red-500" d="M12 2L16 12H12V2Z" />
         <path className="fill-red-300" d="M12 2L8 12H12V2Z" />
         <path className="fill-muted-foreground/60" d="M12 22L16 12H12V22Z" />
@@ -1015,7 +1094,7 @@ function CompassButton({ onClick }: { onClick: () => void }) {
 
 type MapPopupProps = {
   /** Popup content */
-  children: React.ReactNode
+  children: ReactNode
   /** Additional CSS classes for the popup container */
   className?: string
   /** Show a close button in the popup (default: false) */
@@ -1038,13 +1117,16 @@ function MapPopup({
   ...popupOptions
 }: MapPopupProps) {
   const { map } = useMap()
-  const onCloseRef = React.useRef(onClose)
-  onCloseRef.current = onClose
-  const container = React.useMemo(() => document.createElement("div"), [])
+  const { Popup } = useMapLib()
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
+  const container = useMemo(() => document.createElement("div"), [])
   const { maxWidth, offset } = popupOptions
 
-  const popup = React.useMemo(() => {
-    const popupInstance = new MapLibreGL.Popup({
+  const popup = useMemo(() => {
+    const popupInstance = new Popup({
       offset: 16,
       ...popupOptions,
       closeButton: false,
@@ -1053,10 +1135,10 @@ function MapPopup({
       .setLngLat([longitude, latitude])
 
     return popupInstance
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!map) return
 
     const onCloseProp = () => onCloseRef.current?.()
@@ -1072,11 +1154,11 @@ function MapPopup({
         popup.remove()
       }
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map])
 
   // Sync popup position and options when they change.
-  React.useEffect(() => {
+  useEffect(() => {
     const current = popup.getLngLat()
     if (!current || current.lng !== longitude || current.lat !== latitude) {
       popup.setLngLat([longitude, latitude])
@@ -1095,7 +1177,7 @@ function MapPopup({
     <div
       className={cn(
         "bg-popover text-popover-foreground relative max-w-62 rounded-md border p-3 shadow-md",
-        "fade-in-0 zoom-in-95 animate-in duration-200 ease-out",
+        "animate-in fade-in-0 zoom-in-95 duration-200 ease-out",
         className,
       )}
     >
@@ -1106,10 +1188,174 @@ function MapPopup({
   )
 }
 
+/** A position along a route: an endpoint, the progress cut, or a 0-1 fraction. */
+type RouteAnchor = "start" | "end" | "progress" | number
+
+type RouteMeasure = {
+  /** Distance from the first coordinate to each vertex. */
+  cumulative: number[]
+  /** Length of the whole route. `0` for routes with fewer than two vertices. */
+  total: number
+}
+
+const EMPTY_ROUTE_MEASURE: RouteMeasure = { cumulative: [], total: 0 }
+const EMPTY_COORDINATES: [number, number][] = []
+
+/**
+ * `beforeId`, but only when that layer is actually in the style. MapLibre's
+ * `addLayer` fires an error and returns *without adding the layer* when
+ * `before` is missing, which would silently drop the route — easy to hit with
+ * a `beforeId` that exists in one basemap but not another.
+ */
+function resolveBeforeId(map: MapLibreGL.Map, beforeId: string | undefined) {
+  return beforeId && map.getLayer(beforeId) ? beforeId : undefined
+}
+
+function clampFraction(value: number) {
+  if (!Number.isFinite(value)) return 0
+  return Math.min(1, Math.max(0, value))
+}
+
+/**
+ * Cumulative length along the route. Segment lengths use an equirectangular
+ * approximation (longitude scaled by cos(latitude)) — accurate enough for
+ * splitting a route at a fraction, and much cheaper than haversine.
+ */
+function measureRoute(coordinates: [number, number][]): RouteMeasure {
+  if (coordinates.length < 2) return EMPTY_ROUTE_MEASURE
+
+  const cumulative = [0]
+  let total = 0
+
+  for (let i = 1; i < coordinates.length; i += 1) {
+    const [lng1, lat1] = coordinates[i - 1]
+    const [lng2, lat2] = coordinates[i]
+    const midLat = ((lat1 + lat2) / 2) * (Math.PI / 180)
+    total += Math.hypot((lng2 - lng1) * Math.cos(midLat), lat2 - lat1)
+    cumulative.push(total)
+  }
+
+  return { cumulative, total }
+}
+
+/** Index of the segment that contains `distance`, clamped to the route. */
+function findSegmentIndex(cumulative: number[], distance: number) {
+  let low = 0
+  let high = cumulative.length - 1
+
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2)
+    if (cumulative[mid] < distance) low = mid + 1
+    else high = mid
+  }
+
+  return Math.min(low === 0 ? 0 : low - 1, cumulative.length - 2)
+}
+
+/** The [longitude, latitude] sitting `fraction` of the way along the route. */
+function pointAtFraction(
+  coordinates: [number, number][],
+  measure: RouteMeasure,
+  fraction: number,
+): [number, number] | null {
+  if (coordinates.length === 0) return null
+  if (coordinates.length === 1 || measure.total === 0) return coordinates[0]
+
+  const target = measure.total * clampFraction(fraction)
+  const index = findSegmentIndex(measure.cumulative, target)
+  const [lng1, lat1] = coordinates[index]
+  const [lng2, lat2] = coordinates[index + 1]
+  const segment = measure.cumulative[index + 1] - measure.cumulative[index]
+  const ratio =
+    segment === 0 ? 0 : (target - measure.cumulative[index]) / segment
+
+  return [lng1 + (lng2 - lng1) * ratio, lat1 + (lat2 - lat1) * ratio]
+}
+
+/**
+ * The portion of the route up to `fraction`. The final point is interpolated,
+ * so the slice ends exactly at the fraction rather than at the nearest vertex.
+ */
+function sliceAtFraction(
+  coordinates: [number, number][],
+  measure: RouteMeasure,
+  fraction: number,
+): [number, number][] {
+  if (coordinates.length < 2) return []
+
+  const t = clampFraction(fraction)
+  if (t <= 0 || measure.total === 0) return []
+  if (t >= 1) return coordinates
+
+  const target = measure.total * t
+  const index = findSegmentIndex(measure.cumulative, target)
+  const point = pointAtFraction(coordinates, measure, t)
+  const traveled = coordinates.slice(0, index + 1)
+  if (point) traveled.push(point)
+
+  return traveled
+}
+
+type RouteContextValue = {
+  /** Layer the route sits below. Child layers insert before it too. */
+  beforeId: string | undefined
+  /** Base line style, with `active` overrides already applied. */
+  color: string
+  coordinates: [number, number][]
+  dashArray: [number, number] | undefined
+  /** Resolved route id — child layers namespace themselves with it. */
+  id: string
+  opacity: number
+  /**
+   * Resolves an anchor to a coordinate. `null` when the route is empty, or
+   * for `"progress"` while `progress` is unset.
+   */
+  pointAt: (at: RouteAnchor) => [number, number] | null
+  progress: number | undefined
+  /** True once the base source and layer are on the map. */
+  ready: boolean
+  /** Registers a child layer so it follows the route when `active` flips. */
+  registerLayer: (layerId: string) => () => void
+  /** The traveled slice of the route. Empty when `progress` is unset. */
+  traveled: [number, number][]
+  width: number
+}
+
+const RouteContext = createContext<RouteContextValue | null>(null)
+
+function useMapRoute() {
+  const context = useContext(RouteContext)
+  if (!context) {
+    throw new Error("Route components must be used within MapRoute")
+  }
+  return context
+}
+
 type MapRouteProps = {
+  /**
+   * Marks this route as the selected one: it moves above sibling routes and
+   * switches to the `active*` styles below. (default: false)
+   */
+  active?: boolean
+  /** Line color while `active`. Falls back to `color`. */
+  activeColor?: string
+  /** Dash pattern while `active`. Falls back to `dashArray`. */
+  activeDashArray?: [number, number]
+  /** Line opacity while `active`. Falls back to `opacity`. */
+  activeOpacity?: number
+  /** Line width while `active`. Falls back to `width`. */
+  activeWidth?: number
+  /** Optional MapLibre layer id to insert the route layers before (z-order control). */
+  beforeId?: string
+  /** Route subcomponents (RouteProgress, RouteMarker) */
+  children?: ReactNode
   /** Line color as CSS color value (default: "#4285F4") */
   color?: string
-  /** Array of [longitude, latitude] coordinate pairs defining the route */
+  /**
+   * The route as [longitude, latitude] pairs. This is the only input the
+   * component needs, so any routing service works: fetch in the parent and
+   * pass the geometry (for GeoJSON responses, `route.geometry.coordinates`).
+   */
   coordinates: [number, number][]
   /** Dash pattern [dash length, gap length] for dashed lines */
   dashArray?: [number, number]
@@ -1125,13 +1371,25 @@ type MapRouteProps = {
   onMouseLeave?: () => void
   /** Line opacity from 0 to 1 (default: 0.8) */
   opacity?: number
+  /**
+   * Fraction of the route already covered, from 0 to 1. Drives `RouteProgress`
+   * and the `"progress"` anchor on `RouteMarker`.
+   */
+  progress?: number
   /** Line width in pixels (default: 3) */
   width?: number
 }
 
 function MapRoute({
+  active = false,
+  activeColor,
+  activeDashArray,
+  activeOpacity,
+  activeWidth,
+  beforeId,
+  children,
   color = "#4285F4",
-  coordinates,
+  coordinates: coordinatesProp,
   dashArray,
   id: propId,
   interactive = true,
@@ -1139,16 +1397,63 @@ function MapRoute({
   onMouseEnter,
   onMouseLeave,
   opacity = 0.8,
+  progress,
   width = 3,
 }: MapRouteProps) {
   const { isLoaded, map } = useMap()
-  const autoId = React.useId()
+  const autoId = useId()
   const id = propId ?? autoId
   const sourceId = `route-source-${id}`
   const layerId = `route-layer-${id}`
+  const [ready, setReady] = useState(false)
+
+  // Callers often pass `data?.coordinates ?? []`, a fresh array each render.
+  // Collapse empties to one shared instance so nothing downstream re-runs.
+  const coordinates =
+    coordinatesProp.length > 0 ? coordinatesProp : EMPTY_COORDINATES
+
+  const resolvedColor = active ? (activeColor ?? color) : color
+  const resolvedWidth = active ? (activeWidth ?? width) : width
+  const resolvedOpacity = active ? (activeOpacity ?? opacity) : opacity
+  const resolvedDashArray = active ? (activeDashArray ?? dashArray) : dashArray
+
+  const measure = useMemo(() => measureRoute(coordinates), [coordinates])
+  const traveled = useMemo(
+    () =>
+      progress === undefined
+        ? []
+        : sliceAtFraction(coordinates, measure, progress),
+    [coordinates, measure, progress],
+  )
+
+  const pointAt = useCallback(
+    (at: RouteAnchor) => {
+      if (coordinates.length === 0) return null
+      if (at === "start") return coordinates[0]
+      if (at === "end") return coordinates[coordinates.length - 1]
+      if (at === "progress") {
+        if (progress === undefined) return null
+        return pointAtFraction(coordinates, measure, progress)
+      }
+      return pointAtFraction(coordinates, measure, at)
+    },
+    [coordinates, measure, progress],
+  )
+
+  // Child layers, in the order they mounted. Kept in a ref so registering one
+  // doesn't re-render the route.
+  const childLayersRef = useRef<string[]>([])
+  const registerLayer = useCallback((childLayerId: string) => {
+    childLayersRef.current = [...childLayersRef.current, childLayerId]
+    return () => {
+      childLayersRef.current = childLayersRef.current.filter(
+        (entry) => entry !== childLayerId,
+      )
+    }
+  }, [])
 
   // Add source and layer on mount
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map) return
 
     map.addSource(sourceId, {
@@ -1160,20 +1465,32 @@ function MapRoute({
       type: "geojson",
     })
 
-    map.addLayer({
-      id: layerId,
-      layout: { "line-cap": "round", "line-join": "round" },
-      paint: {
-        "line-color": color,
-        "line-opacity": opacity,
-        "line-width": width,
-        ...(dashArray && { "line-dasharray": dashArray }),
+    map.addLayer(
+      {
+        id: layerId,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": resolvedColor,
+          "line-opacity": resolvedOpacity,
+          "line-width": resolvedWidth,
+          ...(resolvedDashArray && { "line-dasharray": resolvedDashArray }),
+        },
+        source: sourceId,
+        type: "line",
       },
-      source: sourceId,
-      type: "line",
+      resolveBeforeId(map, beforeId),
+    )
+
+    // Children add their layers once this is set, which keeps them above the
+    // base line: child effects would otherwise run before this one.
+    let active = true
+    queueMicrotask(() => {
+      if (active) setReady(true)
     })
 
     return () => {
+      active = false
+      setReady(false)
       try {
         if (map.getLayer(layerId)) map.removeLayer(layerId)
         if (map.getSource(sourceId)) map.removeSource(sourceId)
@@ -1181,35 +1498,91 @@ function MapRoute({
         // ignore
       }
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, map])
 
   // When coordinates change, update the source data
-  React.useEffect(() => {
-    if (!isLoaded || !map || coordinates.length < 2) return
+  useEffect(() => {
+    if (!isLoaded || !map) return
 
     const source = map.getSource(sourceId) as MapLibreGL.GeoJSONSource
     if (source) {
-      void source.setData({
-        geometry: { coordinates, type: "LineString" },
-        properties: {},
-        type: "Feature",
-      })
+      void source
+        .setData({
+          geometry: {
+            coordinates: coordinates.length < 2 ? [] : coordinates,
+            type: "LineString",
+          },
+          properties: {},
+          type: "Feature",
+        })
+        .catch((error) =>
+          console.error("Failed to update route source:", error),
+        )
     }
   }, [isLoaded, map, coordinates, sourceId])
 
-  React.useEffect(() => {
-    if (!map) return
-    if (!isLoaded || !map.getLayer(layerId)) return
+  useEffect(() => {
+    if (!isLoaded || !map || !map.getLayer(layerId)) return
 
-    map.setPaintProperty(layerId, "line-color", color)
-    map.setPaintProperty(layerId, "line-width", width)
-    map.setPaintProperty(layerId, "line-opacity", opacity)
-    map.setPaintProperty(layerId, "line-dasharray", dashArray)
-  }, [isLoaded, map, layerId, color, width, opacity, dashArray])
+    map.setPaintProperty(layerId, "line-color", resolvedColor)
+    map.setPaintProperty(layerId, "line-width", resolvedWidth)
+    map.setPaintProperty(layerId, "line-opacity", resolvedOpacity)
+    map.setPaintProperty(layerId, "line-dasharray", resolvedDashArray)
+  }, [
+    isLoaded,
+    map,
+    layerId,
+    resolvedColor,
+    resolvedWidth,
+    resolvedOpacity,
+    resolvedDashArray,
+  ])
+
+  // Raise the active route (and anything it owns) above its siblings. With a
+  // `beforeId` it moves to the top of the group below that layer instead.
+  // Siblings that mount later (alternatives arriving from a request) add
+  // their layers on top, so the raise also re-runs on style changes.
+  useEffect(() => {
+    if (!ready || !map || !active) return
+
+    // Which layers exist, ignoring their order.
+    let lastLayerSet = ""
+
+    const raise = () => {
+      const order = map.getLayersOrder()
+
+      // React only when layers are added or removed, never to a reorder.
+      // `moveLayer` fires "styledata" itself, so reacting to order would loop
+      // — with one route against its own move, and with two `active` routes
+      // against each other, forever.
+      const layerSet = [...order].sort().join("|")
+      if (layerSet === lastLayerSet) return
+      lastLayerSet = layerSet
+
+      const owned = [layerId, ...childLayersRef.current].filter((entry) =>
+        map.getLayer(entry),
+      )
+      if (owned.length === 0) return
+
+      const before = resolveBeforeId(map, beforeId)
+      const limit = before ? order.indexOf(before) : order.length
+      const top = order.slice(Math.max(0, limit - owned.length), limit)
+      if (owned.every((entry, index) => top[index] === entry)) return
+
+      for (const entry of owned) map.moveLayer(entry, before)
+    }
+
+    raise()
+    map.on("styledata", raise)
+
+    return () => {
+      map.off("styledata", raise)
+    }
+  }, [ready, map, active, layerId, beforeId])
 
   // Handle click and hover events
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map || !interactive) return
 
     const handleClick = () => {
@@ -1235,7 +1608,186 @@ function MapRoute({
     }
   }, [isLoaded, map, layerId, onClick, onMouseEnter, onMouseLeave, interactive])
 
+  const contextValue = useMemo(
+    () => ({
+      beforeId,
+      color: resolvedColor,
+      coordinates,
+      dashArray: resolvedDashArray,
+      id,
+      opacity: resolvedOpacity,
+      pointAt,
+      progress,
+      ready,
+      registerLayer,
+      traveled,
+      width: resolvedWidth,
+    }),
+    [
+      id,
+      ready,
+      coordinates,
+      traveled,
+      progress,
+      resolvedColor,
+      resolvedWidth,
+      resolvedOpacity,
+      resolvedDashArray,
+      beforeId,
+      pointAt,
+      registerLayer,
+    ],
+  )
+
+  return (
+    <RouteContext.Provider value={contextValue}>
+      {children}
+    </RouteContext.Provider>
+  )
+}
+
+type RouteProgressProps = {
+  /** Line color for the traveled portion. Defaults to the route's color. */
+  color?: string
+  /** Dash pattern [dash length, gap length] for dashed lines. */
+  dashArray?: [number, number]
+  /** Line opacity from 0 to 1. Defaults to the route's opacity. */
+  opacity?: number
+  /** Line width in pixels. Defaults to the route's width. */
+  width?: number
+}
+
+/**
+ * Draws the traveled portion of the parent `MapRoute` on top of the base line.
+ * Renders nothing until the route has a `progress` value.
+ */
+function RouteProgress({
+  color,
+  dashArray,
+  opacity,
+  width,
+}: RouteProgressProps) {
+  const { isLoaded, map } = useMap()
+  const route = useMapRoute()
+  const { beforeId, ready, registerLayer, traveled } = route
+
+  const sourceId = `route-progress-source-${route.id}`
+  const layerId = `route-progress-layer-${route.id}`
+
+  const resolvedColor = color ?? route.color
+  const resolvedWidth = width ?? route.width
+  const resolvedOpacity = opacity ?? route.opacity
+
+  // Added only once the parent's layer exists, so this always paints above it.
+  useEffect(() => {
+    if (!ready || !map) return
+
+    map.addSource(sourceId, {
+      data: {
+        geometry: { coordinates: [], type: "LineString" },
+        properties: {},
+        type: "Feature",
+      },
+      type: "geojson",
+    })
+
+    // Sits directly above the parent line: same `beforeId` boundary, added
+    // after it.
+    map.addLayer(
+      {
+        id: layerId,
+        layout: { "line-cap": "round", "line-join": "round" },
+        paint: {
+          "line-color": resolvedColor,
+          "line-opacity": resolvedOpacity,
+          "line-width": resolvedWidth,
+          ...(dashArray && { "line-dasharray": dashArray }),
+        },
+        source: sourceId,
+        type: "line",
+      },
+      resolveBeforeId(map, beforeId),
+    )
+
+    const unregister = registerLayer(layerId)
+
+    return () => {
+      unregister()
+      try {
+        if (map.getLayer(layerId)) map.removeLayer(layerId)
+        if (map.getSource(sourceId)) map.removeSource(sourceId)
+      } catch {
+        // ignore
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, map])
+
+  useEffect(() => {
+    if (!ready || !map) return
+
+    const source = map.getSource(sourceId) as MapLibreGL.GeoJSONSource
+    if (source) {
+      void source
+        .setData({
+          geometry: {
+            coordinates: traveled.length < 2 ? [] : traveled,
+            type: "LineString",
+          },
+          properties: {},
+          type: "Feature",
+        })
+        .catch((error) =>
+          console.error("Failed to update route progress source:", error),
+        )
+    }
+  }, [ready, map, traveled, sourceId])
+
+  useEffect(() => {
+    if (!isLoaded || !map || !map.getLayer(layerId)) return
+
+    map.setPaintProperty(layerId, "line-color", resolvedColor)
+    map.setPaintProperty(layerId, "line-width", resolvedWidth)
+    map.setPaintProperty(layerId, "line-opacity", resolvedOpacity)
+    map.setPaintProperty(layerId, "line-dasharray", dashArray)
+  }, [
+    isLoaded,
+    map,
+    layerId,
+    resolvedColor,
+    resolvedWidth,
+    resolvedOpacity,
+    dashArray,
+  ])
+
   return null
+}
+
+type RouteMarkerProps = {
+  /**
+   * Where to pin the marker: an endpoint, the route's progress point, or a
+   * 0-1 fraction along the line.
+   */
+  at: RouteAnchor
+} & Omit<MapMarkerProps, "longitude" | "latitude">
+
+/**
+ * A `MapMarker` anchored to a position along the parent `MapRoute`. Takes the
+ * same children as `MapMarker` (`MarkerContent`, `MarkerPopup`, ...).
+ */
+function RouteMarker({ at, children, ...markerProps }: RouteMarkerProps) {
+  const { pointAt } = useMapRoute()
+  const position = pointAt(at)
+
+  // Nothing to pin to yet: the route is empty (coordinates usually arrive
+  // from a request), or `at="progress"` is waiting on a `progress` value.
+  if (!position) return null
+
+  return (
+    <MapMarker latitude={position[1]} longitude={position[0]} {...markerProps}>
+      {children}
+    </MapMarker>
+  )
 }
 
 type MapGeoJSONData<
@@ -1338,7 +1890,7 @@ function MapGeoJSON<
   promoteId,
 }: MapGeoJSONProps<P>) {
   const { isLoaded, map, resolvedTheme } = useMap()
-  const autoId = React.useId()
+  const autoId = useId()
   const id = propId ?? autoId
   const sourceId = `geojson-source-${id}`
   const fillLayerId = `geojson-fill-${id}`
@@ -1349,27 +1901,29 @@ function MapGeoJSON<
   const showFill = fillPaint !== false
   const showLine = linePaint !== false
 
-  const mergedFillPaint = React.useMemo(
+  const mergedFillPaint = useMemo(
     () =>
       mergeHoverPaint(
-        { "fill-color": defaults.fill, ...fillPaint },
+        { "fill-color": defaults.fill, ...(fillPaint || {}) },
         fillHoverPaint,
       ),
     [defaults.fill, fillPaint, fillHoverPaint],
   )
-  const mergedLinePaint = React.useMemo(
+  const mergedLinePaint = useMemo(
     () => ({
       "line-color": defaults.line,
       "line-width": 0.5,
-      ...linePaint,
+      ...(linePaint || {}),
     }),
     [defaults.line, linePaint],
   )
-  const latestRef = React.useRef({ onClick, onHover })
-  latestRef.current = { onClick, onHover }
+  const latestRef = useRef({ onClick, onHover })
+  useEffect(() => {
+    latestRef.current = { onClick, onHover }
+  }, [onClick, onHover])
 
   // Add source on mount.
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map) return
 
     map.addSource(sourceId, {
@@ -1387,20 +1941,24 @@ function MapGeoJSON<
         // style may be mid-reload
       }
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, map])
 
   // Sync data when it changes.
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map) return
     const source = map.getSource(sourceId) as
       | MapLibreGL.GeoJSONSource
       | undefined
-    void source?.setData(data as never)
+    void source
+      ?.setData(data as never)
+      .catch((error) =>
+        console.error("Failed to update GeoJSON source:", error),
+      )
   }, [isLoaded, map, data, sourceId])
 
   // Sync layers and paint when visibility or styling changes.
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map) return
 
     const source = map.getSource(sourceId)
@@ -1466,7 +2024,7 @@ function MapGeoJSON<
   ])
 
   // Interaction handlers (bound to the fill layer).
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map || !interactive || !showFill) return
 
     let hoveredId: string | number | null = null
@@ -1675,28 +2233,28 @@ function MapArc<T extends MapArcDatum = MapArcDatum>({
   samples = DEFAULT_ARC_SAMPLES,
 }: MapArcProps<T>) {
   const { isLoaded, map } = useMap()
-  const autoId = React.useId()
+  const autoId = useId()
   const id = propId ?? autoId
   const sourceId = `arc-source-${id}`
   const layerId = `arc-layer-${id}`
   const hitLayerId = `arc-hit-layer-${id}`
 
-  const mergedPaint = React.useMemo(
+  const mergedPaint = useMemo(
     () => mergeHoverPaint({ ...DEFAULT_ARC_PAINT, ...paint }, hoverPaint),
     [paint, hoverPaint],
   )
-  const mergedLayout = React.useMemo(
+  const mergedLayout = useMemo(
     () => ({ ...DEFAULT_ARC_LAYOUT, ...layout }),
     [layout],
   )
 
-  const hitWidth = React.useMemo(() => {
+  const hitWidth = useMemo(() => {
     const w = paint?.["line-width"] ?? DEFAULT_ARC_PAINT["line-width"]
     const base = typeof w === "number" ? w : ARC_HIT_MIN_WIDTH
     return Math.max(base + ARC_HIT_PADDING, ARC_HIT_MIN_WIDTH)
   }, [paint])
 
-  const geoJSON = React.useMemo<GeoJSON.FeatureCollection<GeoJSON.LineString>>(
+  const geoJSON = useMemo<GeoJSON.FeatureCollection<GeoJSON.LineString>>(
     () => ({
       features: data.map((arc) => {
         const { from, to, ...properties } = arc
@@ -1714,11 +2272,13 @@ function MapArc<T extends MapArcDatum = MapArcDatum>({
     [data, curvature, samples],
   )
 
-  const latestRef = React.useRef({ data, onClick, onHover })
-  latestRef.current = { data, onClick, onHover }
+  const latestRef = useRef({ data, onClick, onHover })
+  useEffect(() => {
+    latestRef.current = { data, onClick, onHover }
+  }, [data, onClick, onHover])
 
   // Add source and layers on mount.
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map) return
 
     map.addSource(sourceId, {
@@ -1762,22 +2322,23 @@ function MapArc<T extends MapArcDatum = MapArcDatum>({
         // ignore
       }
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, map])
 
   // Sync features when data / curvature / samples change.
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map) return
     const source = map.getSource(sourceId) as
       | MapLibreGL.GeoJSONSource
       | undefined
-    void source?.setData(geoJSON)
+    void source
+      ?.setData(geoJSON)
+      .catch((error) => console.error("Failed to update arc source:", error))
   }, [isLoaded, map, geoJSON, sourceId])
 
   // Sync paint/layout when they change.
-  React.useEffect(() => {
-    if (!map) return
-    if (!isLoaded || !map.getLayer(layerId)) return
+  useEffect(() => {
+    if (!isLoaded || !map || !map.getLayer(layerId)) return
     for (const [key, value] of Object.entries(mergedPaint)) {
       map.setPaintProperty(
         layerId,
@@ -1798,7 +2359,7 @@ function MapArc<T extends MapArcDatum = MapArcDatum>({
   }, [isLoaded, map, layerId, hitLayerId, mergedPaint, mergedLayout, hitWidth])
 
   // Interaction handlers
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map || !interactive) return
 
     let hoveredId: string | number | null = null
@@ -1924,20 +2485,20 @@ function MapClusterLayer<
   pointColor = "#3b82f6",
 }: MapClusterLayerProps<P>) {
   const { isLoaded, map } = useMap()
-  const id = React.useId()
+  const id = useId()
   const sourceId = `cluster-source-${id}`
   const clusterLayerId = `clusters-${id}`
   const clusterCountLayerId = `cluster-count-${id}`
   const unclusteredLayerId = `unclustered-point-${id}`
 
-  const stylePropsRef = React.useRef({
+  const stylePropsRef = useRef({
     clusterColors,
     clusterThresholds,
     pointColor,
   })
 
   // Add source and layers on mount
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map) return
 
     // Add clustered GeoJSON source
@@ -2022,21 +2583,25 @@ function MapClusterLayer<
         // ignore
       }
     }
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, map, sourceId])
 
   // Update source data when data prop changes (only for non-URL data)
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map || typeof data === "string") return
 
     const source = map.getSource(sourceId) as MapLibreGL.GeoJSONSource
     if (source) {
-      void source.setData(data)
+      void source
+        .setData(data)
+        .catch((error) =>
+          console.error("Failed to update cluster source:", error),
+        )
     }
   }, [isLoaded, map, data, sourceId])
 
   // Update layer styles when props change
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map) return
 
     const prev = stylePropsRef.current
@@ -2083,7 +2648,7 @@ function MapClusterLayer<
   ])
 
   // Handle click events
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isLoaded || !map) return
 
     // Cluster click handler - zoom into cluster
@@ -2186,40 +2751,46 @@ function MapClusterLayer<
   return null
 }
 
-export type {
-  MapArcDatum,
-  MapArcEvent,
-  MapArcProps,
-  MapClusterLayerProps,
-  MapControlsProps,
-  MapGeoJSONData,
-  MapGeoJSONEvent,
-  MapGeoJSONFeature,
-  MapGeoJSONProps,
-  MapMarkerProps,
-  MapPopupProps,
-  MapProps,
-  MapRef,
-  MapRouteProps,
-  MapStyleOption,
-  MapViewport,
-  MarkerContentProps,
-  MarkerLabelProps,
-  MarkerPopupProps,
-  MarkerTooltipProps,
-}
 export {
-  MapArc,
-  MapClusterLayer,
-  MapComponent,
-  MapControls,
-  MapGeoJSON,
+  Map,
+  useMap,
   MapMarker,
-  MapPopup,
-  MapRoute,
   MarkerContent,
-  MarkerLabel,
   MarkerPopup,
   MarkerTooltip,
-  useMap,
+  MarkerLabel,
+  MapPopup,
+  MapControls,
+  MapRoute,
+  RouteProgress,
+  RouteMarker,
+  MapArc,
+  MapGeoJSON,
+  MapClusterLayer,
+}
+
+export type {
+  MapRef,
+  MapViewport,
+  MapStyleOption,
+  MapArcDatum,
+  MapArcEvent,
+  MapGeoJSONData,
+  MapGeoJSONFeature,
+  MapGeoJSONEvent,
+  MapProps,
+  MapMarkerProps,
+  MarkerContentProps,
+  MarkerPopupProps,
+  MarkerTooltipProps,
+  MarkerLabelProps,
+  MapControlsProps,
+  MapPopupProps,
+  MapRouteProps,
+  RouteProgressProps,
+  RouteMarkerProps,
+  RouteAnchor,
+  MapArcProps,
+  MapGeoJSONProps,
+  MapClusterLayerProps,
 }

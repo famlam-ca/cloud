@@ -1,7 +1,7 @@
 import type * as React from "react"
 
 import {
-  MapComponent,
+  Map,
   MapMarker,
   MarkerContent,
   MarkerPopup,
@@ -9,16 +9,11 @@ import {
 } from "@/components/ui/map"
 import { CLOUD_LOCATIONS } from "@/constants/app"
 
-type CloudMapProps = React.ComponentProps<typeof MapComponent>
+type CloudMapProps = React.ComponentProps<typeof Map>
 
 export function CloudMap(props: CloudMapProps) {
   return (
-    <MapComponent
-      center={[-122.8059, 49.294]}
-      className="bg-card"
-      zoom={12}
-      {...props}
-    >
+    <Map center={[-122.8059, 49.294]} className="bg-card" zoom={12} {...props}>
       {CLOUD_LOCATIONS.map((location) => (
         <MapMarker
           key={location.id}
@@ -44,6 +39,6 @@ export function CloudMap(props: CloudMapProps) {
           </MarkerPopup>
         </MapMarker>
       ))}
-    </MapComponent>
+    </Map>
   )
 }

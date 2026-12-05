@@ -10,7 +10,9 @@
   "iconLibrary": "tabler",
   "menuAccent": "subtle",
   "menuColor": "default-translucent",
-  "registries": {},
+  "registries": {
+    "@mapcn": "https://mapcn.dev/r/{name}.json"
+  },
   "rsc": true,
   "rtl": false,
   "style": "base-sera",
