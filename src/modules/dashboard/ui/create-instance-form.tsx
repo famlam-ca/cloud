@@ -19,7 +19,7 @@ import type { Route } from "next"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import * as React from "react"
-import { Controller, useForm } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import type * as z from "zod"
 
@@ -82,6 +82,8 @@ import {
   refinedCreateInstanceSchema,
   resourcePlanSchema,
 } from "@/schemas/instance"
+import type { OperatingSystemFamilyEnum } from "@/schemas/operatingSystem"
+import type { ResourcePlan } from "@/schemas/resource-plan"
 import type { SSHKey } from "@/schemas/ssh-key"
 
 type BasicInfo = z.infer<typeof basicInfoSchema>
@@ -109,6 +111,8 @@ function BasicInfoForm({
     },
     resolver: zodResolver(basicInfoSchema),
   })
+  const hostname = useWatch({ control: form.control, name: "hostname" })
+  const sshKeyId = useWatch({ control: form.control, name: "sshKeyId" })
 
   const { data: sshKeys } = api.sshKey.list.useQuery()
 
@@ -264,11 +268,7 @@ function BasicInfoForm({
 
       <div className="flex justify-end gap-4">
         <Button
-          disabled={
-            form.formState.isSubmitting ||
-            !form.watch("hostname") ||
-            !form.watch("sshKeyId")
-          }
+          disabled={form.formState.isSubmitting || !hostname || !sshKeyId}
           type="submit"
         >
           Next <IconArrowRight />
@@ -292,6 +292,10 @@ function OperatingSystemForm({
       operatingSystemId: "",
     },
     resolver: zodResolver(operatingSystemSchema),
+  })
+  const operatingSystemId = useWatch({
+    control: form.control,
+    name: "operatingSystemId",
   })
 
   const { data: operatingSystemCategories } =
@@ -511,9 +515,7 @@ function OperatingSystemForm({
           <IconArrowLeft /> Previous
         </Button>
         <Button
-          disabled={
-            form.formState.isSubmitting || !form.watch("operatingSystemId")
-          }
+          disabled={form.formState.isSubmitting || !operatingSystemId}
           type="submit"
         >
           Next <IconArrowRight />
@@ -537,6 +539,10 @@ function ResourcePlanForm({
       resourcePlanId: "",
     },
     resolver: zodResolver(resourcePlanSchema),
+  })
+  const resourcePlanId = useWatch({
+    control: form.control,
+    name: "resourcePlanId",
   })
 
   const { data: resourcePlans } = api.resourcePlan.list.useQuery()
@@ -625,9 +631,7 @@ function ResourcePlanForm({
           <IconArrowLeft /> Previous
         </Button>
         <Button
-          disabled={
-            form.formState.isSubmitting || !form.watch("resourcePlanId")
-          }
+          disabled={form.formState.isSubmitting || !resourcePlanId}
           type="submit"
         >
           Next <IconArrowRight />
@@ -635,6 +639,14 @@ function ResourcePlanForm({
       </div>
     </form>
   )
+}
+
+function OsIcon({ family }: { family: OperatingSystemFamilyEnum | undefined }) {
+  return getOperatingSystemFamilyIcon(family)({ className: "size-5" })
+}
+
+function PlanIcon({ slug }: { slug: ResourcePlan["slug"] | undefined }) {
+  return getResourcePlanIcon(slug)({ className: "size-5" })
 }
 
 function ReviewAndCreateForm({
@@ -673,9 +685,6 @@ function ReviewAndCreateForm({
   const selectedPlan = resourcePlans?.find(
     (plan) => plan.id === defaultValues?.resources?.resourcePlanId,
   )
-
-  const OsIcon = getOperatingSystemFamilyIcon(selectedOs?.release?.family)
-  const PlanIcon = getResourcePlanIcon(selectedPlan?.slug)
 
   const mutation = api.instance.create.useMutation({
     onError(error) {
@@ -788,7 +797,7 @@ function ReviewAndCreateForm({
 
           <div className="flex items-center gap-3">
             <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center">
-              <OsIcon className="size-5" />
+              <OsIcon family={selectedOs?.release?.family} />
             </div>
             <div className="flex min-w-0 flex-col text-left">
               <span className="line-clamp-1 font-medium">
@@ -823,7 +832,7 @@ function ReviewAndCreateForm({
 
           <div className="@container flex flex-wrap items-center gap-3">
             <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center">
-              <PlanIcon className="size-5" />
+              <PlanIcon slug={selectedPlan?.slug} />
             </div>
             <div className="flex min-w-0 flex-col text-left">
               <span className="line-clamp-1 font-medium">
