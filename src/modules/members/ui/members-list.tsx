@@ -1,6 +1,8 @@
 "use client"
 
-import { IconEye, IconShieldLock } from "@tabler/icons-react"
+import { IconEye, IconMailPlus, IconShieldLock } from "@tabler/icons-react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
 import * as React from "react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -21,6 +23,8 @@ import { memberRoleLabel } from "../helpers/permission-meta"
 import { MemberAccessSheet } from "./member-access-sheet"
 
 export function MembersList() {
+  const pathname = usePathname()
+
   const [members] = api.access.members.useSuspenseQuery()
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
 
@@ -32,7 +36,18 @@ export function MembersList() {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Members</CardTitle>
-            <Badge variant="outline">{plural(members.length, "member")}</Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="outline">
+                {plural(members.length, "member")}
+              </Badge>
+              <Button
+                render={<Link href={`${pathname}/invitations`} />}
+                variant="outline"
+              >
+                <IconMailPlus />
+                Invitations
+              </Button>
+            </div>
           </div>
           <CardDescription>
             Review each member&apos;s baseline role and additional access.
