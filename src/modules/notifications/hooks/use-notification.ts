@@ -73,6 +73,14 @@ function useNotificationCache() {
   }
 }
 
+type NotificationListData = NonNullable<
+  ReturnType<
+    ReturnType<typeof useNotificationCache>["snapshot"]
+  >["list"]["read"]
+>
+type NotificationListPage = NotificationListData["pages"][number]
+type NotificationItem = NotificationListPage["items"][number]
+
 export function useMarkNotificationRead() {
   const { cancelAll, invalidateAll, restore, snapshot, utils } =
     useNotificationCache()
@@ -98,21 +106,31 @@ export function useMarkNotificationRead() {
             })),
           },
       )
-      utils.notification.list.setInfiniteData(
-        NOTIFICATION_LIST_READ_INPUT,
-        (old) =>
-          old && {
-            ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              items: page.items.map((item) =>
-                item.id === id
-                  ? { ...item, readAt: item.readAt ?? readAt }
-                  : item,
-              ),
-            })),
+      const moved = prev.list.unread?.pages
+        .flatMap((page) => page.items)
+        .find((item) => item.id === id)
+      if (moved) {
+        utils.notification.list.setInfiniteData(
+          NOTIFICATION_LIST_READ_INPUT,
+          (old: NotificationListData | undefined) => {
+            if (
+              !old ||
+              old.pages.some((p: NotificationListPage) =>
+                p.items.some((i: NotificationItem) => i.id === id),
+              )
+            )
+              return old
+            const [first, ...rest] = old.pages
+            if (!first) return old
+            const items = [{ ...moved, readAt }, ...first.items].sort(
+              (a: NotificationItem, b: NotificationItem) =>
+                b.publishedAt.getTime() - a.publishedAt.getTime() ||
+                b.id.localeCompare(a.id),
+            )
+            return { ...old, pages: [{ ...first, items }, ...rest] }
           },
-      )
+        )
+      }
       utils.notification.banner.setData(undefined, (old) =>
         old?.id === id ? null : old,
       )
@@ -145,30 +163,36 @@ export function useMarkAllNotificationsRead() {
       const readAt = new Date()
 
       utils.notification.unreadCount.setData(undefined, { count: 0 })
+      const movedItems = (prev.list.unread?.pages ?? [])
+        .flatMap((page) => page.items)
+        .map((item) => ({ ...item, readAt }))
       utils.notification.list.setInfiniteData(
         NOTIFICATION_LIST_UNREAD_INPUT,
         (old) =>
           old && {
             ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              items: [],
-            })),
+            pages: old.pages.map((page) => ({ ...page, items: [] })),
           },
       )
       utils.notification.list.setInfiniteData(
         NOTIFICATION_LIST_READ_INPUT,
-        (old) =>
-          old && {
-            ...old,
-            pages: old.pages.map((page) => ({
-              ...page,
-              items: page.items.map((item) => ({
-                ...item,
-                readAt: item.readAt ?? readAt,
-              })),
-            })),
-          },
+        (old) => {
+          if (!old) return old
+          const [first, ...rest] = old.pages
+          if (!first) return old
+          const existing = new Set(
+            old.pages.flatMap((page) => page.items.map((i) => i.id)),
+          )
+          const items = [
+            ...movedItems.filter((i) => !existing.has(i.id)),
+            ...first.items,
+          ].sort(
+            (a, b) =>
+              b.publishedAt.getTime() - a.publishedAt.getTime() ||
+              b.id.localeCompare(a.id),
+          )
+          return { ...old, pages: [{ ...first, items }, ...rest] }
+        },
       )
       utils.notification.banner.setData(undefined, null)
 
