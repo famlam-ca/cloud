@@ -708,6 +708,10 @@ export const accessRoleTable = createTable(
   }),
   (t) => [
     index("access_role_organizationId_idx").on(t.organizationId),
+    uniqueIndex("access_role_name_unique_idx").on(
+      t.organizationId,
+      sql`lower(${t.name})`,
+    ),
     uniqueIndex("access_role_system_unique_idx")
       .on(t.organizationId, t.systemKey)
       .where(isNotNull(t.systemKey)),

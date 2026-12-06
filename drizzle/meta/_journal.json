@@ -267,6 +267,13 @@
       "when": 1796354694399,
       "tag": "0037_remove_user_logged_out_activity",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796358410609,
+      "tag": "0038_access_role_name_unique",
+      "breakpoints": true
     }
   ]
 }

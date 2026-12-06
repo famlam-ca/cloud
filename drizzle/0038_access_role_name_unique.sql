@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "access_role_name_unique_idx" ON "access_role" USING btree ("organization_id",lower("name"));
