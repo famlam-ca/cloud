@@ -6,6 +6,7 @@ import { activityRouter } from "@/server/api/routers/activity"
 import { apiKeyRouter } from "@/server/api/routers/api-key"
 import { firewallRuleRouter } from "@/server/api/routers/firewall-rule"
 import { instanceRouter } from "@/server/api/routers/instance"
+import { invitationRouter } from "@/server/api/routers/invitation"
 import { ipAllocationRouter } from "@/server/api/routers/ip-allocation"
 import { networkRouter } from "@/server/api/routers/network"
 import { notificationRouter } from "@/server/api/routers/notification"
@@ -25,6 +26,7 @@ export const appRouter = createTRPCRouter({
   apiKey: apiKeyRouter,
   firewallRule: firewallRuleRouter,
   instance: instanceRouter,
+  invitation: invitationRouter,
   ipAllocation: ipAllocationRouter,
   network: networkRouter,
   notification: notificationRouter,
