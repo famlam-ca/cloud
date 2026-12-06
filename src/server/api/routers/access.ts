@@ -834,6 +834,41 @@ export const accessRouter = createTRPCRouter({
       return { success: true }
     }),
 
+  removeMember: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "DELETE",
+          path: "/access/member/{memberId}/remove",
+          summary: "Remove a member from the organization",
+          tags: ["Access"],
+        }),
+      ),
+    )
+    .input(z.object({ memberId: z.string() }))
+    .output(z.object({ success: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      // Same rank rules as editing access: nobody removes themselves,
+      // owners are untouchable, admins only remove plain members.
+      const { target } = await requireManageTarget(ctx, input.memberId)
+
+      // Role assignments and overrides go with the member, and any
+      // API key they created stops working because its creator left.
+      await ctx.db
+        .delete(organizationMemberTable)
+        .where(eq(organizationMemberTable.id, target.id))
+
+      await logActivity(ctx.db, "member_removed", {
+        ...actor(ctx),
+        metadata: { memberName: target.name },
+        organizationId: ctx.organizationId,
+        referenceId: target.userId,
+        referenceType: "user",
+      })
+
+      return { success: true }
+    }),
+
   removeOverride: protectedProcedure
     .meta(
       toTRPCMeta(
