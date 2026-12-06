@@ -15,6 +15,7 @@ import type * as AccessModule from "@/server/api/routers/access"
 import type * as ActivityModule from "@/server/api/routers/activity"
 import type * as ApiKeyModule from "@/server/api/routers/api-key"
 import type * as InstanceModule from "@/server/api/routers/instance"
+import type * as InvitationModule from "@/server/api/routers/invitation"
 import type * as OrganizationModule from "@/server/api/routers/organization"
 import type * as DbModule from "@/server/db"
 import type * as SchemaModule from "@/server/db/schema"
@@ -108,6 +109,7 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
   let accessRouter: (typeof AccessModule)["accessRouter"]
   let activityRouter: (typeof ActivityModule)["activityRouter"]
   let apiKeyRouter: (typeof ApiKeyModule)["apiKeyRouter"]
+  let invitationRouter: (typeof InvitationModule)["invitationRouter"]
   let organizationRouter: (typeof OrganizationModule)["organizationRouter"]
   let instanceRouter: (typeof InstanceModule)["instanceRouter"]
 
@@ -180,6 +182,23 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
       headers: new Headers(),
       session: {
         session: { activeOrganizationId: orgA, userId: person.id },
+        user: {
+          email: person.email,
+          id: person.id,
+          image: null,
+          name: person.name,
+        },
+      },
+    } as never)
+  }
+
+  function asInvitation(key: keyof typeof people, organizationId = orgA) {
+    const person = people[key]
+    return createCallerFactory(invitationRouter)({
+      db,
+      headers: new Headers(),
+      session: {
+        session: { activeOrganizationId: organizationId, userId: person.id },
         user: {
           email: person.email,
           id: person.id,
@@ -270,6 +289,7 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
     ;({ accessRouter } = await import("@/server/api/routers/access"))
     ;({ activityRouter } = await import("@/server/api/routers/activity"))
     ;({ apiKeyRouter } = await import("@/server/api/routers/api-key"))
+    ;({ invitationRouter } = await import("@/server/api/routers/invitation"))
     ;({ organizationRouter } =
       await import("@/server/api/routers/organization"))
     ;({ instanceRouter } = await import("@/server/api/routers/instance"))
@@ -1199,7 +1219,7 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
       expect(orphan).toMatchObject({ creatorActive: false })
 
       await db.execute(
-        sql`insert into member (id, organization_id, user_id, role) values (${people.member2.memberId}, ${orgA}, $people.member2.id}, 'member')`,
+        sql`insert into member (id, organization_id, user_id, role) values (${people.member2.memberId}, ${orgA}, ${people.member2.id}, 'member')`,
       )
     })
 
@@ -1251,6 +1271,182 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
 
       await as("owner").removeOverride({ id: denyInstances.id })
       await as("owner").removeOverride({ id: denySsh.id })
+    })
+  })
+
+  describe("invitations and member removal", () => {
+    const pendingEmails = async () =>
+      (await asInvitation("admin").list()).map((i) => i.email)
+
+    it("requires access:invite to invite anyone", async () => {
+      await rejects(
+        asInvitation("member1").invite({ email: people.outsider.email }),
+        "FORBIDDEN",
+      )
+    })
+
+    it("only invites people who already have an account", async () => {
+      await rejects(
+        asInvitation("admin").invite({ email: "nobody@example.test" }),
+        "NOT_FOUND",
+      )
+      await rejects(
+        asInvitation("admin").invite({ email: people.member1.email }),
+        "CONFLICT",
+      )
+    })
+
+    it("lets only owners invite admins and owners", async () => {
+      await rejects(
+        asInvitation("admin").invite({
+          email: people.outsider.email,
+          role: "admin",
+        }),
+        "FORBIDDEN",
+      )
+    })
+
+    it("invites, lists, and refuses duplicates", async () => {
+      const { id } = await asInvitation("admin").invite({
+        // matched without regard to case
+        email: people.outsider.email.toUpperCase(),
+      })
+      expect(await pendingEmails()).toEqual([people.outsider.email])
+      await rejects(
+        asInvitation("owner").invite({ email: people.outsider.email }),
+        "CONFLICT",
+      )
+
+      // only the invitee sees it, and only they can act on it
+      const mine = await asInvitation("outsider", orgB).mine()
+      expect(mine.map((i) => i.id)).toEqual([id])
+      expect(await asInvitation("member1").mine()).toEqual([])
+      await rejects(asInvitation("member1").accept({ id }), "NOT_FOUND")
+      await rejects(asInvitation("member1").decline({ id }), "NOT_FOUND")
+
+      await asInvitation("admin").cancel({ id })
+      expect(await pendingEmails()).toEqual([])
+      await rejects(asInvitation("outsider", orgB).accept({ id }), "NOT_FOUND")
+    })
+
+    it("lets members read invitations only with access:read", async () => {
+      // an owner of another organization only ever sees that organization's
+      expect(await asInvitation("outsider", orgB).list()).toEqual([])
+      await rejects(asInvitation("member1").list(), "FORBIDDEN")
+    })
+
+    it("doesn't accept expired invitations", async () => {
+      const { id } = await asInvitation("admin").invite({
+        email: people.outsider.email,
+      })
+      await db.execute(
+        sql`update invitation set expires_at = now() - interval '1 minute' where id = ${id}`,
+      )
+
+      expect(await asInvitation("outsider", orgB).mine()).toEqual([])
+      expect(await pendingEmails()).toEqual([])
+      await rejects(asInvitation("outsider", orgB).accept({ id }), "NOT_FOUND")
+    })
+
+    it("declining keeps the user out", async () => {
+      const { id } = await asInvitation("admin").invite({
+        email: people.outsider.email,
+      })
+      await asInvitation("outsider", orgB).decline({ id })
+      expect(await pendingEmails()).toEqual([])
+      expect(
+        (await as("owner").members()).some(
+          (m) => m.userId === people.outsider.id,
+        ),
+      ).toBe(false)
+    })
+
+    it("joins the organization on accept, with the invited role", async () => {
+      const { id } = await asInvitation("owner").invite({
+        email: people.outsider.email,
+        role: "admin",
+      })
+      const joined = await asInvitation("outsider", orgB).accept({ id })
+      expect(joined.organizationId).toBe(orgA)
+
+      const members = await as("owner").members()
+      const row = members.find((m) => m.userId === people.outsider.id)
+      expect(row?.role).toBe("admin")
+
+      // can't be accepted twice, and the invitation is gone from the list
+      await rejects(asInvitation("outsider", orgB).accept({ id }), "NOT_FOUND")
+      expect(await pendingEmails()).toEqual([])
+    })
+
+    it("applies rank rules when removing members", async () => {
+      const joined = (await as("owner").members()).find(
+        (m) => m.userId === people.outsider.id,
+      )
+      if (!joined) throw new Error("expected the invited admin")
+
+      // admins can't remove admins or owners, nobody removes themselves
+      await rejects(
+        as("admin").removeMember({ memberId: joined.id }),
+        "FORBIDDEN",
+      )
+      await rejects(
+        as("admin").removeMember({ memberId: people.owner.memberId }),
+        "FORBIDDEN",
+      )
+      await rejects(
+        as("owner").removeMember({ memberId: people.owner.memberId }),
+        "FORBIDDEN",
+      )
+      // plain members can't remove anyone
+      await rejects(
+        as("member1").removeMember({ memberId: people.member2.memberId }),
+        "FORBIDDEN",
+      )
+
+      await as("owner").removeMember({ memberId: joined.id })
+      expect(
+        (await as("owner").members()).some(
+          (m) => m.userId === people.outsider.id,
+        ),
+      ).toBe(false)
+    })
+
+    it("removing a member also removes their access and keys", async () => {
+      const grantRole = await as("owner").addBinding({
+        instanceId: null,
+        memberId: people.member2.memberId,
+        role: "instance-owner",
+      })
+      expect(grantRole.id).toBeTruthy()
+      const count = async () =>
+        Number(
+          (
+            await db.execute(
+              sql`select count(*)::int as n from access_binding where member_id = ${people.member2.memberId}`,
+            )
+          )[0]?.n,
+        )
+      expect(await count()).toBeGreaterThan(0)
+
+      await as("admin").removeMember({ memberId: people.member2.memberId })
+      expect(await count()).toBe(0)
+    })
+
+    it("records invitations and removals in the activity log", async () => {
+      const types = new Set(
+        (
+          await asActivity("owner").list({ limit: 100, scope: "organization" })
+        ).items.map((item) => item.type),
+      )
+      for (const type of [
+        "invitation_sent",
+        "invitation_cancelled",
+        "invitation_declined",
+        "invitation_accepted",
+        "member_removed",
+      ]) {
+        expect(types.has(type as never)).toBe(true)
+      }
     })
   })
 })
