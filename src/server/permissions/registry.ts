@@ -8,6 +8,13 @@ interface PermissionDefinition {
 }
 
 export const PERMISSIONS = {
+  "access:invite": {
+    description:
+      "Invite existing users to the organization and cancel pending invitations",
+    label: "Invite members",
+    requires: ["access:read"],
+    scopes: ["org"],
+  },
   "access:manage": {
     description:
       "Change other members' access: assign roles and add allow/deny overrides",
