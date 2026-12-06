@@ -19,6 +19,10 @@ import { assertCan } from "@/server/permissions/guard"
 import { parseMemberRoles } from "@/server/permissions/load"
 import { SYSTEM_ROLE_LABELS } from "@/server/permissions/roles"
 import { logActivity } from "@/server/services/activity"
+import {
+  createNotification,
+  resolveInvitationNotification,
+} from "@/server/services/notification"
 
 const INVITATION_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -110,6 +114,8 @@ export const invitationRouter = createTRPCRouter({
           .where(eq(invitationTable.id, found.id))
       })
 
+      await resolveInvitationNotification(ctx.db, found.id)
+
       await logActivity(ctx.db, "invitation_accepted", {
         ...actor(ctx),
         metadata: {
@@ -160,6 +166,8 @@ export const invitationRouter = createTRPCRouter({
 
       if (!cancelled) throw notFound()
 
+      await resolveInvitationNotification(ctx.db, input.id)
+
       await logActivity(ctx.db, "invitation_cancelled", {
         ...actor(ctx),
         metadata: { email: cancelled.email },
@@ -191,6 +199,8 @@ export const invitationRouter = createTRPCRouter({
         .update(invitationTable)
         .set({ status: "rejected" })
         .where(eq(invitationTable.id, found.id))
+
+      await resolveInvitationNotification(ctx.db, found.id)
 
       await logActivity(ctx.db, "invitation_declined", {
         ...actor(ctx),
@@ -308,6 +318,21 @@ export const invitationRouter = createTRPCRouter({
         inviterId: userId,
         organizationId: ctx.organizationId,
         role: input.role,
+      })
+
+      const [organization] = await ctx.db
+        .select({ name: organizationTable.name })
+        .from(organizationTable)
+        .where(eq(organizationTable.id, ctx.organizationId))
+
+      await createNotification(ctx.db, "invitation", {
+        body: `${ctx.session.user.name} invited you to join ${organization?.name ?? "an organization"} as ${roleLabel(input.role)}.`,
+        createdBy: userId,
+        expiresAt: new Date(Date.now() + INVITATION_TTL_MS),
+        href: "/u/invitations",
+        metadata: { invitationId: id },
+        title: "You've been invited to an organization",
+        userId: invitee.id,
       })
 
       await logActivity(ctx.db, "invitation_sent", {

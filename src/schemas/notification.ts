@@ -1,6 +1,7 @@
 import type { Icon as TablerIcon } from "@tabler/icons-react"
 import {
   IconCubeSend,
+  IconMailOpened,
   IconShieldLock,
   IconSpeakerphone,
   IconTool,
@@ -20,6 +21,12 @@ export const notificationRegistry = {
   announcement: {
     icon: IconSpeakerphone,
     metadataSchema: z.object({}),
+  },
+  invitation: {
+    icon: IconMailOpened,
+    metadataSchema: z.object({
+      invitationId: z.string(),
+    }),
   },
   maintenance: {
     icon: IconTool,
