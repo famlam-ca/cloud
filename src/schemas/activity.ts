@@ -6,6 +6,8 @@ import {
   IconServer2,
   IconShieldLock,
   IconUser,
+  IconUserMinus,
+  IconUserPlus,
   IconWall,
 } from "@tabler/icons-react"
 import { userSchema } from "better-auth"
@@ -272,6 +274,34 @@ export const activityRegistry = {
     metadataSchema: z.object({}),
     render: () => "Updated instance",
   },
+  invitation_accepted: activityType({
+    icon: IconUserPlus,
+    metadataSchema: z.object({ role: z.string() }),
+    render: (m) => `Joined the organization as ${m.role}`,
+  }),
+  invitation_cancelled: activityType({
+    icon: IconUserMinus,
+    metadataSchema: z.object({ email: z.email() }),
+    render: (m) => `Cancelled the invitation for ${m.email}`,
+  }),
+  invitation_declined: activityType({
+    icon: IconUserMinus,
+    metadataSchema: z.object({}),
+    render: () => "Declined an invitation",
+  }),
+  invitation_sent: activityType({
+    icon: IconUserPlus,
+    metadataSchema: z.object({
+      email: z.string(),
+      role: z.string(),
+    }),
+    render: (m) => `Invited ${m.email} as ${m.role}`,
+  }),
+  member_removed: activityType({
+    icon: IconUserMinus,
+    metadataSchema: z.object({ memberName: z.string() }),
+    render: (m) => `Removed ${m.memberName} from the organization`,
+  }),
   ssh_key_deleted: {
     icon: IconKey,
     metadataSchema: z.object({}),
