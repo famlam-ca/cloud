@@ -75,11 +75,11 @@ export function UserMenuContent({ user }: { user: User }) {
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
-        <DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/u/account" />}>
           <IconUser />
           <span>Account</span>
         </DropdownMenuItem>
-        <DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/u/settings" />}>
           <IconSettings />
           <span>Settings</span>
         </DropdownMenuItem>
