@@ -1,7 +1,12 @@
 "use client"
 
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox"
-import { IconCheck, IconPlus, IconTrash } from "@tabler/icons-react"
+import {
+  IconCheck,
+  IconPlus,
+  IconTrash,
+  IconUserMinus,
+} from "@tabler/icons-react"
 import * as React from "react"
 import { toast } from "sonner"
 
@@ -53,6 +58,7 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
@@ -612,10 +618,17 @@ function BaseRoleControl({
   )
 }
 
-function MemberAccess({ member }: { member: Member }) {
+function MemberAccess({
+  member,
+  onClose,
+}: {
+  member: Member
+  onClose: () => void
+}) {
   const utils = api.useUtils()
 
   const [orgRoles] = api.access.roles.useSuspenseQuery()
+  const [confirmRemove, setConfirmRemove] = React.useState(false)
 
   const labelFor = (key: string) =>
     orgRoles.find((r) => r.name === key)?.label ?? roleLabel(key)
@@ -629,6 +642,16 @@ function MemberAccess({ member }: { member: Member }) {
     void utils.access.memberAccess.invalidate({ memberId: member.id })
     void utils.access.members.invalidate()
   }
+
+  const removeMember = api.access.removeMember.useMutation({
+    onError: (error) => toast.error(error.message),
+    onSuccess() {
+      toast.success(`${member.name} was removed`)
+      void utils.access.members.invalidate()
+      setConfirmRemove(false)
+      onClose()
+    },
+  })
 
   const removeBinding = api.access.removeBinding.useMutation({
     onError: (error) => toast.error(error.message),
@@ -866,6 +889,50 @@ function MemberAccess({ member }: { member: Member }) {
           )}
         </div>
       </ScrollArea>
+
+      {member.manageable ? (
+        <SheetFooter className="border-t px-6 py-4 sm:px-8">
+          <Button
+            className="sm:mr-auto"
+            onClick={() => setConfirmRemove(true)}
+            variant="destructive"
+          >
+            <IconUserMinus />
+            Remove from organization
+          </Button>
+        </SheetFooter>
+      ) : null}
+
+      <AlertDialog
+        onOpenChange={(open) => {
+          if (!removeMember.isPending) setConfirmRemove(open)
+        }}
+        open={confirmRemove}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove {member.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They lose access to this organization and all instances
+              immediately. Their extra roles and overrides here are deleted. You
+              can invite them back later.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removeMember.isPending}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={removeMember.isPending}
+              onClick={() => removeMember.mutate({ memberId: member.id })}
+              variant="destructive"
+            >
+              {removeMember.isPending && <Spinner />}
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }
@@ -880,7 +947,9 @@ export function MemberAccessSheet({
   return (
     <Sheet onOpenChange={onOpenChange} open={member !== null}>
       <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
-        {member ? <MemberAccess member={member} /> : null}
+        {member ? (
+          <MemberAccess member={member} onClose={() => onOpenChange(false)} />
+        ) : null}
       </SheetContent>
     </Sheet>
   )
