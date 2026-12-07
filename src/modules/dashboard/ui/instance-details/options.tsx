@@ -48,6 +48,10 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
         utils.instance.get.setData({ id: data.id }, (old) =>
           old ? { ...old, internetAccess: data.internetAccess } : old,
         )
+        void utils.activity.list.invalidate({
+          instanceId: data.id,
+          scope: "instance",
+        })
       },
     })
 
@@ -62,6 +66,10 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
       utils.instance.get.setData({ id: data.id }, (old) =>
         old ? { ...old, backupEnabled: data.backupEnabled } : old,
       )
+      void utils.activity.list.invalidate({
+        instanceId: data.id,
+        scope: "instance",
+      })
     },
   })
 
