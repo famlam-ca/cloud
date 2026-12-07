@@ -10,6 +10,9 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar"
 import type { NavItem } from "@/schemas/nav-item"
@@ -59,13 +62,51 @@ export function MainNav({
                   <Icon />
                   <span>{item.label}</span>
                 </SidebarMenuButton>
-                {item.extra?.render
-                  ? item.extra.render
-                  : isExternalLink && (
-                      <SidebarMenuBadge>
-                        <IconExternalLink className="size-3.5!" />
-                      </SidebarMenuBadge>
-                    )}
+                {item.subItems ? (
+                  <SidebarMenuSub>
+                    {item.subItems.map((subItem) => {
+                      const SubIcon = subItem.icon
+
+                      const isSubExternalLink =
+                        subItem.href.startsWith("https://") ||
+                        subItem.href.startsWith("http://")
+
+                      return (
+                        <SidebarMenuSubItem key={subItem.href}>
+                          <SidebarMenuSubButton
+                            isActive={subItem.isActive}
+                            onClick={() => {
+                              if (isMobile && !isSubExternalLink)
+                                setOpenMobile(false)
+                            }}
+                            render={
+                              <Link
+                                href={subItem.href}
+                                target={isSubExternalLink ? "_blank" : "_self"}
+                              />
+                            }
+                          >
+                            <SubIcon />
+                            <span>{subItem.label}</span>
+                          </SidebarMenuSubButton>
+                          {isSubExternalLink && (
+                            <SidebarMenuBadge>
+                              <IconExternalLink className="size-3.5!" />
+                            </SidebarMenuBadge>
+                          )}
+                        </SidebarMenuSubItem>
+                      )
+                    })}
+                  </SidebarMenuSub>
+                ) : item.extra?.render ? (
+                  item.extra.render
+                ) : (
+                  isExternalLink && (
+                    <SidebarMenuBadge>
+                      <IconExternalLink className="size-3.5!" />
+                    </SidebarMenuBadge>
+                  )
+                )}
               </SidebarMenuItem>
             )
           })}

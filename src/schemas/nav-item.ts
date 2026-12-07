@@ -9,4 +9,5 @@ export type NavItem = {
   icon: TablerIcon | LucideIcon
   isActive: boolean
   label: string
+  subItems?: NavItem[]
 }

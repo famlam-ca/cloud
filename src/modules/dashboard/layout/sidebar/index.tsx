@@ -123,6 +123,14 @@ export function DashboardSidebar({ org }: DashboardSidebarProps) {
         icon: IconServer2,
         isActive: pathname.startsWith(orgPath("instances")),
         label: "Instances",
+        subItems: [
+          {
+            href: orgPath("instances/create"),
+            icon: IconPlus,
+            isActive: pathname.startsWith(orgPath("instances/create")),
+            label: "Create Instance",
+          },
+        ],
       },
       {
         extra: {
@@ -175,6 +183,14 @@ export function DashboardSidebar({ org }: DashboardSidebarProps) {
               icon: IconUsers,
               isActive: pathname.startsWith(orgPath("members")),
               label: "Members",
+              subItems: [
+                {
+                  href: orgPath("members/invitations"),
+                  icon: IconUsers,
+                  isActive: pathname.startsWith(orgPath("members/invitations")),
+                  label: "Invite Members",
+                },
+              ],
             },
           ]
         : []),
