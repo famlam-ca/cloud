@@ -35,6 +35,10 @@ import { loadAccessInput } from "@/server/permissions/load"
 import { can, instanceFilter } from "@/server/permissions/resolve"
 import { getNextVmid, getOrgInstanceOrThrow } from "@/server/queries/instance"
 import { getCloudNetwork } from "@/server/queries/network"
+import {
+  removeBackupScheduler,
+  upsertBackupScheduler,
+} from "@/server/queues/backup-queue"
 import { addDeleteInstanceJob } from "@/server/queues/delete-instance-queue"
 import { addPowerActionJob } from "@/server/queues/power-action-queue"
 import { addProvisionJob } from "@/server/queues/provision-queue"
@@ -364,6 +368,16 @@ export const instanceRouter = createTRPCRouter({
         return deletedInstance
       })
 
+      // Stop scheduled backups right away. The worker also skips deleted
+      // instances and the boot reconcile removes leftovers, so a failure here
+      // is not fatal.
+      await removeBackupScheduler(instance.id).catch((error) =>
+        console.warn(
+          `Failed to remove backup schedule for ${instance.id}`,
+          error,
+        ),
+      )
+
       const { jobId } = await addDeleteInstanceJob({
         instanceId: instance.id,
       })
@@ -596,6 +610,93 @@ export const instanceRouter = createTRPCRouter({
       const action: InstancePowerActionEnum = "reboot"
 
       return await powerAction(action, { ctx, input })
+    }),
+
+  setBackupEnabled: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "POST",
+          path: "/instance/{id}/toggle-backup",
+          summary: "Toggle scheduled backups for an instance",
+          tags: ["Instances"],
+        }),
+      ),
+    )
+    .input(z.object({ enabled: z.boolean(), id: z.string() }))
+    .output(z.object({ backupEnabled: z.boolean(), id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const instance = await getOrgInstanceOrThrow(
+        input.id,
+        ctx.organizationId,
+        ctx.session.session.userId,
+        "instance:update",
+      )
+
+      if (instance.deletedAt) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Backups cannot be changed on a deleted instance",
+        })
+      }
+
+      if (input.enabled && !env.PROXMOX_BACKUP_STORAGE) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "Backups are not configured on this platform. Please contact support.",
+        })
+      }
+
+      if (instance.backupEnabled === input.enabled) {
+        return { backupEnabled: instance.backupEnabled, id: instance.id }
+      }
+
+      // The database is the source of truth; the scheduler follows it.
+      const [updated] = await ctx.db
+        .update(instanceTable)
+        .set({ backupEnabled: input.enabled })
+        .where(
+          and(
+            eq(instanceTable.id, instance.id),
+            isNull(instanceTable.deletedAt),
+          ),
+        )
+        .returning()
+
+      if (!updated) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Instance not found",
+        })
+      }
+
+      try {
+        if (input.enabled) {
+          await upsertBackupScheduler({ instanceId: instance.id })
+        } else {
+          await removeBackupScheduler(instance.id)
+        }
+      } catch (error) {
+        await ctx.db
+          .update(instanceTable)
+          .set({ backupEnabled: instance.backupEnabled })
+          .where(eq(instanceTable.id, instance.id))
+        throw error
+      }
+
+      await logActivity(ctx.db, "instance_backup_updated", {
+        actorId: ctx.session.session.userId,
+        actorSnapshot: ctx.session.user,
+        actorType: "user",
+        channel: "api",
+        metadata: { enabled: updated.backupEnabled, instance: updated },
+        organizationId: ctx.organizationId,
+        referenceId: instance.id,
+        referenceType: "instance",
+      })
+
+      return { backupEnabled: updated.backupEnabled, id: updated.id }
     }),
 
   shutdown: protectedProcedure
