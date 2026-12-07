@@ -66,6 +66,12 @@ export const PERMISSIONS = {
     requires: ["firewall:read"],
     scopes: ["instance", "org"],
   },
+  "instance:backup": {
+    description: "Enabled and disable scheduled backups of an instance",
+    label: "Manage backups",
+    requires: ["instance:read"],
+    scopes: ["instance", "org"],
+  },
   "instance:create": {
     description: "Create new instances",
     label: "Create instances",

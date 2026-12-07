@@ -2,6 +2,7 @@ import type { Icon as IconType } from "@tabler/icons-react"
 import {
   IconCalendarCancel,
   IconCalendarRepeat,
+  IconDatabaseExport,
   IconKey,
   IconServer2,
   IconShieldLock,
@@ -218,6 +219,22 @@ export const activityRegistry = {
     metadataSchema: z.object({}),
     render: () => "Retrying firewall sync",
   },
+  instance_backup_failed: {
+    icon: IconDatabaseExport,
+    metadataSchema: z.object({
+      error: z.string(),
+      instance: activityInstanceSchema,
+    }),
+    render: () => "Failed instance backup",
+  },
+  instance_backup_updated: activityType({
+    icon: IconDatabaseExport,
+    metadataSchema: z.object({
+      enabled: z.boolean(),
+      instance: activityInstanceSchema,
+    }),
+    render: (m) => (m.enabled ? "Enabled backups" : "Disabled backups"),
+  }),
   instance_created: {
     icon: IconServer2,
     metadataSchema: z.object({

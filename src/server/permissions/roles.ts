@@ -17,6 +17,7 @@ export const SYSTEM_ROLE_PERMISSIONS = {
   "instance-owner": [
     "instance:read",
     "instance:update",
+    "instance:backup",
     "instance:power",
     "instance:delete",
     "instance:restore",
