@@ -109,16 +109,6 @@ export function DashboardSidebar({ org }: DashboardSidebarProps) {
         label: "Overview",
       },
       {
-        extra: {
-          render: (
-            <SidebarMenuAction
-              render={<Link href={orgPath("instances/create")} />}
-            >
-              <IconPlus />
-              <span className="sr-only">Create Instance</span>
-            </SidebarMenuAction>
-          ),
-        },
         href: orgPath("instances"),
         icon: IconServer2,
         isActive: pathname.startsWith(orgPath("instances")),
@@ -183,14 +173,6 @@ export function DashboardSidebar({ org }: DashboardSidebarProps) {
               icon: IconUsers,
               isActive: pathname.startsWith(orgPath("members")),
               label: "Members",
-              subItems: [
-                {
-                  href: orgPath("members/invitations"),
-                  icon: IconUsers,
-                  isActive: pathname.startsWith(orgPath("members/invitations")),
-                  label: "Invite Members",
-                },
-              ],
             },
           ]
         : []),
