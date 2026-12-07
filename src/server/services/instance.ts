@@ -272,11 +272,13 @@ export async function destroyInstance(
   await waitForProxmoxTask(proxmox, upid)
 }
 
-async function waitForProxmoxTask(
+export async function waitForProxmoxTask(
   proxmox: Proxmox.Api,
   upid: string,
+  opts: { pollIntervalMs?: number; timeoutMs?: number } = {},
 ): Promise<void> {
-  const deadline = Date.now() + TASK_TIMEOUT_MS
+  const pollIntervalMs = opts.pollIntervalMs ?? TASK_POLL_INTERVAL_MS
+  const deadline = Date.now() + (opts.timeoutMs ?? TASK_TIMEOUT_MS)
 
   while (Date.now() < deadline) {
     const task = await proxmox.nodes
@@ -284,12 +286,16 @@ async function waitForProxmoxTask(
       .tasks.$(upid)
       .status.$get()
     if (task.status === "stopped") {
-      if (task.exitstatus !== "OK") {
+      // Proxmox reports "WARNINGS: n" for tasks that finished but logged
+      // warnings (common for vzdump); that is still a success.
+      const ok =
+        task.exitstatus === "OK" || task.exitstatus?.startsWith("WARNINGS")
+      if (!ok) {
         throw new Error(`Task ${upid} failed: ${task.exitstatus}`)
       }
       return
     }
-    await new Promise((resolve) => setTimeout(resolve, TASK_POLL_INTERVAL_MS))
+    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs))
   }
 
   throw new Error(`Timed out waiting for task ${upid}`)
