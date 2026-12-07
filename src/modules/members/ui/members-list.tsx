@@ -41,6 +41,7 @@ export function MembersList() {
                 {plural(members.length, "member")}
               </Badge>
               <Button
+                nativeButton={false}
                 render={<Link href={`${pathname}/invitations`} />}
                 variant="outline"
               >
