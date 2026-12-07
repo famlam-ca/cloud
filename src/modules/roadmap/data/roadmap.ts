@@ -18,6 +18,7 @@ export const roadmap = [
     category: "Shipped & shipping",
     items: [
       {
+        note: "Scheduled vzdump per instance through a queue/worker; restore comes later",
         status: "in-progress",
         title: "Snapshots/backups per instance",
       },
@@ -30,6 +31,11 @@ export const roadmap = [
         note: "Bell in the header for system announcements, ahead of backups",
         status: "in-progress",
         title: "Notification system",
+      },
+      {
+        note: "DB-backed permission matrix with editable roles and per-member overrides",
+        status: "completed",
+        title: "Per-org permissions / access control",
       },
       {
         status: "completed",
@@ -57,11 +63,6 @@ export const roadmap = [
   {
     category: "Stuff coming up",
     items: [
-      {
-        note: "DB-backed permission matrix with editable roles and per-member overrides",
-        status: "todo",
-        title: "Per-org permissions / access control",
-      },
       {
         status: "todo",
         title: "`qemu-guest-agent` missing from VM template",
