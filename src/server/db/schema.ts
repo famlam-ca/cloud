@@ -328,9 +328,19 @@ export const instanceStatusEnum = pgEnum("instance_status", [
   "failed",
 ])
 
+export const backupStatusEnum = pgEnum("backup_status", [
+  "running",
+  "completed",
+  "failed",
+])
+
 export const instanceTable = createTable(
   "instance",
   (d) => ({
+    backupEnabled: d.boolean("backup_enabled").default(false).notNull(),
+    backupLastError: d.text("backup_last_error"),
+    backupLastRunAt: d.timestamp("backup_last_run_at"),
+    backupLastStatus: backupStatusEnum("backup_last_status"),
     cores: d.integer("cores").notNull(),
     createdAt: d.timestamp("created_at").defaultNow().notNull(),
     deletedAt: d.timestamp("deleted_at"),
