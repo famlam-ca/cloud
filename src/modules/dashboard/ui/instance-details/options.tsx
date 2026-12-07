@@ -1,6 +1,11 @@
 "use client"
 
-import { IconSettings, IconWorld } from "@tabler/icons-react"
+import {
+  IconDatabaseExport,
+  IconSettings,
+  IconWorld,
+} from "@tabler/icons-react"
+import { formatDistanceToNow } from "date-fns"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -8,6 +13,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Item, ItemActions, ItemContent, ItemMedia } from "@/components/ui/item"
 import { Spinner } from "@/components/ui/spinner"
 import { api } from "@/lib/api/client"
+
+function backupSummary(instance: {
+  backupLastError: string | null
+  backupLastRunAt: Date | null
+  backupLastStatus: "completed" | "failed" | "running" | null
+}) {
+  if (instance.backupLastStatus === "running") return "Backup running..."
+  if (!instance.backupLastRunAt) return "Next backup runs at 2 am"
+
+  const when = formatDistanceToNow(instance.backupLastRunAt, {
+    addSuffix: true,
+  })
+
+  return instance.backupLastStatus === "failed"
+    ? `Last backup failed ${when}`
+    : `Last backup ${when}`
+}
 
 export function InstanceOptions({ instanceId }: { instanceId: string }) {
   const utils = api.useUtils()
@@ -29,6 +51,20 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
       },
     })
 
+  const setBackupEnabledMutation = api.instance.setBackupEnabled.useMutation({
+    onError(error) {
+      console.error("Error toggling backup:", error)
+      toast.error("Failed to toggle backup", {
+        description: error.message,
+      })
+    },
+    onSuccess(data) {
+      utils.instance.get.setData({ id: data.id }, (old) =>
+        old ? { ...old, backupEnabled: data.backupEnabled } : old,
+      )
+    },
+  })
+
   return (
     <Card className="gap-4">
       <CardHeader className="px-8">
@@ -39,21 +75,36 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
       </CardHeader>
       <CardContent className="px-4">
         <div className="flex flex-row flex-wrap">
-          {/* <Item className="w-auto shrink-0 items-start gap-2">
+          <Item className="w-auto shrink-0 items-start gap-2">
             <ItemMedia className="mt-1" variant="icon">
-              <DatabaseBackupIcon className="size-6 stroke-primary" />
+              <IconDatabaseExport className="stroke-primary size-6" />
             </ItemMedia>
             <div className="flex flex-col gap-2">
               <ItemActions>
-                <Button disabled onClick={() => alert("Coming soon!")}>
-                  Enable
+                <Button
+                  disabled={setBackupEnabledMutation.isPending}
+                  onClick={() =>
+                    setBackupEnabledMutation.mutate({
+                      enabled: !instance.backupEnabled,
+                      id: instance.id,
+                    })
+                  }
+                  variant={instance.backupEnabled ? "outline" : "default"}
+                >
+                  {setBackupEnabledMutation.isPending && <Spinner />}
+                  {instance.backupEnabled ? "Disable" : "Enable"}
                 </Button>
               </ItemActions>
               <ItemContent>
                 <p className="ml-1 uppercase">Backups</p>
+                {instance.backupEnabled && (
+                  <p className="text-muted-foreground ml-1 text-xs">
+                    {backupSummary(instance)}
+                  </p>
+                )}
               </ItemContent>
             </div>
-          </Item> */}
+          </Item>
 
           {/* <Item className="w-auto shrink-0 items-start gap-2">
             <ItemMedia className="mt-1" variant="icon">
