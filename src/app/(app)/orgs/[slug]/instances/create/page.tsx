@@ -4,6 +4,7 @@ import { DEFAULT_PAGE_SIZE } from "@/constants/app"
 import { HydrateClient, api } from "@/lib/api/server"
 import { CreateInstanceForm } from "@/modules/dashboard/ui/create-instance-form"
 import { requireSession } from "@/server/auth/utils"
+import { requireAllOrgPermissions } from "@/server/permissions/require"
 
 export const metadata: Metadata = {
   description: "Create a new virtual machine",
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   await requireSession()
+
+  await requireAllOrgPermissions(["instance:create", "sshKey:read"])
 
   await Promise.all([
     api.instance.list.prefetchInfinite({ limit: DEFAULT_PAGE_SIZE }),

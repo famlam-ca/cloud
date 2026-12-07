@@ -31,6 +31,11 @@ export function InstanceList({ slug }: { slug: string }) {
     { getNextPageParam: (lastPage) => lastPage.nextCursor },
   )
 
+  const [orgAccess] = api.access.forOrg.useSuspenseQuery()
+  const canCreate =
+    orgAccess.permissions.includes("instance:create") &&
+    orgAccess.permissions.includes("sshKey:read")
+
   const instanceData = instances.pages.flatMap((page) => page.items)
 
   return (
@@ -40,13 +45,15 @@ export function InstanceList({ slug }: { slug: string }) {
           <CardTitle>Instances</CardTitle>
           <CardDescription>Your virtual machine instances.</CardDescription>
         </div>
-        <Button
-          nativeButton={false}
-          render={<Link href={organizationPath(slug, "instances/create")} />}
-          size="sm"
-        >
-          <IconCirclePlus /> New Instance
-        </Button>
+        {canCreate && (
+          <Button
+            nativeButton={false}
+            render={<Link href={organizationPath(slug, "instances/create")} />}
+            size="sm"
+          >
+            <IconCirclePlus /> New Instance
+          </Button>
+        )}
       </CardHeader>
       <CardContent>
         {instanceData.length === 0 ? (
@@ -55,21 +62,23 @@ export function InstanceList({ slug }: { slug: string }) {
               <EmptyMedia variant="icon">
                 <IconServer2 className="text-muted-foreground size-6" />
               </EmptyMedia>
-              <EmptyTitle>Add your first instance</EmptyTitle>
+              <EmptyTitle>No instances yet</EmptyTitle>
               <EmptyDescription>
-                Instances are virtual machines that you can use to run your
-                applications. Create a new instance to get started.
+                Your organization has no virtual machines yet. Create one or ask
+                an admin to create one for you.
               </EmptyDescription>
             </EmptyHeader>
-            <Button
-              nativeButton={false}
-              render={
-                <Link href={organizationPath(slug, "instances/create")} />
-              }
-              size="sm"
-            >
-              <IconCirclePlus /> New Instance
-            </Button>
+            {canCreate && (
+              <Button
+                nativeButton={false}
+                render={
+                  <Link href={organizationPath(slug, "instances/create")} />
+                }
+                size="sm"
+              >
+                <IconCirclePlus /> New Instance
+              </Button>
+            )}
           </Empty>
         ) : (
           <InstanceTable

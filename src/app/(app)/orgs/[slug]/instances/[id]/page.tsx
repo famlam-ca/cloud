@@ -8,13 +8,14 @@ import { InstanceLocation } from "@/modules/dashboard/ui/instance-details/locati
 import { InstanceOptions } from "@/modules/dashboard/ui/instance-details/options"
 import { InstanceResources } from "@/modules/dashboard/ui/instance-details/resources"
 import { requireSession } from "@/server/auth/utils"
+import { getInstanceOrNotFound } from "@/server/permissions/require"
 
 export async function generateMetadata({
   params,
 }: PageProps<"/orgs/[slug]/instances/[id]">): Promise<Metadata> {
   await requireSession()
   const { id: instanceId } = await params
-  const instance = await api.instance.get({ id: instanceId })
+  const instance = await getInstanceOrNotFound(instanceId)
   return {
     title: `${instance.hostname} Overview`,
   }

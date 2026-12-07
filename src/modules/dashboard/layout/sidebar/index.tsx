@@ -8,10 +8,12 @@ import {
   IconHeartHandshake,
   IconKey,
   IconLayoutDashboard,
+  IconMail,
   IconPlus,
   IconSearch,
   IconServer2,
   IconSettings2,
+  IconShieldLock,
   IconSparkles2,
   IconTimeline,
   IconUpload,
@@ -48,6 +50,7 @@ import { organizationPath } from "@/lib/organization-path"
 import { getApiVersion, getBaseUrl } from "@/lib/utils"
 import { OrgSwitcher } from "@/modules/dashboard/layout/sidebar/org-switcher"
 import type { NavItem } from "@/schemas/nav-item"
+import type { PermissionKey } from "@/server/permissions/registry"
 
 type NavItems = {
   footer: NavItem[]
@@ -56,16 +59,31 @@ type NavItems = {
 }
 
 interface DashboardSidebarProps {
+  /**
+   * `instance:read` can be granted on single instances, which the org-wide
+   * permissions do not show, so the server works this one out.
+   */
+  canViewInstances: boolean
   org: Pick<Organization, "id" | "name" | "slug" | "logo">
 }
 
-export function DashboardSidebar({ org }: DashboardSidebarProps) {
+export function DashboardSidebar({
+  canViewInstances,
+  org,
+}: DashboardSidebarProps) {
   const pathname = usePathname()
   const orgPath = (path = "") => organizationPath(org.slug, path)
 
   const { data: orgAccess } = api.access.forOrg.useQuery()
 
-  const canViewMembers = orgAccess?.permissions.includes("access:read") ?? false
+  const has = (permission: PermissionKey) =>
+    orgAccess?.permissions.includes(permission) ?? false
+
+  const canViewMembers = has("access:read")
+  const canViewActivity = has("activity:read")
+  const canViewSshKeys = has("sshKey:read")
+  const canCreateSshKeys = has("sshKey:create")
+  const canCreateInstances = has("instance:create") && has("sshKey:read")
   const canUseApiKeys =
     orgAccess?.permissions.some(
       (p) => p === "apiKey:create" || p === "apiKey:read",
@@ -108,54 +126,74 @@ export function DashboardSidebar({ org }: DashboardSidebarProps) {
         isActive: pathname === orgPath(),
         label: "Overview",
       },
-      {
-        href: orgPath("instances"),
-        icon: IconServer2,
-        isActive: pathname.startsWith(orgPath("instances")),
-        label: "Instances",
-        subItems: [
-          {
-            href: orgPath("instances/create"),
-            icon: IconPlus,
-            isActive: pathname.startsWith(orgPath("instances/create")),
-            label: "Create Instance",
-          },
-        ],
-      },
-      {
-        extra: {
-          render: (
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<SidebarMenuAction />}>
-                <IconChevronRight />
-                <span className="sr-only">Create SSH Key</span>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" side="right">
-                <DropdownMenuItem
-                  render={
-                    <Link
-                      href={`${orgPath("ssh-keys")}?new=generate` as Route}
-                    />
+      ...(canViewInstances
+        ? [
+            {
+              href: orgPath("instances"),
+              icon: IconServer2,
+              isActive: pathname.startsWith(orgPath("instances")),
+              label: "Instances",
+              subItems: canCreateInstances
+                ? [
+                    {
+                      href: orgPath("instances/create"),
+                      icon: IconPlus,
+                      isActive: pathname.startsWith(
+                        orgPath("instances/create"),
+                      ),
+                      label: "Create Instance",
+                    },
+                  ]
+                : undefined,
+            },
+          ]
+        : []),
+      ...(canViewSshKeys
+        ? [
+            {
+              extra: canCreateSshKeys
+                ? {
+                    render: (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger render={<SidebarMenuAction />}>
+                          <IconChevronRight />
+                          <span className="sr-only">Create SSH Key</span>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" side="right">
+                          <DropdownMenuItem
+                            render={
+                              <Link
+                                href={
+                                  `${orgPath("ssh-keys")}?new=generate` as Route
+                                }
+                              />
+                            }
+                          >
+                            <IconSparkles2 /> Generate New
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            render={
+                              <Link
+                                href={
+                                  `${orgPath("ssh-keys")}?new=import` as Route
+                                }
+                              />
+                            }
+                          >
+                            <IconUpload /> Import Existing
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    ),
                   }
-                >
-                  <IconSparkles2 /> Generate New
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  render={
-                    <Link href={`${orgPath("ssh-keys")}?new=import` as Route} />
-                  }
-                >
-                  <IconUpload /> Import Existing
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ),
-        },
-        href: orgPath("ssh-keys"),
-        icon: IconKey,
-        isActive: pathname.startsWith(orgPath("ssh-keys")),
-        label: "SSH Keys",
-      },
+                : undefined,
+              href: orgPath("ssh-keys"),
+              icon: IconKey,
+              isActive: pathname.startsWith(orgPath("ssh-keys")),
+              label: "SSH Keys",
+            },
+          ]
+        : []),
       ...(canUseApiKeys
         ? [
             {
@@ -173,15 +211,33 @@ export function DashboardSidebar({ org }: DashboardSidebarProps) {
               icon: IconUsers,
               isActive: pathname.startsWith(orgPath("members")),
               label: "Members",
+              subItems: [
+                {
+                  href: orgPath("members/roles"),
+                  icon: IconShieldLock,
+                  isActive: pathname.startsWith(orgPath("members/roles")),
+                  label: "Invite Member",
+                },
+                {
+                  href: orgPath("members/invitations"),
+                  icon: IconMail,
+                  isActive: pathname.startsWith(orgPath("members/invitations")),
+                  label: "Invite Member",
+                },
+              ],
             },
           ]
         : []),
-      {
-        href: orgPath("activity"),
-        icon: IconActivity,
-        isActive: pathname.startsWith(orgPath("activity")),
-        label: "Activity",
-      },
+      ...(canViewActivity
+        ? [
+            {
+              href: orgPath("activity"),
+              icon: IconActivity,
+              isActive: pathname.startsWith(orgPath("activity")),
+              label: "Activity",
+            },
+          ]
+        : []),
     ],
     settings: [
       {

@@ -4,6 +4,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { HydrateClient, api } from "@/lib/api/server"
 import { InstanceDetailsInfo } from "@/modules/dashboard/ui/instance-details/info"
 import { InstanceDetailsTabs } from "@/modules/dashboard/ui/instance-details/tabs"
+import { requireInstancePermission } from "@/server/permissions/require"
 
 export default async function Layout({
   children,
@@ -12,6 +13,8 @@ export default async function Layout({
   const { id: instanceId } = await params
 
   if (!instanceId) return redirect("/404")
+
+  await requireInstancePermission(instanceId, "instance:read")
 
   await Promise.all([
     api.instance.get.prefetch({ id: instanceId }),

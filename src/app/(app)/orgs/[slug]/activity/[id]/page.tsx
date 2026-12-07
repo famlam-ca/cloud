@@ -1,10 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { api } from "@/lib/api/server"
 import { parseActivityMetadata } from "@/schemas/activity"
+import { requireOrgPermission } from "@/server/permissions/require"
 
 export default async function Page({
   params,
 }: PageProps<"/orgs/[slug]/activity/[id]">) {
+  await requireOrgPermission("activity:read")
+
   const { id } = await params
 
   const activity = await api.activity.get({ id })

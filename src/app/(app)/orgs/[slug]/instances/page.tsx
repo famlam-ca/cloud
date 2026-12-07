@@ -4,6 +4,7 @@ import { DEFAULT_PAGE_SIZE } from "@/constants/app"
 import { HydrateClient, api } from "@/lib/api/server"
 import { InstanceList } from "@/modules/dashboard/ui/instance-list/list"
 import { requireSession } from "@/server/auth/utils"
+import { requireAnyInstanceAccess } from "@/server/permissions/require"
 
 export const metadata: Metadata = {
   description: "Manage your instances",
@@ -16,7 +17,12 @@ export default async function Page({
   await requireSession()
   const { slug } = await params
 
-  await api.instance.list.prefetchInfinite({ limit: DEFAULT_PAGE_SIZE })
+  await requireAnyInstanceAccess()
+
+  await Promise.all([
+    api.instance.list.prefetchInfinite({ limit: DEFAULT_PAGE_SIZE }),
+    api.access.forOrg.prefetch(),
+  ])
 
   return (
     <HydrateClient>

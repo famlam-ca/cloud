@@ -4,11 +4,13 @@ import { DashboardHeader } from "@/modules/dashboard/layout/header"
 import { DashboardSidebar } from "@/modules/dashboard/layout/sidebar"
 import { NotificationBanner } from "@/modules/notifications/ui/banner"
 import { requireSession } from "@/server/auth/utils"
+import { canSeeAnyInstance } from "@/server/permissions/require"
 
 export default async function Layout({ children }: LayoutProps<"/">) {
   const session = await requireSession()
-  const [organization] = await Promise.all([
+  const [organization, canViewInstances] = await Promise.all([
     api.organization.get(),
+    canSeeAnyInstance(),
     api.notification.banner.prefetch(),
     api.access.forOrg.prefetch(),
   ])
@@ -27,7 +29,10 @@ export default async function Layout({ children }: LayoutProps<"/">) {
         }
       >
         <HydrateClient>
-          <DashboardSidebar org={organization} />
+          <DashboardSidebar
+            canViewInstances={canViewInstances}
+            org={organization}
+          />
         </HydrateClient>
         <SidebarInset className="z-1 bg-transparent px-4 max-md:py-4 md:mt-1! md:pr-2 md:pl-0">
           <HydrateClient>

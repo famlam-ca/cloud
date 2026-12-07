@@ -5,14 +5,14 @@ import { HydrateClient, api } from "@/lib/api/server"
 import { InstanceAccessConnection } from "@/modules/dashboard/ui/instance-access/connection"
 import { InstanceAccessDetails } from "@/modules/dashboard/ui/instance-access/details"
 import { requireSession } from "@/server/auth/utils"
+import { getInstanceOrNotFound } from "@/server/permissions/require"
 
 export async function generateMetadata({
   params,
 }: PageProps<"/orgs/[slug]/instances/[id]/access">): Promise<Metadata> {
   await requireSession()
   const { id: instanceId } = await params
-  const instance = await api.instance.get({ id: instanceId })
-  if (!instance) return redirect("/404")
+  const instance = await getInstanceOrNotFound(instanceId)
   return {
     title: `${instance.hostname} Access`,
   }
