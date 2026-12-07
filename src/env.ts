@@ -34,6 +34,7 @@ export const env = createEnv({
   },
   emptyStringAsUndefined: true,
   runtimeEnv: {
+    BACKUP_KEEP_LAST: process.env.BACKUP_KEEP_LAST,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     CLOUD_NETWORK_CIDR: process.env.CLOUD_NETWORK_CIDR,
     DATABASE_URL: process.env.DATABASE_URL,
@@ -56,6 +57,7 @@ export const env = createEnv({
     OPNSENSE_CLOUD_NETWORK_VLAN_ID: process.env.OPNSENSE_CLOUD_NETWORK_VLAN_ID,
     OPNSENSE_SUBNET_UUID: process.env.OPNSENSE_SUBNET_UUID,
     PLATFORM_ADMIN_CIDR: process.env.PLATFORM_ADMIN_CIDR,
+    PROXMOX_BACKUP_STORAGE: process.env.PROXMOX_BACKUP_STORAGE,
     PROXMOX_HOST: process.env.PROXMOX_HOST,
     PROXMOX_NODE: process.env.PROXMOX_NODE,
     PROXMOX_POOL: process.env.PROXMOX_POOL,
@@ -65,6 +67,7 @@ export const env = createEnv({
     TRUSTED_PROXIES: process.env.TRUSTED_PROXIES,
   },
   server: {
+    BACKUP_KEEP_LAST: z.coerce.number().int().positive().default(3),
     BETTER_AUTH_SECRET: z.string(),
     CLOUD_NETWORK_CIDR: z.string(),
     DATABASE_URL: z.url(),
@@ -82,6 +85,7 @@ export const env = createEnv({
     OPNSENSE_CLOUD_NETWORK_VLAN_ID: z.string(),
     OPNSENSE_SUBNET_UUID: z.uuid(),
     PLATFORM_ADMIN_CIDR: z.string(),
+    PROXMOX_BACKUP_STORAGE: z.string().optional(),
     PROXMOX_HOST: z.string(),
     PROXMOX_NODE: z.string(),
     PROXMOX_POOL: z.string(),
