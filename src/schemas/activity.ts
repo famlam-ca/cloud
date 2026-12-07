@@ -262,6 +262,15 @@ export const activityRegistry = {
     }),
     render: () => "Requested instance deletion",
   },
+  instance_internet_access_toggled: activityType({
+    icon: IconServer2,
+    metadataSchema: z.object({
+      enabled: z.boolean(),
+      instance: activityInstanceSchema,
+    }),
+    render: (m) =>
+      m.enabled ? "Enabled internet access" : "Disabled internet access",
+  }),
   instance_power_action_failed: {
     icon: IconServer2,
     metadataSchema: z.object({

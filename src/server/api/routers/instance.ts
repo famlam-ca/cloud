@@ -809,7 +809,16 @@ export const instanceRouter = createTRPCRouter({
         throw err
       }
 
-      // log activity
+      await logActivity(ctx.db, "instance_internet_access_toggled", {
+        actorId: ctx.session.session.userId,
+        actorSnapshot: ctx.session.user,
+        actorType: "user",
+        channel: "api",
+        metadata: { enabled: updated.internetAccess, instance },
+        organizationId: ctx.organizationId,
+        referenceId: instance.id,
+        referenceType: "instance",
+      })
 
       return {
         id: updated.id,
