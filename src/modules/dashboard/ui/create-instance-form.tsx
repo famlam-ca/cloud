@@ -152,7 +152,8 @@ function BasicInfoForm({
           control={form.control}
           name="sshKeyId"
           render={({ field, fieldState }) => {
-            const selectedKey = sshKeys?.find((key) => key.id === field.value)
+            const selectedKey =
+              sshKeys?.find((key) => key.id === field.value) ?? null
 
             return (
               <Field data-invalid={fieldState.invalid}>
@@ -646,7 +647,9 @@ function OsIcon({ family }: { family: OperatingSystemFamilyEnum | undefined }) {
 }
 
 function PlanIcon({ slug }: { slug: ResourcePlan["slug"] | undefined }) {
-  return getResourcePlanIcon(slug)({ className: "size-5" })
+  return React.createElement(getResourcePlanIcon(slug), {
+    className: "size-5",
+  })
 }
 
 function ReviewAndCreateForm({
