@@ -1,12 +1,18 @@
 "use client"
 
-import { IconEye, IconMailPlus, IconShieldLock } from "@tabler/icons-react"
-import Link from "next/link"
-import { usePathname } from "next/navigation"
+import {
+  IconChevronLeft,
+  IconChevronRight,
+  IconSearch,
+  IconUsers,
+  IconX,
+} from "@tabler/icons-react"
+import type { PaginationState, SortingState } from "@tanstack/react-table"
+import { useTable } from "@tanstack/react-table"
+import { cn } from "cn"
 import * as React from "react"
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
+import { features } from "@/components/data-table/features"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -15,100 +21,291 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { initials } from "@/helpers/initials"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { plural } from "@/helpers/plural"
 import { api } from "@/lib/api/client"
 
-import { memberRoleLabel } from "../helpers/permission-meta"
+import { roleLabel } from "../helpers/permission-meta"
 import { MemberAccessSheet } from "./member-access-sheet"
+import {
+  MEMBER_COLUMN_CLASS,
+  memberColumns,
+  memberRoles,
+} from "./members-columns"
+
+const ALL_ROLES = "all"
+const PAGE_SIZE = 10
 
 export function MembersList() {
-  const pathname = usePathname()
-
   const [members] = api.access.members.useSuspenseQuery()
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
 
+  const [search, setSearch] = React.useState("")
+  const [roleFilter, setRoleFilter] = React.useState(ALL_ROLES)
+  const [sorting, setSorting] = React.useState<SortingState>([])
+  const [pagination, setPagination] = React.useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: PAGE_SIZE,
+  })
+
   const selected = members.find((member) => member.id === selectedId) ?? null
+
+  const roleOptions = React.useMemo(
+    () =>
+      [...new Set(members.flatMap((member) => memberRoles(member.role)))]
+        .map((value) => ({ label: roleLabel(value), value }))
+        .toSorted((a, b) => a.label.localeCompare(b.label)),
+    [members],
+  )
+
+  const filtered = React.useMemo(() => {
+    const query = search.trim().toLowerCase()
+    return members.filter(
+      (member) =>
+        (roleFilter === ALL_ROLES ||
+          memberRoles(member.role).includes(roleFilter)) &&
+        (!query ||
+          member.name.toLowerCase().includes(query) ||
+          member.email.toLowerCase().includes(query)),
+    )
+  }, [members, roleFilter, search])
+
+  const columns = React.useMemo(
+    () => memberColumns({ onOpen: setSelectedId }),
+    [],
+  )
+
+  const table = useTable({
+    columns,
+    data: filtered,
+    features,
+    getRowId: (row) => row.id,
+    onPaginationChange: setPagination,
+    onSortingChange: setSorting,
+    state: { pagination, sorting },
+  })
+
+  const isFiltering = search.trim() !== "" || roleFilter !== ALL_ROLES
+
+  function clearFilters() {
+    setSearch("")
+    setRoleFilter(ALL_ROLES)
+    setPagination((p) => ({ ...p, pageIndex: 0 }))
+  }
+
+  const rows = table.getRowModel().rows
+  const pageCount = table.getPageCount()
+  const firstRow = pagination.pageIndex * pagination.pageSize + 1
+  const lastRow = firstRow + rows.length - 1
 
   return (
     <>
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>Members</CardTitle>
-            <div className="flex items-center gap-2">
-              <Badge variant="outline">
-                {plural(members.length, "member")}
-              </Badge>
-              <Button
-                nativeButton={false}
-                render={<Link href={`${pathname}/invitations`} />}
-                variant="outline"
-              >
-                <IconMailPlus />
-                Invitations
-              </Button>
-            </div>
-          </div>
+          <CardTitle>Organization members</CardTitle>
           <CardDescription>
-            Review each member&apos;s baseline role and additional access.
+            Everyone in this organization, their base role, and any extra access
+            granted on top of it.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
           {members.length === 0 ? (
-            <p className="text-muted-foreground rounded-md border border-dashed px-4 py-8 text-center text-sm">
-              No members to show.
-            </p>
+            <Empty className="bg-muted/20 border py-16">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <IconUsers />
+                </EmptyMedia>
+                <EmptyTitle>No members yet</EmptyTitle>
+                <EmptyDescription>
+                  Invite people to this organization to see them here.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
-            <div className="divide-y">
-              {members.map((member) => (
-                <div
-                  className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0"
-                  key={member.id}
+            <>
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <InputGroup className="sm:max-w-xs">
+                  <InputGroupAddon>
+                    <IconSearch />
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    aria-label="Search members"
+                    onChange={(e) => {
+                      setSearch(e.target.value)
+                      setPagination((p) => ({ ...p, pageIndex: 0 }))
+                    }}
+                    placeholder="Search name or email…"
+                    value={search}
+                  />
+                  {search ? (
+                    <InputGroupAddon align="inline-end">
+                      <InputGroupButton
+                        aria-label="Clear search"
+                        onClick={() => setSearch("")}
+                        size="icon-xs"
+                      >
+                        <IconX />
+                      </InputGroupButton>
+                    </InputGroupAddon>
+                  ) : null}
+                </InputGroup>
+                <Select
+                  onValueChange={(value) => {
+                    setRoleFilter(value ?? ALL_ROLES)
+                    setPagination((p) => ({ ...p, pageIndex: 0 }))
+                  }}
+                  value={roleFilter}
                 >
-                  <Avatar>
-                    <AvatarImage
-                      alt={member.name}
-                      src={member.image ?? undefined}
-                    />
-                    <AvatarFallback>{initials(member.name)}</AvatarFallback>
-                  </Avatar>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="truncate font-medium">
-                        {member.name}
-                      </span>
-                      <Badge variant="secondary">
-                        {memberRoleLabel(member.role)}
-                      </Badge>
-                    </div>
-                    <p className="text-muted-foreground truncate text-xs">
-                      {member.email}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-1.5 text-xs">
-                    <Badge variant="outline">
-                      {plural(member.bindingCount, "extra role")}
-                    </Badge>
-                    <Badge variant="outline">
-                      {plural(member.overrideCount, "override")}
-                    </Badge>
-                  </div>
-
-                  <Button
-                    aria-label={`${member.manageable ? "Manage" : "View"} access for ${member.name}`}
-                    className="w-full sm:w-auto"
-                    onClick={() => setSelectedId(member.id)}
-                    variant="outline"
+                  <SelectTrigger
+                    aria-label="Filter by role"
+                    className="w-full sm:w-40"
                   >
-                    {member.manageable ? <IconShieldLock /> : <IconEye />}
-                    {member.manageable ? "Manage access" : "View access"}
-                  </Button>
+                    <SelectValue>
+                      {roleFilter === ALL_ROLES
+                        ? "All roles"
+                        : roleLabel(roleFilter)}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_ROLES}>All roles</SelectItem>
+                    {roleOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-muted-foreground text-sm sm:ml-auto">
+                  {isFiltering
+                    ? `${filtered.length} of ${plural(members.length, "member")}`
+                    : plural(members.length, "member")}
+                </p>
+              </div>
+
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <TableRow key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                          <TableHead
+                            className={cn(
+                              "px-3",
+                              MEMBER_COLUMN_CLASS[header.column.id],
+                            )}
+                            key={header.id}
+                          >
+                            {header.isPlaceholder ? null : (
+                              <table.FlexRender header={header} />
+                            )}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableHeader>
+                  <TableBody>
+                    {rows.length ? (
+                      rows.map((row) => (
+                        <TableRow key={row.id}>
+                          {row.getVisibleCells().map((cell) => (
+                            <TableCell
+                              className={cn(
+                                "px-3 py-2.5",
+                                MEMBER_COLUMN_CLASS[cell.column.id],
+                              )}
+                              key={cell.id}
+                            >
+                              <table.FlexRender cell={cell} />
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow className="hover:bg-transparent">
+                        <TableCell colSpan={columns.length}>
+                          <Empty className="py-10">
+                            <EmptyHeader>
+                              <EmptyMedia variant="icon">
+                                <IconSearch />
+                              </EmptyMedia>
+                              <EmptyTitle>No matching members</EmptyTitle>
+                              <EmptyDescription>
+                                Try a different name, email or role.
+                              </EmptyDescription>
+                            </EmptyHeader>
+                            <EmptyContent>
+                              <Button
+                                onClick={clearFilters}
+                                size="sm"
+                                variant="outline"
+                              >
+                                Clear filters
+                              </Button>
+                            </EmptyContent>
+                          </Empty>
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {pageCount > 1 ? (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-muted-foreground text-sm tabular-nums">
+                    {firstRow}–{lastRow} of {filtered.length}
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      aria-label="Previous page"
+                      disabled={!table.getCanPreviousPage()}
+                      onClick={() => table.previousPage()}
+                      size="icon"
+                      variant="outline"
+                    >
+                      <IconChevronLeft />
+                    </Button>
+                    <Button
+                      aria-label="Next page"
+                      disabled={!table.getCanNextPage()}
+                      onClick={() => table.nextPage()}
+                      size="icon"
+                      variant="outline"
+                    >
+                      <IconChevronRight />
+                    </Button>
+                  </div>
                 </div>
-              ))}
-            </div>
+              ) : null}
+            </>
           )}
         </CardContent>
       </Card>

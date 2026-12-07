@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import { HydrateClient, api } from "@/lib/api/server"
-import { MembersView } from "@/modules/members/ui/members-view"
+import { MembersList } from "@/modules/members/ui/members-list"
 import { requireOrgPermission } from "@/server/permissions/require"
 
 export const metadata: Metadata = {
@@ -15,11 +15,12 @@ export default async function Page() {
   await Promise.all([
     api.access.members.prefetch(),
     api.access.roles.prefetch(),
+    api.access.forOrg.prefetch(),
   ])
 
   return (
     <HydrateClient>
-      <MembersView />
+      <MembersList />
     </HydrateClient>
   )
 }

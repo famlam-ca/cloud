@@ -7,11 +7,20 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { plural } from "@/helpers/plural"
 import { api } from "@/lib/api/client"
 
@@ -35,59 +44,101 @@ export function RolesManager() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>Roles</CardTitle>
-            {canManage ? (
-              <Button onClick={() => setTarget("new")} size="sm">
-                <IconPlus />
-                New role
-              </Button>
-            ) : null}
-          </div>
+          <CardTitle>Roles</CardTitle>
           <CardDescription>
             Built-in roles can be adjusted for this organization. Custom roles
             are assigned to members from their access panel, across the whole
             organization or on a single instance.
           </CardDescription>
+          {canManage ? (
+            <CardAction>
+              <Button onClick={() => setTarget("new")} size="sm">
+                <IconPlus />
+                New role
+              </Button>
+            </CardAction>
+          ) : null}
         </CardHeader>
         <CardContent>
-          <div className="divide-y">
-            {roles.map((role) => (
-              <div
-                className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0"
-                key={role.name}
-              >
-                <div className="flex-1 min-h-0">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="truncate font-medium">{role.label}</span>
-                    {role.kind === "custom" ? (
-                      <Badge variant="secondary">Custom</Badge>
-                    ) : null}
-                    {role.modified ? (
-                      <Badge variant="outline">Modified</Badge>
-                    ) : null}
-                  </div>
-                  <p className="text-muted-foreground truncate text-xs">
-                    {role.description ??
-                      `${plural(role.permissions.length, "permission")}${
-                        role.bindingCount > 0
-                          ? ` · ${plural(role.bindingCount, "assignment")}`
-                          : ""
-                      }`}
-                  </p>
-                </div>
-
-                <Button
-                  aria-label={`${canManage && role.editable ? "Edit" : "View"} ${role.label}`}
-                  className="w-full sm:w-auto"
-                  onClick={() => setTarget(role)}
-                  variant="outline"
-                >
-                  {canManage && role.editable ? <IconPencil /> : <IconEye />}
-                  {canManage && role.editable ? "Edit" : "View"}
-                </Button>
-              </div>
-            ))}
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="px-3">Role</TableHead>
+                  <TableHead className="hidden px-3 sm:table-cell">
+                    Type
+                  </TableHead>
+                  <TableHead className="hidden px-3 text-right md:table-cell">
+                    Permissions
+                  </TableHead>
+                  <TableHead className="hidden px-3 text-right md:table-cell">
+                    Assignments
+                  </TableHead>
+                  <TableHead className="w-0 px-3">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {roles.map((role) => {
+                  const editable = canManage && role.editable
+                  return (
+                    <TableRow key={role.name}>
+                      <TableCell className="max-w-0 px-3 py-2.5 whitespace-normal">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className="font-medium">{role.label}</span>
+                          <span className="flex gap-1 sm:hidden">
+                            <RoleKindBadges
+                              kind={role.kind}
+                              modified={role.modified}
+                            />
+                          </span>
+                        </div>
+                        <p className="text-muted-foreground truncate text-xs">
+                          {role.description ??
+                            (role.kind === "system"
+                              ? "Built-in role"
+                              : "Custom role")}
+                        </p>
+                        <p className="text-muted-foreground text-xs md:hidden">
+                          {plural(role.permissions.length, "permission")}
+                          {role.bindingCount > 0
+                            ? ` · ${plural(role.bindingCount, "assignment")}`
+                            : ""}
+                        </p>
+                      </TableCell>
+                      <TableCell className="hidden px-3 sm:table-cell">
+                        <div className="flex gap-1">
+                          <RoleKindBadges
+                            kind={role.kind}
+                            modified={role.modified}
+                          />
+                        </div>
+                      </TableCell>
+                      <TableCell className="hidden px-3 text-right tabular-nums md:table-cell">
+                        {role.permissions.length}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground hidden px-3 text-right tabular-nums md:table-cell">
+                        {role.bindingCount}
+                      </TableCell>
+                      <TableCell className="px-3 text-right">
+                        <Button
+                          aria-label={`${editable ? "Edit" : "View"} ${role.label}`}
+                          onClick={() => setTarget(role)}
+                          size="sm"
+                          variant="outline"
+                        >
+                          {editable ? <IconPencil /> : <IconEye />}
+                          <span className="hidden sm:inline">
+                            {editable ? "Edit" : "View"}
+                          </span>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
           </div>
         </CardContent>
       </Card>
@@ -102,6 +153,23 @@ export function RolesManager() {
             : current
         }
       />
+    </>
+  )
+}
+
+function RoleKindBadges({
+  kind,
+  modified,
+}: {
+  kind: "custom" | "system"
+  modified: boolean
+}) {
+  return (
+    <>
+      <Badge variant={kind === "custom" ? "secondary" : "outline"}>
+        {kind === "custom" ? "Custom" : "Built-in"}
+      </Badge>
+      {modified ? <Badge variant="warning">Modified</Badge> : null}
     </>
   )
 }
