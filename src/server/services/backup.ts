@@ -11,6 +11,7 @@ import {
   upsertBackupScheduler,
 } from "@/server/queues/backup-queue"
 import { waitForProxmoxTask } from "@/server/services/instance"
+import { getPlatformSetting } from "@/server/services/platform-setting"
 
 const PROXMOX_DEFAULT_NODE = env.PROXMOX_NODE
 const BACKUP_POLL_INTERVAL_MS = 5000
@@ -29,11 +30,13 @@ export async function backupInstance(
     throw new Error("PROXMOX_BACKUP_STORAGE is not configured")
   }
 
+  const keepLast = await getPlatformSetting("backups.keepLast")
+
   const upid = await proxmox.nodes.$(PROXMOX_DEFAULT_NODE).vzdump.$post({
     compress: "zstd",
     mode: "snapshot",
     "notes-template": "{{guestname}} ({{vmid}})",
-    "prune-backups": `keep-last=${env.BACKUP_KEEP_LAST}`,
+    "prune-backups": `keep-last=${keepLast}`,
     storage,
     vmid: String(vmid),
   })

@@ -10,8 +10,8 @@ import {
   getCleanupActivityQueue,
 } from "@/server/queues/cleanup-activity-queue"
 import { logActivity } from "@/server/services/activity"
+import { getPlatformSetting } from "@/server/services/platform-setting"
 
-const RETENTION_DAYS = env.DEV_ACTIVITY_RETENTION_DAYS ?? 90
 const BATCH_SIZE = 5000
 
 const redis = getRedisClient()
@@ -20,7 +20,10 @@ const connection = createNodeRedisClient(redis)
 const cleanupActivityWorker = new Worker(
   CLEANUP_ACTIVITY_QUEUE_KEY,
   async (): Promise<{ deleted: number; status: string }> => {
-    const cutoff = new Date(Date.now() - RETENTION_DAYS * 24 * 3600 * 1000)
+    const retentionDays =
+      env.DEV_ACTIVITY_RETENTION_DAYS ??
+      (await getPlatformSetting("activity.retentionDays"))
+    const cutoff = new Date(Date.now() - retentionDays * 24 * 3600 * 1000)
     let deleted = 0
 
     while (true) {
