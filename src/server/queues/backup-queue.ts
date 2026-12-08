@@ -56,3 +56,20 @@ export async function upsertBackupScheduler(
 export async function removeBackupScheduler(instanceId: string): Promise<void> {
   await getBackupQueue().removeJobScheduler(backupSchedulerId(instanceId))
 }
+
+/**
+ * Queues a one-off backup outside the schedule. No static job id: a repeat
+ * request while one is still waiting simply runs twice, which is harmless and
+ * avoids BullMQ swallowing later requests after the first completes.
+ */
+export async function addBackupNowJob(
+  data: z.infer<typeof backupJobSchema>,
+): Promise<{ jobId: string | undefined }> {
+  const parsed = backupJobSchema.parse(data)
+
+  const job = await getBackupQueue().add(BACKUP_QUEUE_KEY, parsed, {
+    attempts: 1,
+  })
+
+  return { jobId: job.id }
+}

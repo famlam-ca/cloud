@@ -33,3 +33,12 @@ export function getCleanupActivityQueue(): Queue {
   }
   return cleanupActivityQueue
 }
+
+/** Runs the activity cleanup right away instead of waiting for 4 am. */
+export async function addCleanupActivityNowJob() {
+  const job = await getCleanupActivityQueue().add(
+    CLEANUP_ACTIVITY_QUEUE_KEY,
+    {},
+  )
+  return { jobId: job.id }
+}
