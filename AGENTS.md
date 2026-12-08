@@ -21,22 +21,33 @@ src/modules/<feature>/
   tests/        unit and integration tests for the feature
 ```
 
-Only create the folders a feature actually needs. Other features import from a module through its files, not through its internals' internals; if two features need the same thing, move it to a shared location instead of reaching across.
+Only create the folders a feature actually needs. Other features import from a module through its files, not through its internals' internals. Sub-features stay inside their parent module as folders under `ui/` (e.g. `instances/ui/firewall`, `admin/ui/catalog`) and as extra files in `api/routers/`, `services/`, etc.; they do not get their own module.
+
+Current modules: `activity`, `admin`, `api-keys`, `catalog` (operating systems, resource plans), `instances` (incl. firewall, backups, power actions), `invitations`, `members` (incl. the `access` router), `networking`, `notifications`, `organizations` (incl. the org app shell in `layout/` and the overview page), `platform-settings`, `roadmap`, `ssh-keys`.
+
+### Shared feature modules
+
+Some features are used by many others (e.g. `activity`: every feature calls `logActivity` and registers activity types; `platform-settings`: read by instances and activity). These still get their own module rather than living in `src/server` or `src/schemas`:
+
+- A feature is a module if it has its own data, schema or business rules, even when most of its callers are other features. Keep all of it together (router, services, schemas, registry, queues, workers, UI).
+- Other modules import a shared module's public files directly (`@/modules/activity/services/activity`, `@/modules/activity/schemas/activity`). Keep those entry points stable; renaming them is a cross-cutting change.
+- A shared module must not import from the modules that depend on it, except a registry importing other modules' `schemas/` to describe their payloads (e.g. the activity registry using instance and firewall-rule schemas). Never import their services, queries or routers. If it would need more, the shared piece belongs in `src/lib` or `src/helpers` instead.
+- Code goes to `src/lib`, `src/helpers` or `src/hooks` only when it has no feature domain at all (HTTP/infra clients such as `lib/proxmox`, `lib/opnsense`, `lib/redis`, generic formatting, generic React hooks).
 
 What stays global (not feature-owned):
 
 - `src/app`: routes only. Pages stay thin: permission check, prefetch, render a module component.
-- `src/components/ui`: shared shadcn/Base UI primitives. `src/helpers`, `src/hooks`, `src/lib`, `src/constants`: shared utilities.
+- `src/components/ui`: shared shadcn/Base UI primitives. `src/components/*`: shared app components (sidebar primitives and their `types.ts`, user menu, data-table). `src/helpers`, `src/hooks`, `src/lib`, `src/constants`: shared utilities without a feature domain.
 - `src/server/api/init.ts` and `root.ts`: tRPC setup. `root.ts` only registers routers imported from modules.
 - `src/server/db/schema.ts` and `drizzle/`: schema and migrations.
 - `src/server/auth`: Better Auth setup.
 - `src/server/permissions`: the permission engine (registry, roles, resolver, guards, rank rules) is cross-cutting and stays central.
+- `src/instrumentation.ts`: registers every module's BullMQ workers. A new worker must be added here, and its queue to the admin queue registry (`src/modules/admin/queues/registry.ts`) so the admin panel can inspect it.
 
-The repo is mid-migration. Many features still have server code in `src/server/{api/routers,queries,services,queues,workers}` and `src/schemas`. Rules for agents:
+Rules for agents:
 
-- New features follow the module layout from the start.
-- When you substantially change an existing feature, say whether it should move into its module, but do not move files unless asked; moves go in their own change so diffs stay reviewable.
-- Never leave a feature half-moved. A move updates every import, `root.ts`, tests and this file in the same change.
+- Do not add files to `src/server/{api/routers,queries,services,queues,workers}` or `src/schemas`; those folders no longer exist. New code goes into its module.
+- Moves go in their own change so diffs stay reviewable. Never leave a feature half-moved: a move updates every import, `root.ts`, `instrumentation.ts`, tests and this file in the same change.
 
 ## Tests
 
@@ -62,7 +73,7 @@ The repo is mid-migration. Many features still have server code in `src/server/{
 ## tRPC conventions
 
 - Routers live in the feature's `api/routers/` and are registered in `src/server/api/root.ts`. Use `protectedProcedure`, `.meta(toTRPCMeta(openapi({...})))`, `.input(...)` and `.output(...)` on every procedure, and scope by `ctx.organizationId`.
-- Mutations that matter write to the activity log with `logActivity` and a type registered in `src/schemas/activity.ts` (with label, icon, and reference type). The activity registry stays central because the activity feed renders every feature's entries.
+- Mutations that matter write to the activity log with `logActivity` and a type registered in `src/modules/activity/schemas/activity.ts` (with label, icon, and reference type). There is one registry for all features because the activity feed renders every feature's entries.
 - Invitations are limited to existing users, accepted/declined in-app; no email sending.
 
 ## UI conventions
