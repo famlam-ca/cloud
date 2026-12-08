@@ -17,9 +17,13 @@ export async function requireSession() {
   return session
 }
 
+export function isPlatformAdmin(role: string | null | undefined) {
+  return !!role?.split(",").some((r) => r.trim() === "admin")
+}
+
 export async function requireAdminSession() {
   const session = await requireSession()
-  if (session.user.role !== "admin") return forbidden()
+  if (!isPlatformAdmin(session.user.role)) return forbidden()
   return session
 }
 
