@@ -2,17 +2,14 @@ import { openapi } from "@orpc/openapi"
 import { toTRPCMeta } from "@orpc/trpc"
 import type { inferProcedureBuilderResolverOptions } from "@trpc/server"
 import { TRPCError } from "@trpc/server"
-import { and, eq, inArray, isNull, lt, or, sql } from "drizzle-orm"
+import { and, eq, isNull, lt, or, sql } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
 import { env } from "@/env"
 import { generateMacAddress } from "@/lib/crypto"
 import { getProxmoxClient } from "@/lib/proxmox"
-import type {
-  InstancePowerActionEnum,
-  InstanceStatusEnum,
-} from "@/schemas/instance"
+import type { InstancePowerActionEnum } from "@/schemas/instance"
 import {
   refinedCreateInstanceSchema,
   refinedUpdateInstanceSchema,
@@ -40,39 +37,14 @@ import {
   upsertBackupScheduler,
 } from "@/server/queues/backup-queue"
 import { addDeleteInstanceJob } from "@/server/queues/delete-instance-queue"
-import { addPowerActionJob } from "@/server/queues/power-action-queue"
 import { addProvisionJob } from "@/server/queues/provision-queue"
 import { logActivity } from "@/server/services/activity"
 import { syncPlatformFirewallRules } from "@/server/services/firewall"
 import { createDhcpReservation } from "@/server/services/network"
+import { getPlatformSetting } from "@/server/services/platform-setting"
+import { requestPowerAction } from "@/server/services/power-action"
 
 const PROXMOX_DEFAULT_NODE = env.PROXMOX_NODE
-const VALID_SOURCE_STATUS: Record<
-  InstancePowerActionEnum,
-  InstanceStatusEnum[]
-> = {
-  reboot: ["running"],
-  shutdown: ["running"],
-  start: ["stopped"],
-  stop: [
-    "queued",
-    "provisioning",
-    "starting",
-    "running",
-    "stopping",
-    "restarting",
-    "pending_deletion",
-    "deleting",
-    "deleted",
-    "failed",
-  ],
-}
-const TRANSIENT_STATUS: Record<InstancePowerActionEnum, InstanceStatusEnum> = {
-  reboot: "restarting",
-  shutdown: "stopping",
-  start: "starting",
-  stop: "stopping",
-}
 
 const proxmox = getProxmoxClient()
 
@@ -105,6 +77,32 @@ export const instanceRouter = createTRPCRouter({
         permission: "instance:create",
         userId,
       })
+
+      if (!(await getPlatformSetting("instances.creationEnabled"))) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Creating instances is temporarily disabled.",
+        })
+      }
+
+      const maxInstances = await getPlatformSetting(
+        "instances.maxPerOrganization",
+      )
+      if (maxInstances > 0) {
+        const liveCount = await ctx.db.$count(
+          instanceTable,
+          and(
+            eq(instanceTable.organizationId, ctx.organizationId),
+            isNull(instanceTable.deletedAt),
+          ),
+        )
+        if (liveCount >= maxInstances) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: `This organization has reached its limit of ${maxInstances} instances.`,
+          })
+        }
+      }
 
       // The key is attached to the new instance, so the user must be allowed
       // to see the organization's SSH keys.
@@ -140,6 +138,32 @@ export const instanceRouter = createTRPCRouter({
         })
       }
 
+      // Admins retire plans and templates by marking them inactive or
+      // deprecated; the form hides them, and the API must agree.
+      if (plan.status !== "active") {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Resource plan ${plan.name} is not available`,
+        })
+      }
+
+      const operatingSystem = await ctx.db.query.operatingSystemTable.findFirst(
+        {
+          where: (os, { eq, or }) =>
+            or(
+              eq(os.id, input.operatingSystemId),
+              eq(os.slug, input.operatingSystemId),
+            ),
+        },
+      )
+
+      if (!operatingSystem || operatingSystem.status !== "active") {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Operating system ${input.operatingSystemId} is not available`,
+        })
+      }
+
       const [sshKey] = await ctx.db
         .select()
         .from(sshKeyTable)
@@ -170,7 +194,7 @@ export const instanceRouter = createTRPCRouter({
             id: randomUUID(),
             memory: plan.memory,
             networkId: network.id,
-            operatingSystemId: input.operatingSystemId,
+            operatingSystemId: operatingSystem.id,
             organizationId: ctx.organizationId,
             pveNode: PROXMOX_DEFAULT_NODE,
             pveVmid: nextVmid,
@@ -640,6 +664,17 @@ export const instanceRouter = createTRPCRouter({
         })
       }
 
+      if (
+        input.enabled &&
+        !(await getPlatformSetting("backups.memberToggleEnabled"))
+      ) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message:
+            "Enabling backups is currently turned off for this platform.",
+        })
+      }
+
       if (input.enabled && !env.PROXMOX_BACKUP_STORAGE) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
@@ -877,40 +912,7 @@ async function powerAction(
     "instance:power",
   )
 
-  const [updated] = await ctx.db
-    .update(instanceTable)
-    .set({ status: TRANSIENT_STATUS[action] })
-    .where(
-      and(
-        eq(instanceTable.id, instance.id),
-        inArray(instanceTable.status, VALID_SOURCE_STATUS[action]),
-      ),
-    )
-    .returning()
-
-  if (!updated) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: `Cannot ${action} instance while it is ${instance.status}`,
-    })
-  }
-
-  const { jobId } = await addPowerActionJob({
-    action,
-    instanceId: instance.id,
-  })
-
-  if (!jobId) {
-    await ctx.db
-      .update(instanceTable)
-      .set({ status: updated.status })
-      .where(eq(instanceTable.id, instance.id))
-
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "Power action job could not be created",
-    })
-  }
+  await requestPowerAction(ctx.db, instance, action)
 
   await logActivity(ctx.db, "instance_power_action_requested", {
     actorId: ctx.session.session.userId,
