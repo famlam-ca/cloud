@@ -281,6 +281,13 @@
       "when": 1796599888450,
       "tag": "0039_confused_chimera",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796701901256,
+      "tag": "0040_exotic_puppet_master",
+      "breakpoints": true
     }
   ]
 }

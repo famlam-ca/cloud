@@ -68,6 +68,19 @@ export const notificationReadTable = createTable(
   ],
 )
 
+export const platformSettingTable = createTable("platform_setting", (d) => ({
+  key: d.text("key").primaryKey(),
+  updatedAt: d
+    .timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+  updatedBy: d
+    .text("updated_by")
+    .references(() => user.id, { onDelete: "set null" }),
+  value: d.jsonb("value").$type<unknown>().notNull(),
+}))
+
 export const activityActorEnum = pgEnum("activity_actor", [
   "system",
   "user",
@@ -81,6 +94,8 @@ export const activityReferenceTypeEnum = pgEnum("activity_reference_type", [
   "instance",
   "ssh_key",
   "user",
+  "organization",
+  "platform",
 ])
 
 export const activityTable = createTable(
