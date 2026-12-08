@@ -15,9 +15,9 @@ import {
 import { env } from "@/env"
 import { getRedisClient } from "@/lib/redis"
 import { getInitialOrganizationSlug } from "@/lib/slugify"
+import { logActivity } from "@/modules/activity/services/activity"
 import { db } from "@/server/db"
 import { apikey, instanceTable, user as userTable } from "@/server/db/schema"
-import { logActivity } from "@/server/services/activity"
 
 import { ac, adminRole, memberRole, ownerRole } from "./ac"
 import { getInitialOrganizationId } from "./organization"

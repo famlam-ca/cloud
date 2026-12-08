@@ -8,7 +8,7 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/client"
-import type { Notification } from "@/schemas/notification"
+import type { Notification } from "@/modules/notifications/schemas/notification"
 
 import { useMarkNotificationRead } from "../hooks/use-notification"
 import { notificationLink } from "./notification-item"

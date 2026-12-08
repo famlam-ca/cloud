@@ -4,11 +4,11 @@ import { TRPCError } from "@trpc/server"
 import { eq } from "drizzle-orm"
 import * as z from "zod"
 
+import { logActivity } from "@/modules/activity/services/activity"
+import { releaseIpAddress } from "@/modules/networking/services/network"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import { instanceStatusEnum, ipAllocationTable } from "@/server/db/schema"
 import type { DB } from "@/server/db/utils"
-import { logActivity } from "@/server/services/activity"
-import { releaseIpAddress } from "@/server/services/network"
 
 import { adminActor, notFound } from "../../helpers"
 import { loadKeaState } from "./network"

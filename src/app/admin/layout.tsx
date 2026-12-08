@@ -3,8 +3,8 @@ import type { Metadata } from "next"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { APP_NAME } from "@/constants/app"
 import { HydrateClient, api } from "@/lib/api/server"
-import { AdminHeader } from "@/modules/admin/ui/layout/header"
-import { AdminSidebar } from "@/modules/admin/ui/layout/sidebar"
+import { AdminHeader } from "@/modules/admin/layout/header"
+import { AdminSidebar } from "@/modules/admin/layout/sidebar"
 import { requireAdminSession } from "@/server/auth/utils"
 
 export const metadata: Metadata = {

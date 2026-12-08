@@ -1,7 +1,7 @@
 import { asc, eq } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 
-import type { NotificationType } from "@/schemas/notification"
+import type { NotificationType } from "@/modules/notifications/schemas/notification"
 import { db } from "@/server/db"
 import {
   notificationReadTable,

@@ -27,7 +27,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api/client"
-import { importSSHKeySchema } from "@/schemas/ssh-key"
+import { importSSHKeySchema } from "@/modules/ssh-keys/schemas/ssh-key"
 
 export function ImportSSHKeyModal({
   children,

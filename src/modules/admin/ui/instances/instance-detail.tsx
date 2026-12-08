@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/card"
 import { api } from "@/lib/api/client"
 import { organizationPath } from "@/lib/organization-path"
+import { AdminPageHeader } from "@/modules/admin/layout/page-header"
 
 import { formatMemory, timeAgo } from "../../helpers/format"
-import { AdminPageHeader } from "../layout/page-header"
 import { ActivityFeed } from "../shared/activity-feed"
 import { DetailList } from "../shared/detail-list"
 import { InstanceStatus } from "../shared/status"

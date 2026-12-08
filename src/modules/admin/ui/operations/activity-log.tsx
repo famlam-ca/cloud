@@ -34,8 +34,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
 import { api } from "@/lib/api/client"
-import type { ActivityType } from "@/schemas/activity"
-import { activityRegistry } from "@/schemas/activity"
+import type { ActivityType } from "@/modules/activity/schemas/activity"
+import { activityRegistry } from "@/modules/activity/schemas/activity"
 import type { AppRouter } from "@/server/api/root"
 
 import { ActivityRow, activityText } from "../shared/activity-row"

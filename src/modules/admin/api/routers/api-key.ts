@@ -3,6 +3,8 @@ import { toTRPCMeta } from "@orpc/trpc"
 import { eq } from "drizzle-orm"
 import * as z from "zod"
 
+import { logActivity } from "@/modules/activity/services/activity"
+import { purgeApiKeys } from "@/modules/api-keys/services/api-key-storage"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   apiKeyCreatorTable,
@@ -11,8 +13,6 @@ import {
   organization as organizationTable,
   user as userTable,
 } from "@/server/db/schema"
-import { logActivity } from "@/server/services/activity"
-import { purgeApiKeys } from "@/server/services/api-key-storage"
 
 import { adminActor, notFound } from "../../helpers"
 

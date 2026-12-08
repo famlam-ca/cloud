@@ -1,9 +1,9 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import type { QueueJobState, QueueSlug } from "@/modules/admin/queues/registry"
+import { QUEUES, QUEUE_JOB_STATES } from "@/modules/admin/queues/registry"
 import { QueueJobs } from "@/modules/admin/ui/infra/queue-jobs"
-import type { QueueJobState, QueueSlug } from "@/server/queues/registry"
-import { QUEUES, QUEUE_JOB_STATES } from "@/server/queues/registry"
 
 function isQueueSlug(value: string): value is QueueSlug {
   return value in QUEUES

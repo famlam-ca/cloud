@@ -32,8 +32,8 @@ import {
 } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { api } from "@/lib/api/client"
+import type { QueueJobState, QueueSlug } from "@/modules/admin/queues/registry"
 import type { AppRouter } from "@/server/api/root"
-import type { QueueJobState, QueueSlug } from "@/server/queues/registry"
 
 import { timeAgo } from "../../helpers/format"
 import { DetailList } from "../shared/detail-list"

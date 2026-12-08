@@ -9,14 +9,18 @@ import { env } from "@/env"
 import { opnsenseClient } from "@/lib/opnsense"
 import { getProxmoxClient } from "@/lib/proxmox"
 import { getRedisClient } from "@/lib/redis"
+import { addCleanupActivityNowJob } from "@/modules/activity/queues/cleanup-activity-queue"
+import { logActivity } from "@/modules/activity/services/activity"
+import type { QueueSlug } from "@/modules/admin/queues/registry"
+import {
+  QUEUES,
+  QUEUE_JOB_STATES,
+  QUEUE_SLUGS,
+} from "@/modules/admin/queues/registry"
+import { getBackupQueue } from "@/modules/instances/queues/backup-queue"
+import { reconcileBackupSchedulers } from "@/modules/instances/services/backup"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import { instanceStatusEnum, instanceTable } from "@/server/db/schema"
-import { getBackupQueue } from "@/server/queues/backup-queue"
-import { addCleanupActivityNowJob } from "@/server/queues/cleanup-activity-queue"
-import type { QueueSlug } from "@/server/queues/registry"
-import { QUEUES, QUEUE_JOB_STATES, QUEUE_SLUGS } from "@/server/queues/registry"
-import { logActivity } from "@/server/services/activity"
-import { reconcileBackupSchedulers } from "@/server/services/backup"
 
 import { adminActor, notFound, probe } from "../../helpers"
 

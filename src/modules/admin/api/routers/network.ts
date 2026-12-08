@@ -4,20 +4,24 @@ import { count, eq, isNull } from "drizzle-orm"
 import * as z from "zod"
 
 import { opnsenseClient } from "@/lib/opnsense"
-import { selectNetworkSchema } from "@/schemas/network"
-import type { Lease, Reservation, Subnet } from "@/schemas/opnsense"
+import { logActivity } from "@/modules/activity/services/activity"
+import { selectNetworkSchema } from "@/modules/networking/schemas/network"
+import type {
+  Lease,
+  Reservation,
+  Subnet,
+} from "@/modules/networking/schemas/opnsense"
+import {
+  filterLeasesForVLAN,
+  filterReservationsForVLAN,
+  filterSubnetForVLAN,
+} from "@/modules/networking/services/network"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   instanceTable,
   ipAllocationTable,
   networkTable,
 } from "@/server/db/schema"
-import { logActivity } from "@/server/services/activity"
-import {
-  filterLeasesForVLAN,
-  filterReservationsForVLAN,
-  filterSubnetForVLAN,
-} from "@/server/services/network"
 
 import { adminActor, notFound } from "../../helpers"
 

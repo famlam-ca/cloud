@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 
 import { Card, CardContent } from "@/components/ui/card"
 import { HydrateClient, api } from "@/lib/api/server"
-import { InstanceFirewallConfigurator } from "@/modules/dashboard/ui/instance-firewall/configurator"
+import { InstanceFirewallConfigurator } from "@/modules/instances/ui/firewall/configurator"
 import { requireSession } from "@/server/auth/utils"
 import {
   getInstanceOrNotFound,

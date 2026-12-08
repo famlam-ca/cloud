@@ -22,11 +22,11 @@ import {
 } from "@/components/ui/input-group"
 import { Switch } from "@/components/ui/switch"
 import { api } from "@/lib/api/client"
-import type { PlatformSettingGroup } from "@/schemas/platform-setting"
+import type { PlatformSettingGroup } from "@/modules/platform-settings/schemas/platform-setting"
 import {
   PLATFORM_SETTING_GROUPS,
   platformSettingRegistry,
-} from "@/schemas/platform-setting"
+} from "@/modules/platform-settings/schemas/platform-setting"
 import type { AppRouter } from "@/server/api/root"
 
 import { timeAgo } from "../../helpers/format"

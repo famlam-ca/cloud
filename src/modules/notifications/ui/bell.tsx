@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/popover"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { api } from "@/lib/api/client"
-import type { Notification } from "@/schemas/notification"
+import type { Notification } from "@/modules/notifications/schemas/notification"
 
 import {
   NOTIFICATION_LIST_READ_INPUT,

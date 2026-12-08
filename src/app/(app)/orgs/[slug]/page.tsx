@@ -9,9 +9,9 @@ import { DEFAULT_PAGE_SIZE } from "@/constants/app"
 import { HydrateClient, api } from "@/lib/api/server"
 import { organizationPath } from "@/lib/organization-path"
 import { getApiVersion, getBaseUrl } from "@/lib/utils"
-import { ActivityCard } from "@/modules/dashboard/ui/activity"
-import { CloudMap } from "@/modules/dashboard/ui/cloud-map"
-import { OrgResources } from "@/modules/dashboard/ui/org-resources"
+import { ActivityCard } from "@/modules/activity/ui/activity"
+import { CloudMap } from "@/modules/organizations/ui/overview/cloud-map"
+import { OrgResources } from "@/modules/organizations/ui/overview/org-resources"
 import { requireSession } from "@/server/auth/utils"
 
 interface ActionButtonProps {

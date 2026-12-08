@@ -1,8 +1,5 @@
+import { AdminPage, AdminPageHeader } from "@/modules/admin/layout/page-header"
 import { InfraNav } from "@/modules/admin/ui/infra/infra-nav"
-import {
-  AdminPage,
-  AdminPageHeader,
-} from "@/modules/admin/ui/layout/page-header"
 
 export default function Layout({ children }: LayoutProps<"/admin/infra">) {
   // Everything here reads Proxmox, OPNsense or Redis live, so nothing is

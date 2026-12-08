@@ -3,6 +3,7 @@ import { toTRPCMeta } from "@orpc/trpc"
 import { count, eq, isNull } from "drizzle-orm"
 import * as z from "zod"
 
+import { logActivity } from "@/modules/activity/services/activity"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   instanceSSHKeyTable,
@@ -10,7 +11,6 @@ import {
   sshKeyTable,
   sshKeyTypeEnum,
 } from "@/server/db/schema"
-import { logActivity } from "@/server/services/activity"
 
 import { adminActor, notFound } from "../../helpers"
 

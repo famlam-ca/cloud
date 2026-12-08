@@ -5,9 +5,9 @@ import superjson from "superjson"
 import * as z from "zod"
 import { ZodError } from "zod"
 
+import { getApiKeyFromHeaders } from "@/modules/api-keys/queries/api-key"
 import { auth } from "@/server/auth"
 import { db } from "@/server/db"
-import { getApiKeyFromHeaders } from "@/server/queries/api-key"
 
 export async function createTRPCContext(opts: { headers: Headers }) {
   const session = await auth.api.getSession({

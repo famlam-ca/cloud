@@ -49,7 +49,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { api } from "@/lib/api/client"
-import type { SSHKey } from "@/schemas/ssh-key"
+import type { SSHKey } from "@/modules/ssh-keys/schemas/ssh-key"
 
 import { GenerateSSHKeyModal } from "./generate-ssh-key-modal"
 import { ImportSSHKeyModal } from "./import-ssh-key-modal"

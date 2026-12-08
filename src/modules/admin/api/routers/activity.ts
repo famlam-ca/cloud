@@ -4,8 +4,11 @@ import type { SQL } from "drizzle-orm"
 import { and, desc, eq, isNull, like, lt, or } from "drizzle-orm"
 import * as z from "zod"
 
+import {
+  activityRegistry,
+  selectActivitySchema,
+} from "@/modules/activity/schemas/activity"
 import { notFound } from "@/modules/admin/helpers"
-import { activityRegistry, selectActivitySchema } from "@/schemas/activity"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   activityActorEnum,

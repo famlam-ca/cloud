@@ -27,8 +27,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { api } from "@/lib/api/client"
-import type { NotificationType } from "@/schemas/notification"
-import { notificationRegistry } from "@/schemas/notification"
+import type { NotificationType } from "@/modules/notifications/schemas/notification"
+import { notificationRegistry } from "@/modules/notifications/schemas/notification"
 import type { AppRouter } from "@/server/api/root"
 
 import { timeAgo } from "../../helpers/format"

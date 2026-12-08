@@ -11,8 +11,11 @@ import {
 } from "drizzle-orm/pg-core"
 import type * as z from "zod"
 
-import type { ActivityType, activityUserSchema } from "@/schemas/activity"
-import type { NotificationType } from "@/schemas/notification"
+import type {
+  ActivityType,
+  activityUserSchema,
+} from "@/modules/activity/schemas/activity"
+import type { NotificationType } from "@/modules/notifications/schemas/notification"
 import type { PermissionKey } from "@/server/permissions/registry"
 
 export const createTable = pgTableCreator((name) => name)

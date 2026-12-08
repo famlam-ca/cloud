@@ -2,6 +2,7 @@ import { IconExternalLink } from "@tabler/icons-react"
 import { cn } from "cn"
 import Link from "next/link"
 
+import type { NavItem } from "@/components/sidebar/types"
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -15,7 +16,6 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import type { NavItem } from "@/schemas/nav-item"
 
 export function MainNav({
   className,

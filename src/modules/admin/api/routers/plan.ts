@@ -5,7 +5,8 @@ import { count, eq, isNull } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
-import { selectResourcePlanSchema } from "@/schemas/resource-plan"
+import { logActivity } from "@/modules/activity/services/activity"
+import { selectResourcePlanSchema } from "@/modules/catalog/schemas/resource-plan"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   instanceTable,
@@ -13,7 +14,6 @@ import {
   resourcePlanTable,
 } from "@/server/db/schema"
 import { isUniqueConstraintError } from "@/server/db/utils"
-import { logActivity } from "@/server/services/activity"
 
 import { adminActor, notFound } from "../../helpers"
 

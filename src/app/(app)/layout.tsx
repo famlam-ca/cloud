@@ -1,8 +1,8 @@
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { HydrateClient, api } from "@/lib/api/server"
-import { DashboardHeader } from "@/modules/dashboard/layout/header"
-import { DashboardSidebar } from "@/modules/dashboard/layout/sidebar"
 import { NotificationBanner } from "@/modules/notifications/ui/banner"
+import { DashboardHeader } from "@/modules/organizations/layout/header"
+import { DashboardSidebar } from "@/modules/organizations/layout/sidebar"
 import { requireSession } from "@/server/auth/utils"
 import { canSeeAnyInstance } from "@/server/permissions/require"
 

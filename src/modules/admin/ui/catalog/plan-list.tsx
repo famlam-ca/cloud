@@ -23,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { api } from "@/lib/api/client"
-import { getResourcePlanIcon } from "@/lib/utils"
+import { getResourcePlanIcon } from "@/modules/catalog/helpers/display"
 import type { AppRouter } from "@/server/api/root"
 
 import { formatMemory } from "../../helpers/format"

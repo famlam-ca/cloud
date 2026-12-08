@@ -10,8 +10,11 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
-import type { Notification, NotificationSeverity } from "@/schemas/notification"
-import { notificationRegistry } from "@/schemas/notification"
+import type {
+  Notification,
+  NotificationSeverity,
+} from "@/modules/notifications/schemas/notification"
+import { notificationRegistry } from "@/modules/notifications/schemas/notification"
 
 const severityStyles: Record<
   NotificationSeverity,

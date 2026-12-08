@@ -1,9 +1,6 @@
 import type { Metadata } from "next"
 
-import {
-  AdminPage,
-  AdminPageHeader,
-} from "@/modules/admin/ui/layout/page-header"
+import { AdminPage, AdminPageHeader } from "@/modules/admin/layout/page-header"
 import { AdminActivityLog } from "@/modules/admin/ui/operations/activity-log"
 
 export const metadata: Metadata = {

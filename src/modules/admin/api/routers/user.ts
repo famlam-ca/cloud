@@ -6,6 +6,7 @@ import { count, eq, like } from "drizzle-orm"
 import * as z from "zod"
 
 import { toTRPCError } from "@/lib/to-trpc-error"
+import { logActivity } from "@/modules/activity/services/activity"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import { auth } from "@/server/auth"
 import { isPlatformAdmin } from "@/server/auth/utils"
@@ -15,7 +16,6 @@ import {
   sshKeyTable,
   user as userTable,
 } from "@/server/db/schema"
-import { logActivity } from "@/server/services/activity"
 
 import { adminActor, notFound } from "../../helpers"
 

@@ -4,9 +4,12 @@ import { formatDate } from "date-fns"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import type { Activity } from "@/modules/activity/schemas/activity"
+import {
+  activityRegistry,
+  renderActivity,
+} from "@/modules/activity/schemas/activity"
 import { timeAgo } from "@/modules/admin/helpers/format"
-import type { Activity } from "@/schemas/activity"
-import { activityRegistry, renderActivity } from "@/schemas/activity"
 
 /** Renders defensively: old rows can fail today's metadata schema. */
 export function activityText(item: Pick<Activity, "metadata" | "type">) {

@@ -1,4 +1,4 @@
-import type { InstanceStatusEnum } from "@/schemas/instance"
+import type { InstanceStatusEnum } from "@/modules/instances/schemas/instance"
 
 // Mirrors `instanceStatusEnum`; kept here so client components do not pull the
 // Drizzle schema into the browser bundle.

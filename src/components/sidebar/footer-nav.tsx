@@ -2,6 +2,7 @@ import { IconExternalLink } from "@tabler/icons-react"
 import { cn } from "cn"
 import Link from "next/link"
 
+import type { NavItem } from "@/components/sidebar/types"
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -12,7 +13,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import type { NavItem } from "@/schemas/nav-item"
 
 /**
  * FooterNav is currently identical to MainNav, but I am keeping them separate

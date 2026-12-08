@@ -6,7 +6,17 @@ import * as z from "zod"
 
 import { env } from "@/env"
 import { getProxmoxClient } from "@/lib/proxmox"
-import { instancePowerActionEnum } from "@/schemas/instance"
+import { logActivity } from "@/modules/activity/services/activity"
+import { getInstanceStatusFromProxmox } from "@/modules/instances/queries/instance"
+import {
+  addBackupNowJob,
+  removeBackupScheduler,
+  upsertBackupScheduler,
+} from "@/modules/instances/queues/backup-queue"
+import { addDeleteInstanceJob } from "@/modules/instances/queues/delete-instance-queue"
+import { addFirewallSyncJob } from "@/modules/instances/queues/firewall-sync-queue"
+import { instancePowerActionEnum } from "@/modules/instances/schemas/instance"
+import { requestPowerAction } from "@/modules/instances/services/power-action"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   backupStatusEnum,
@@ -16,16 +26,6 @@ import {
   instanceTable,
 } from "@/server/db/schema"
 import type { DB } from "@/server/db/utils"
-import { getInstanceStatusFromProxmox } from "@/server/queries/instance"
-import {
-  addBackupNowJob,
-  removeBackupScheduler,
-  upsertBackupScheduler,
-} from "@/server/queues/backup-queue"
-import { addDeleteInstanceJob } from "@/server/queues/delete-instance-queue"
-import { addFirewallSyncJob } from "@/server/queues/firewall-sync-queue"
-import { logActivity } from "@/server/services/activity"
-import { requestPowerAction } from "@/server/services/power-action"
 
 import { adminActor, notFound } from "../../helpers"
 

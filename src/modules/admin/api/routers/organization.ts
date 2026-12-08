@@ -4,7 +4,9 @@ import { TRPCError } from "@trpc/server"
 import { and, count, eq, isNotNull, isNull } from "drizzle-orm"
 import * as z from "zod"
 
+import { logActivity } from "@/modules/activity/services/activity"
 import { adminActor, notFound } from "@/modules/admin/helpers"
+import { purgeApiKeys } from "@/modules/api-keys/services/api-key-storage"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   apikey as apikeyTable,
@@ -15,8 +17,6 @@ import {
   sshKeyTable,
   user as userTable,
 } from "@/server/db/schema"
-import { logActivity } from "@/server/services/activity"
-import { purgeApiKeys } from "@/server/services/api-key-storage"
 
 const orgRowSchema = z.object({
   createdAt: z.date(),

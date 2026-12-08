@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 import { DEFAULT_PAGE_SIZE } from "@/constants/app"
 import { HydrateClient, api } from "@/lib/api/server"
-import { CreateInstanceForm } from "@/modules/dashboard/ui/create-instance-form"
+import { CreateInstanceForm } from "@/modules/instances/ui/create/create-instance-form"
 import { requireSession } from "@/server/auth/utils"
 import { requireAllOrgPermissions } from "@/server/permissions/require"
 

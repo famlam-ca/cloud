@@ -3,18 +3,18 @@ import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import * as z from "zod"
 
+import { logActivity } from "@/modules/activity/services/activity"
 import {
   platformSettingKeySchema,
   platformSettingRegistry,
-} from "@/schemas/platform-setting"
-import { adminProcedure, createTRPCRouter } from "@/server/api/init"
-import { logActivity } from "@/server/services/activity"
+} from "@/modules/platform-settings/schemas/platform-setting"
 import {
   getPlatformSetting,
   listPlatformSettings,
   resetPlatformSetting,
   setPlatformSetting,
-} from "@/server/services/platform-setting"
+} from "@/modules/platform-settings/services/platform-setting"
+import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 
 import { adminActor } from "../../helpers"
 

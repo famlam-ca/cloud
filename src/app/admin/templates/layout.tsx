@@ -1,10 +1,7 @@
 import { HydrateClient, api } from "@/lib/api/server"
+import { AdminPage, AdminPageHeader } from "@/modules/admin/layout/page-header"
 import { NewTemplateButton } from "@/modules/admin/ui/catalog/template-list"
 import { TemplatesNav } from "@/modules/admin/ui/catalog/templates-nav"
-import {
-  AdminPage,
-  AdminPageHeader,
-} from "@/modules/admin/ui/layout/page-header"
 
 export default async function Layout({
   children,

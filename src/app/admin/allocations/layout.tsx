@@ -1,8 +1,5 @@
 import { HydrateClient, api } from "@/lib/api/server"
-import {
-  AdminPage,
-  AdminPageHeader,
-} from "@/modules/admin/ui/layout/page-header"
+import { AdminPage, AdminPageHeader } from "@/modules/admin/layout/page-header"
 import { AllocationsNav } from "@/modules/admin/ui/networking/allocations-nav"
 
 export default async function Layout({

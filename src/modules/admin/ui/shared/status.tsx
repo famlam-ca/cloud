@@ -1,8 +1,11 @@
 import { cn } from "cn"
 
 import { Badge } from "@/components/ui/badge"
-import { getInstanceStatusAnimation, getInstanceStatusColor } from "@/lib/utils"
-import type { InstanceStatusEnum } from "@/schemas/instance"
+import {
+  getInstanceStatusAnimation,
+  getInstanceStatusColor,
+} from "@/modules/instances/helpers/status"
+import type { InstanceStatusEnum } from "@/modules/instances/schemas/instance"
 
 export function InstanceStatus({ status }: { status: InstanceStatusEnum }) {
   return (

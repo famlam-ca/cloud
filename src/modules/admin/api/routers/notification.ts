@@ -5,6 +5,7 @@ import { count, desc, eq } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
+import { logActivity } from "@/modules/activity/services/activity"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   notificationReadTable,
@@ -12,7 +13,6 @@ import {
   notificationTable,
   user,
 } from "@/server/db/schema"
-import { logActivity } from "@/server/services/activity"
 
 import { adminActor, notFound } from "../../helpers"
 

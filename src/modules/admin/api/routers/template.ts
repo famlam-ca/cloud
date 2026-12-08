@@ -7,10 +7,11 @@ import * as z from "zod"
 
 import { env } from "@/env"
 import { getProxmoxClient, isProxmoxNotFoundError } from "@/lib/proxmox"
+import { logActivity } from "@/modules/activity/services/activity"
 import {
   selectOperatingSystemCategorySchema,
   selectOperatingSystemSchema,
-} from "@/schemas/operatingSystem"
+} from "@/modules/catalog/schemas/operating-system"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   instanceTable,
@@ -20,7 +21,6 @@ import {
   operatingSystemTable,
 } from "@/server/db/schema"
 import { isUniqueConstraintError } from "@/server/db/utils"
-import { logActivity } from "@/server/services/activity"
 
 import { adminActor, notFound } from "../../helpers"
 

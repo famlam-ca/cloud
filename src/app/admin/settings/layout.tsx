@@ -1,7 +1,4 @@
-import {
-  AdminPage,
-  AdminPageHeader,
-} from "@/modules/admin/ui/layout/page-header"
+import { AdminPage, AdminPageHeader } from "@/modules/admin/layout/page-header"
 import { SettingsNav } from "@/modules/admin/ui/settings/settings-nav"
 
 export default function Layout({ children }: LayoutProps<"/admin/settings">) {

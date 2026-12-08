@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm"
 import * as z from "zod"
 
-import { selectActivitySchema } from "@/schemas/activity"
+import { selectActivitySchema } from "@/modules/activity/schemas/activity"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   activityTable,

@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 
 import { DEFAULT_PAGE_SIZE } from "@/constants/app"
 import { HydrateClient, api } from "@/lib/api/server"
-import { InstanceList } from "@/modules/dashboard/ui/instance-list/list"
+import { InstanceList } from "@/modules/instances/ui/list/list"
 import { requireSession } from "@/server/auth/utils"
 import { requireAnyInstanceAccess } from "@/server/permissions/require"
 

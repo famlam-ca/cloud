@@ -25,7 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { api } from "@/lib/api/client"
-import type { InstancePowerActionEnum } from "@/schemas/instance"
+import type { InstancePowerActionEnum } from "@/modules/instances/schemas/instance"
 
 import { ConfirmDialog } from "../shared/confirm-dialog"
 

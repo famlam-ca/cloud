@@ -24,7 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { api } from "@/lib/api/client"
-import { getOperatingSystemFamilyIcon } from "@/lib/utils"
+import { getOperatingSystemFamilyIcon } from "@/modules/catalog/helpers/display"
 import type { AppRouter } from "@/server/api/root"
 
 import { ConfirmDialog } from "../shared/confirm-dialog"

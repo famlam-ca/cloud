@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { api } from "@/lib/api/client"
-import type { OperatingSystemFamilyEnum } from "@/schemas/operatingSystem"
+import type { OperatingSystemFamilyEnum } from "@/modules/catalog/schemas/operating-system"
 
 import { FormDialog, useChanged } from "../shared/form-dialog"
 

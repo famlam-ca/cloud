@@ -1,4 +1,4 @@
-import { getOrganizationForUser } from "@/server/queries/organization"
+import { getOrganizationForUser } from "@/modules/organizations/queries/organization"
 
 export default async function Layout({
   children,

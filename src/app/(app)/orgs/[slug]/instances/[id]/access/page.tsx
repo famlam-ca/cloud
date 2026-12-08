@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
 import { HydrateClient, api } from "@/lib/api/server"
-import { InstanceAccessConnection } from "@/modules/dashboard/ui/instance-access/connection"
-import { InstanceAccessDetails } from "@/modules/dashboard/ui/instance-access/details"
+import { InstanceAccessConnection } from "@/modules/instances/ui/access/connection"
+import { InstanceAccessDetails } from "@/modules/instances/ui/access/details"
 import { requireSession } from "@/server/auth/utils"
 import { getInstanceOrNotFound } from "@/server/permissions/require"
 

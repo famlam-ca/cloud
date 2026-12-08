@@ -10,13 +10,13 @@ import { sql } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test"
 
+import type * as ActivityModule from "@/modules/activity/api/routers/activity"
+import type * as ApiKeyModule from "@/modules/api-keys/api/routers/api-key"
+import type * as InstanceModule from "@/modules/instances/api/routers/instance"
+import type * as InvitationModule from "@/modules/invitations/api/routers/invitation"
+import type * as AccessModule from "@/modules/members/api/routers/access"
+import type * as OrganizationModule from "@/modules/organizations/api/routers/organization"
 import type * as InitModule from "@/server/api/init"
-import type * as AccessModule from "@/server/api/routers/access"
-import type * as ActivityModule from "@/server/api/routers/activity"
-import type * as ApiKeyModule from "@/server/api/routers/api-key"
-import type * as InstanceModule from "@/server/api/routers/instance"
-import type * as InvitationModule from "@/server/api/routers/invitation"
-import type * as OrganizationModule from "@/server/api/routers/organization"
 import type * as DbModule from "@/server/db"
 import type * as SchemaModule from "@/server/db/schema"
 import type * as GuardModule from "@/server/permissions/guard"
@@ -33,12 +33,12 @@ vi.mock("@/env", () => ({
   },
 }))
 vi.mock("@/lib/proxmox", () => ({ getProxmoxClient: () => ({}) }))
-vi.mock("@/server/queues/delete-instance-queue", () => ({}))
-vi.mock("@/server/queues/power-action-queue", () => ({}))
-vi.mock("@/server/queues/provision-queue", () => ({}))
-vi.mock("@/server/services/firewall", () => ({}))
-vi.mock("@/server/services/network", () => ({}))
-vi.mock("@/server/queries/network", () => ({}))
+vi.mock("@/modules/instances/queues/delete-instance-queue", () => ({}))
+vi.mock("@/modules/instances/queues/power-action-queue", () => ({}))
+vi.mock("@/modules/instances/queues/provision-queue", () => ({}))
+vi.mock("@/modules/instances/services/firewall", () => ({}))
+vi.mock("@/modules/networking/services/network", () => ({}))
+vi.mock("@/modules/networking/queries/network", () => ({}))
 // A stand-in for the API key plugin that stores keys in the real `apikey`
 // table, so the code around it (creator tracking, key authentication) runs
 // for real.
@@ -286,13 +286,16 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
 
   beforeAll(async () => {
     ;({ db } = await import("@/server/db"))
-    ;({ accessRouter } = await import("@/server/api/routers/access"))
-    ;({ activityRouter } = await import("@/server/api/routers/activity"))
-    ;({ apiKeyRouter } = await import("@/server/api/routers/api-key"))
-    ;({ invitationRouter } = await import("@/server/api/routers/invitation"))
+    ;({ accessRouter } = await import("@/modules/members/api/routers/access"))
+    ;({ activityRouter } =
+      await import("@/modules/activity/api/routers/activity"))
+    ;({ apiKeyRouter } = await import("@/modules/api-keys/api/routers/api-key"))
+    ;({ invitationRouter } =
+      await import("@/modules/invitations/api/routers/invitation"))
     ;({ organizationRouter } =
-      await import("@/server/api/routers/organization"))
-    ;({ instanceRouter } = await import("@/server/api/routers/instance"))
+      await import("@/modules/organizations/api/routers/organization"))
+    ;({ instanceRouter } =
+      await import("@/modules/instances/api/routers/instance"))
     ;({ createCallerFactory } = await import("@/server/api/init"))
     ;({ assertCan } = await import("@/server/permissions/guard"))
     schema = await import("@/server/db/schema")

@@ -49,8 +49,11 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { api } from "@/lib/api/client"
-import type { SSHKey } from "@/schemas/ssh-key"
-import { generateSSHKeySchema, sshKeyTypes } from "@/schemas/ssh-key"
+import type { SSHKey } from "@/modules/ssh-keys/schemas/ssh-key"
+import {
+  generateSSHKeySchema,
+  sshKeyTypes,
+} from "@/modules/ssh-keys/schemas/ssh-key"
 
 export function GenerateSSHKeyModal({
   children,

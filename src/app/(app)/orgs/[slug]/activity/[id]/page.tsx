@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { api } from "@/lib/api/server"
-import { parseActivityMetadata } from "@/schemas/activity"
+import { parseActivityMetadata } from "@/modules/activity/schemas/activity"
 import { requireOrgPermission } from "@/server/permissions/require"
 
 export default async function Page({

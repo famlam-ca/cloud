@@ -13,7 +13,7 @@ import {
 import { ItemGroup } from "@/components/ui/item"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import type { Notification } from "@/schemas/notification"
+import type { Notification } from "@/modules/notifications/schemas/notification"
 
 import { NotificationItem } from "./notification-item"
 

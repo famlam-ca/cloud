@@ -1,10 +1,7 @@
 import type { Metadata } from "next"
 
 import { HydrateClient, api } from "@/lib/api/server"
-import {
-  AdminPage,
-  AdminPageHeader,
-} from "@/modules/admin/ui/layout/page-header"
+import { AdminPage, AdminPageHeader } from "@/modules/admin/layout/page-header"
 import { AdminSSHKeyList } from "@/modules/admin/ui/tenancy/ssh-key-list"
 
 export const metadata: Metadata = {

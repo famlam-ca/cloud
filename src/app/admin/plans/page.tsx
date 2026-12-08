@@ -1,14 +1,11 @@
 import type { Metadata } from "next"
 
 import { HydrateClient, api } from "@/lib/api/server"
+import { AdminPage, AdminPageHeader } from "@/modules/admin/layout/page-header"
 import {
   AdminPlanList,
   NewPlanButton,
 } from "@/modules/admin/ui/catalog/plan-list"
-import {
-  AdminPage,
-  AdminPageHeader,
-} from "@/modules/admin/ui/layout/page-header"
 
 export const metadata: Metadata = {
   title: "Resource Plans",
