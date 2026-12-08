@@ -1,59 +1,55 @@
-# Create Lx2 App
+# HHN Cloud
 
-This is a [Lx2 Stack](https://create.lx2.dev) project bootstrapped with
-`create-lx2-app`.
+A PVE Cloud Compute Platform | Create and manage virtual compute on demand
 
-## Where do I go from here?
+Learn more: [Wiki](https://wiki.famlam.ca/en/hhn-cloud)
 
-You can treat this project just as you would a regular `create-next-app`
-project, but without needing to implement additional packages yourself. This
-means you can start scaffolding from our base template.
+## Stack
 
-To start developing simply run the following commands:
+Next.js (App Router), tRPC, Drizzle with Postgres, BullMQ with Redis, Better Auth with Authentik login. Compute runs on Proxmox and networking is managed through OPNsense.
+
+## Local development
+
+Requirements:
+
+- [Bun](https://bun.sh) and Docker (for Postgres and Redis).
+- [Proxmox](https://www.proxmox.com/en/products/proxmox-virtual-environment/overview) with appropriate permissions.
+- [OPNsense](https://opnsense.org) with Kea DHCP.
 
 ```bash
-cd your-project-name
-
-npm run dev
-# or
-pnpm dev
-# or
-yarn dev
-# or
-bun dev
+cp .env.example .env        # fill in values, see below
+docker compose up -d        # Postgres on :5432, Redis on :6379
+bun install
+bun db:push
+bun db:seed
+bun dev                     # http://localhost:3000
 ```
 
-## Learn More
+## Scripts
 
-To learn more about the [Lx2 Stack](https://create.lx2.dev), take a look at our
-[documentation](https://create.lx2.dev).
+| Command                         | What it does                                              |
+| ------------------------------- | --------------------------------------------------------- |
+| `bun dev`                       | Start the dev server                                      |
+| `bun build`                     | Production build                                          |
+| `bun start`                     | Run migrations and seed, then start the production server |
+| `bun db:push`                   | Pushes the current schema to the database                 |
+| `bun db:generate`               | Generate a migration from schema changes                  |
+| `bun db:migrate`                | Apply migrations                                          |
+| `bun db:studio`                 | Open Drizzle Studio                                       |
+| `bun db:reset` / `bun db:clean` | Reset the database (`db:clean` also re-seeds)             |
 
-If you are not familiar with the different technologies used in this project,
-please refer to the respective docs.
+## Tests
 
-- [Next.js](https://nextjs.org)
-- [Payload CMS](https://payloadcms.com)
-- [Auth.js](https://authjs.dev)
-- [Better Auth](https://better-auth.com)
-- [Prisma](https://prisma.io)
-- [Drizzle](https://orm.drizzle.team)
-- [Tailwind CSS](https://tailwindcss.com)
+```bash
+bunx vp test run
+```
 
-You can check out the
-[create-lx2-app GitHub repository](https://github.com/lx2dev/create-lx2-app) —
-your feedback and contributions are welcome!
+Integration tests run against a real Postgres and need `TEST_DATABASE_URL`. Without it they are skipped.
 
-## How do I deploy this?
+```bash
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/hhn_test bunx vp test run
+```
 
-<!-- prettier-ignore -->
-> [!NOTE]
-> Currently, we have a guide for deploying to
-> [Vercel](https://create.lx2.dev/docs/vercel), with more deployment options
-> coming soon.
+## Deployment
 
-Follow our deployment guides for more information
-
-- [Vercel](https://create.lx2.dev/docs/vercel)
-  <!-- - [Netlify](https://create.lx2.dev/docs/netlify) — Coming soon -->
-  <!-- - [Docker](https://create.lx2.dev/docs/docker) — Coming soon -->
-  <!-- - [Cloudflare](https://create.lx2.dev/docs/cloudflare) — Coming soon -->
+`bun start` applies pending migrations and runs the seed before starting the server, so a deploy only needs that one command plus the production environment variables.
