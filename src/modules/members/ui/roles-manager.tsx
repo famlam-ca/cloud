@@ -60,7 +60,7 @@ export function RolesManager() {
           ) : null}
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border">
+          <div className="border">
             <Table>
               <TableHeader>
                 <TableRow>

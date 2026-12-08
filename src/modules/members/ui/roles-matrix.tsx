@@ -38,7 +38,7 @@ export function RolesMatrix() {
       <CardContent>
         <section
           aria-label="Roles and permissions matrix"
-          className="w-full overflow-x-auto rounded-md border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring **:data-[slot=table-container]:overflow-visible"
+          className="w-full overflow-x-auto border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring **:data-[slot=table-container]:overflow-visible"
         >
           <Table className="min-w-xl">
             <caption className="sr-only">

@@ -210,7 +210,7 @@ export function MembersList() {
                 </p>
               </div>
 
-              <div className="rounded-md border">
+              <div className="border">
                 <Table>
                   <TableHeader>
                     {table.getHeaderGroups().map((headerGroup) => (

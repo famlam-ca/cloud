@@ -57,7 +57,7 @@ export function MyInvitations() {
       </CardHeader>
       <CardContent>
         {invitations.length === 0 ? (
-          <p className="text-muted-foreground rounded-md border border-dashed px-4 py-8 text-center text-sm">
+          <p className="text-muted-foreground border border-dashed px-4 py-8 text-center text-sm">
             You have no pending invitations.
           </p>
         ) : (

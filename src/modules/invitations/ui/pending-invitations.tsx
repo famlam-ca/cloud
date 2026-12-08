@@ -75,7 +75,7 @@ export function PendingInvitations() {
             <p className="text-muted-foreground text-sm">
               {plural(invitations.length, "pending invitation")}
             </p>
-            <div className="rounded-md border">
+            <div className="border">
               <Table>
                 <TableHeader>
                   <TableRow>

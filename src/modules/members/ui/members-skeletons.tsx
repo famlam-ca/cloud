@@ -24,7 +24,7 @@ export function MembersTableSkeleton({
             <Skeleton className="h-9 w-36" />
           </div>
         ) : null}
-        <div className="divide-y rounded-md border">
+        <div className="divide-y border">
           {Array.from({ length: rows }, (_, i) => (
             <div className="flex items-center gap-3 px-3 py-3" key={i}>
               {avatar ? <Skeleton className="size-9 rounded-full" /> : null}
@@ -51,7 +51,7 @@ export function RolesMatrixSkeleton() {
         <Skeleton className="h-4 w-64 max-w-full" />
       </CardHeader>
       <CardContent>
-        <div className="divide-y rounded-md border">
+        <div className="divide-y border">
           {Array.from({ length: 8 }, (_, i) => (
             <div className="flex items-center gap-6 px-3 py-3" key={i}>
               <div className="flex flex-1 flex-col gap-1.5">
