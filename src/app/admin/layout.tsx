@@ -1,15 +1,28 @@
-import { SidebarProvider } from "@/components/ui/sidebar"
-import { AdminHeader } from "@/modules/admin/layout/header"
-import { AdminSidebar } from "@/modules/admin/layout/sidebar"
+import type { Metadata } from "next"
+
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { APP_NAME } from "@/constants/app"
+import { HydrateClient, api } from "@/lib/api/server"
+import { AdminHeader } from "@/modules/admin/ui/layout/header"
+import { AdminSidebar } from "@/modules/admin/ui/layout/sidebar"
 import { requireAdminSession } from "@/server/auth/utils"
+
+export const metadata: Metadata = {
+  title: {
+    default: "Admin",
+    template: `%s · Admin · ${APP_NAME}`,
+  },
+}
 
 export default async function Layout({ children }: LayoutProps<"/admin">) {
   const session = await requireAdminSession()
 
+  await api.admin.overview.counts.prefetch()
+
   return (
     <SidebarProvider>
       <div
-        className="not-dark:bg-muted flex min-h-dvh w-full"
+        className="bg-muted dark:bg-background flex min-h-dvh w-full"
         style={
           {
             "--header-height": "3rem",
@@ -19,11 +32,13 @@ export default async function Layout({ children }: LayoutProps<"/admin">) {
           } as React.CSSProperties
         }
       >
-        <AdminSidebar user={session.user} />
-        <div className="flex-1">
+        <HydrateClient>
+          <AdminSidebar user={session.user} />
+        </HydrateClient>
+        <SidebarInset className="min-w-0 bg-transparent">
           <AdminHeader />
-          <main className="size-full flex-1 pt-6">{children}</main>
-        </div>
+          <main className="flex-1 p-4 md:p-6">{children}</main>
+        </SidebarInset>
       </div>
     </SidebarProvider>
   )

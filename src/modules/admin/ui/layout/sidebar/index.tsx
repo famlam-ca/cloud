@@ -3,6 +3,7 @@
 import {
   IconActivity,
   IconAdjustmentsHorizontal,
+  IconApi,
   IconBell,
   IconBox,
   IconCloudComputing,
@@ -101,58 +102,66 @@ type NavItems = {
   tenancy: NavItem[]
 }
 
+type CountKey =
+  | "allocations"
+  | "apiKeys"
+  | "instances"
+  | "notifications"
+  | "orgs"
+  | "users"
+
 export function AdminSidebar({ user }: { user: User }) {
   const pathname = usePathname()
 
-  const { data: instanceCount } = api.admin.instance.count.useQuery(undefined, {
-    refetchOnWindowFocus: false,
-  })
-  const allocationCount = 2
-  const orgCount = 4
-  const notificationCount = 3
+  const { data: counts, isPending } = api.admin.overview.counts.useQuery(
+    undefined,
+    { refetchInterval: 60_000, refetchOnWindowFocus: false },
+  )
 
-  function resourceCount(
-    resource: "instance" | "allocation" | "org" | "notification",
-  ) {
-    const countMap: Record<string, number> = {
-      allocation: allocationCount || 0,
-      instance: instanceCount || 0,
-      notification: notificationCount || 0,
-      org: orgCount || 0,
+  function resourceCount(resource: CountKey) {
+    if (isPending) {
+      return (
+        <Skeleton className="absolute tap-1/2! right-2 size-4 -translate-y-1/2! rounded-full" />
+      )
     }
 
-    const count = countMap[resource]
+    const count = counts?.[resource] ?? 0
 
     return count > 0 ? (
       <SidebarMenuBadge className="bg-primary/10 top-1/2! right-2 -translate-y-1/2! rounded-full">
         {count}
       </SidebarMenuBadge>
-    ) : (
-      <Skeleton className="absolute top-1/2! right-2 size-4 -translate-y-1/2! rounded-full" />
-    )
+    ) : null
+  }
+
+  /** Detail pages (/admin/instances/123) keep their section highlighted. */
+  function isActive(href: string) {
+    return href === "/admin"
+      ? pathname === "/admin"
+      : pathname === href || pathname.startsWith(`${href}/`)
   }
 
   const NAV_ITEMS: NavItems = {
     compute: [
       {
         extra: {
-          render: resourceCount("instance"),
+          render: resourceCount("instances"),
         },
         href: "/admin/instances",
         icon: IconServer2,
-        isActive: pathname === "/admin/instances",
+        isActive: isActive("/admin/instances"),
         label: "Instances",
       },
       {
         href: "/admin/plans",
         icon: IconBox,
-        isActive: pathname === "/admin/plans",
+        isActive: isActive("/admin/plans"),
         label: "Resource Plans",
       },
       {
         href: "/admin/templates",
         icon: IconDatabase,
-        isActive: pathname === "/admin/templates",
+        isActive: isActive("/admin/templates"),
         label: "Templates",
       },
     ],
@@ -160,16 +169,16 @@ export function AdminSidebar({ user }: { user: User }) {
       {
         href: "/admin/networks",
         icon: IconSitemap,
-        isActive: pathname === "/admin/networks",
+        isActive: isActive("/admin/networks"),
         label: "Networks",
       },
       {
         extra: {
-          render: resourceCount("allocation"),
+          render: resourceCount("allocations"),
         },
         href: "/admin/allocations",
         icon: IconNetwork,
-        isActive: pathname === "/admin/allocations",
+        isActive: isActive("/admin/allocations"),
         label: "IP Allocations",
       },
     ],
@@ -177,16 +186,16 @@ export function AdminSidebar({ user }: { user: User }) {
       {
         href: "/admin/activity",
         icon: IconActivity,
-        isActive: pathname === "/admin/activity",
+        isActive: isActive("/admin/activity"),
         label: "Activity",
       },
       {
         extra: {
-          render: resourceCount("notification"),
+          render: resourceCount("notifications"),
         },
         href: "/admin/notifications",
         icon: IconBell,
-        isActive: pathname === "/admin/notifications",
+        isActive: isActive("/admin/notifications"),
         label: "Notifications",
       },
     ],
@@ -194,43 +203,55 @@ export function AdminSidebar({ user }: { user: User }) {
       {
         href: "/admin",
         icon: IconLayoutDashboard,
-        isActive: pathname === "/admin",
+        isActive: isActive("/admin"),
         label: "Dashboard",
       },
       {
         href: "/admin/infra",
         icon: IconCloudComputing,
-        isActive: pathname === "/admin/infra",
+        isActive: isActive("/admin/infra"),
         label: "Infrastructure",
       },
       {
         href: "/admin/settings",
         icon: IconAdjustmentsHorizontal,
-        isActive: pathname === "/admin/settings",
+        isActive: isActive("/admin/settings"),
         label: "Platform Settings",
       },
     ],
     tenancy: [
       {
+        extra: {
+          render: resourceCount("users"),
+        },
         href: "/admin/users",
         icon: IconUsers,
-        isActive: pathname === "/admin/users",
+        isActive: isActive("/admin/users"),
         label: "Users",
       },
       {
         extra: {
-          render: resourceCount("org"),
+          render: resourceCount("orgs"),
         },
         href: "/admin/orgs",
         icon: IconUsersGroup,
-        isActive: pathname === "/admin/orgs",
+        isActive: isActive("/admin/orgs"),
         label: "Organizations",
       },
       {
         href: "/admin/ssh-keys",
         icon: IconKey,
-        isActive: pathname === "/admin/ssh-keys",
+        isActive: isActive("/admin/ssh-keys"),
         label: "SSH Keys",
+      },
+      {
+        extra: {
+          render: resourceCount("apiKeys"),
+        },
+        href: "/admin/api-keys",
+        icon: IconApi,
+        isActive: isActive("/admin/api-keys"),
+        label: "API Keys",
       },
     ],
   }
