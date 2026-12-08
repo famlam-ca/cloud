@@ -7,7 +7,7 @@ import { api } from "@/lib/api/server"
 import type { PermissionKey } from "./registry"
 
 /**
- * The API answers NOT_FOUND for instances the user can't see at all (no
+ * The API answers NOT_FOUND for instances the user can not see at all (no
  * `instance:read`), so the page renders the 404 instead of an error.
  */
 async function orNotFound<T>(promise: Promise<T>): Promise<T> {
@@ -20,8 +20,8 @@ async function orNotFound<T>(promise: Promise<T>): Promise<T> {
 }
 
 /**
- * Loads an instance for the page, or renders the 404 if it doesn't exist or
- * the user can't see it. Use it in `generateMetadata`.
+ * Loads an instance for the page, or renders the 404 if it does not exist or
+ * the user can not see it. Use it in `generateMetadata`.
  */
 export async function getInstanceOrNotFound(instanceId: string) {
   return orNotFound(api.instance.get({ id: instanceId }))
@@ -29,7 +29,7 @@ export async function getInstanceOrNotFound(instanceId: string) {
 
 /**
  * Renders the nearest `forbidden.tsx` if missing permission.
- * An instance the user can't see at all renders the 404 instead.
+ * An instance the user can not see at all renders the 404 instead.
  *
  * Note: `prefetch` swallows errors, so a page that only prefetches would render empty.
  */

@@ -50,7 +50,7 @@ export function effectivePermissions(
   const scope = instanceId === undefined ? "org" : "instance"
   const appliesHere = (key: PermissionKey) => permissionAppliesTo(key, scope)
 
-  // Owners can never be locked out, so overrides and bindings don't matter.
+  // Owners can never be locked out, so overrides and bindings do not matter.
   if (input.memberRoles.includes("owner")) {
     return new Set(PERMISSION_KEYS.filter(appliesHere))
   }
@@ -83,7 +83,7 @@ export function effectivePermissions(
     [...granted].filter((key) => !denied.has(key) && appliesHere(key)),
   )
 
-  // Drop anything whose prerequisites aren't effective, repeating until stable
+  // Drop anything whose prerequisites are not effective, repeating until stable
   // (removing `instance:read` removes `firewall:read`, which removes
   // `firewall:write`).
   let changed: boolean = true

@@ -13,7 +13,7 @@ import {
   tableFeatures,
 } from "@tanstack/react-table"
 
-// New in v9: declare the features this table uses — anything you don't
+// New in v9: declare the features this table uses — anything you do not
 // register is tree-shaken out of the bundle.
 export const features = tableFeatures({
   columnFilteringFeature,

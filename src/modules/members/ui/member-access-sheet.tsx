@@ -697,7 +697,7 @@ function MemberAccess({
               role="alert"
             >
               <p className="text-sm font-medium">
-                Access details couldn't be loaded.
+                Access details could not be loaded.
               </p>
               <Button
                 disabled={isFetching}
@@ -835,7 +835,7 @@ function MemberAccess({
               </Section>
 
               <Section
-                description="Permissions effective across the organization. Instance-only roles and overrides aren't included."
+                description="Permissions effective across the organization. Instance-only roles and overrides are not included."
                 summary={
                   data.effective.length > 0
                     ? plural(data.effective.length, "permission")

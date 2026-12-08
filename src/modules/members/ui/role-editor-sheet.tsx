@@ -274,7 +274,9 @@ function RoleEditor({
                           </span>
                           <span className="text-muted-foreground block text-xs leading-relaxed">
                             {definition.description}
-                            {lacking ? " (you don't have this permission)" : ""}
+                            {lacking
+                              ? " (you do not have this permission)"
+                              : ""}
                           </span>
                         </span>
                       </label>

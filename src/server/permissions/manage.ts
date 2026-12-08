@@ -22,7 +22,7 @@ export type ManageDenial =
  * Wheather `granterRoles` may change the access of `targetRoles`.
  *
  * - Nobody edits their own access
- * - Owners can't be edited
+ * - Owners can not be edited
  * - You can only edit members who rank below you
  */
 export function manageDenial(args: {
@@ -43,7 +43,7 @@ export function manageDenial(args: {
  * given scope. A binding or allow may only be created when this is empty, so
  * nobody can hand out more than they have.
  *
- * Permissions that don't apply at that scope (e.g. `instance:create` on an
+ * Permissions that do not apply at that scope (e.g. `instance:create` on an
  * instance) are ignored, because the resolver never grants then.
  */
 export function missingForGrant(args: {

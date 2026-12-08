@@ -47,7 +47,7 @@ function actor(ctx: {
   }
 }
 
-/** Keys can't be used to mint, list or revoke keys. */
+/** Keys can not be used to mint, list or revoke keys. */
 function rejectKeyAuth(viaApiKey: boolean) {
   if (viaApiKey) {
     throw new TRPCError({
