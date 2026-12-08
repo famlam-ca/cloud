@@ -9,7 +9,7 @@ export const PROVISION_QUEUE_KEY = "cloud-provision-queue"
 
 let provisionQueue: Queue | null = null
 
-function getProvisionQueue(): Queue {
+export function getProvisionQueue(): Queue {
   if (!provisionQueue) {
     const redis = getRedisClient()
     const connection = createNodeRedisClient(redis)

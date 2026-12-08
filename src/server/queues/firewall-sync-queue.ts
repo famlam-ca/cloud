@@ -7,7 +7,7 @@ export const FIREWALL_SYNC_QUEUE_KEY = "firewall-sync"
 
 let firewallSyncQueue: Queue | null = null
 
-function getFirewallSyncQueue(): Queue {
+export function getFirewallSyncQueue(): Queue {
   if (!firewallSyncQueue) {
     const redis = getRedisClient()
     const connection = createNodeRedisClient(redis)

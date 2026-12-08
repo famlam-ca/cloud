@@ -9,7 +9,7 @@ export const POWER_ACTION_QUEUE_KEY = "cloud-power-action-queue"
 
 let powerActionQueue: Queue | null = null
 
-function getPowerActionQueue(): Queue {
+export function getPowerActionQueue(): Queue {
   if (!powerActionQueue) {
     const redis = getRedisClient()
     const connection = createNodeRedisClient(redis)
