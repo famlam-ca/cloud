@@ -1,14 +1,26 @@
 import type { Icon as IconType } from "@tabler/icons-react"
 import {
+  IconBan,
+  IconBell,
+  IconBox,
   IconCalendarCancel,
   IconCalendarRepeat,
+  IconDatabase,
   IconDatabaseExport,
   IconKey,
+  IconListDetails,
+  IconLogout,
+  IconNetwork,
   IconServer2,
+  IconSettings,
   IconShieldLock,
+  IconSitemap,
   IconUser,
+  IconUserCheck,
   IconUserMinus,
   IconUserPlus,
+  IconUserShield,
+  IconUsersGroup,
   IconWall,
 } from "@tabler/icons-react"
 import { userSchema } from "better-auth"
@@ -63,6 +75,13 @@ function powerActionActivityLabel(action: InstancePowerActionEnum) {
       return "Performed power action"
   }
 }
+
+const adminNamedSchema = z.object({ name: z.string() })
+
+const adminQueueJobSchema = z.object({
+  jobId: z.string(),
+  queue: z.string(),
+})
 
 export const activityRegistry = {
   access_binding_added: activityType({
@@ -177,6 +196,14 @@ export const activityRegistry = {
     metadataSchema: z.object({ keyName: z.string() }),
     render: (m) => `Revoked API key ${m.keyName}`,
   }),
+  backup_schedulers_reconciled: activityType({
+    icon: IconDatabaseExport,
+    metadataSchema: z.object({
+      added: z.number(),
+      removed: z.number(),
+    }),
+    render: (m) => `Reconciled backup schedules (+${m.added} / -${m.removed})`,
+  }),
   firewall_rule_created: {
     icon: IconWall,
     metadataSchema: z.object({}),
@@ -226,6 +253,11 @@ export const activityRegistry = {
       instance: activityInstanceSchema,
     }),
     render: () => "Failed instance backup",
+  },
+  instance_backup_requested: {
+    icon: IconDatabaseExport,
+    metadataSchema: z.object({ instance: activityInstanceSchema }),
+    render: () => "Requested an immediate backup",
   },
   instance_backup_updated: activityType({
     icon: IconDatabaseExport,
@@ -323,10 +355,115 @@ export const activityRegistry = {
     }),
     render: (m) => `Invited ${m.email} as ${m.role}`,
   }),
+  ip_allocation_released: activityType({
+    icon: IconNetwork,
+    metadataSchema: z.object({ ipAddress: z.string() }),
+    render: (m) => `Released IP address ${m.ipAddress}`,
+  }),
   member_removed: activityType({
     icon: IconUserMinus,
     metadataSchema: z.object({ memberName: z.string() }),
     render: (m) => `Removed ${m.memberName} from the organization`,
+  }),
+  network_updated: activityType({
+    icon: IconSitemap,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Updated network ${m.name}`,
+  }),
+  notification_deleted: activityType({
+    icon: IconBell,
+    metadataSchema: z.object({ title: z.string() }),
+    render: (m) => `Deleted notification "${m.title}"`,
+  }),
+  notification_expired: activityType({
+    icon: IconBell,
+    metadataSchema: z.object({ title: z.string() }),
+    render: (m) => `Notification "${m.title}" expired`,
+  }),
+  notification_published: activityType({
+    icon: IconBell,
+    metadataSchema: z.object({ title: z.string() }),
+    render: (m) => `Published notification "${m.title}"`,
+  }),
+  notification_updated: activityType({
+    icon: IconBell,
+    metadataSchema: z.object({ title: z.string() }),
+    render: (m) => `Updated notification "${m.title}"`,
+  }),
+  organization_deleted: activityType({
+    icon: IconUsersGroup,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Deleted organization ${m.name}`,
+  }),
+  organization_renamed: activityType({
+    icon: IconUsersGroup,
+    metadataSchema: z.object({ from: z.string(), to: z.string() }),
+    render: (m) => `Renamed organization ${m.from} to ${m.to}`,
+  }),
+  os_release_created: activityType({
+    icon: IconDatabase,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Added release ${m.name}`,
+  }),
+  os_release_deleted: activityType({
+    icon: IconDatabase,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Deleted release ${m.name}`,
+  }),
+  os_release_updated: activityType({
+    icon: IconDatabase,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Updated release ${m.name}`,
+  }),
+  platform_setting_updated: activityType({
+    icon: IconSettings,
+    metadataSchema: z.object({
+      from: z.string(),
+      key: z.string(),
+      label: z.string(),
+      to: z.string(),
+    }),
+    render: (m) => `Changed ${m.label} from ${m.from} to ${m.to}`,
+  }),
+  queue_job_promoted: activityType({
+    icon: IconListDetails,
+    metadataSchema: adminQueueJobSchema,
+    render: (m) => `Ran delayed ${m.queue} job ${m.jobId} now`,
+  }),
+  queue_job_removed: activityType({
+    icon: IconListDetails,
+    metadataSchema: adminQueueJobSchema,
+    render: (m) => `Removed ${m.queue} job ${m.jobId}`,
+  }),
+  queue_job_retried: activityType({
+    icon: IconListDetails,
+    metadataSchema: adminQueueJobSchema,
+    render: (m) => `Retried ${m.queue} job ${m.jobId}`,
+  }),
+  queue_paused: activityType({
+    icon: IconListDetails,
+    metadataSchema: z.object({ queue: z.string() }),
+    render: (m) => `Paused the ${m.queue} queue`,
+  }),
+  queue_resumed: activityType({
+    icon: IconListDetails,
+    metadataSchema: z.object({ queue: z.string() }),
+    render: (m) => `Resumed the ${m.queue} queue`,
+  }),
+  resource_plan_created: activityType({
+    icon: IconBox,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Created resource plan ${m.name}`,
+  }),
+  resource_plan_deleted: activityType({
+    icon: IconBox,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Deleted resource plan ${m.name}`,
+  }),
+  resource_plan_updated: activityType({
+    icon: IconBox,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Updated resource plan ${m.name}`,
   }),
   ssh_key_deleted: {
     icon: IconKey,
@@ -348,6 +485,29 @@ export const activityRegistry = {
     metadataSchema: z.object({}),
     render: () => "Updated SSH key",
   },
+  template_created: activityType({
+    icon: IconDatabase,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Created template ${m.name}`,
+  }),
+  template_deleted: activityType({
+    icon: IconDatabase,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Deleted template ${m.name}`,
+  }),
+  template_updated: activityType({
+    icon: IconDatabase,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Updated template ${m.name}`,
+  }),
+  user_banned: activityType({
+    icon: IconBan,
+    metadataSchema: z.object({
+      name: z.string(),
+      reason: z.string().nullable(),
+    }),
+    render: (m) => `Banned ${m.name}`,
+  }),
   user_deleted: {
     icon: IconUser,
     metadataSchema: z.object({}),
@@ -361,6 +521,26 @@ export const activityRegistry = {
     }),
     render: (m) =>
       m.ipAddress ? `User logged in from ${m.ipAddress}` : "User logged in",
+  }),
+  user_role_changed: activityType({
+    icon: IconUserShield,
+    metadataSchema: z.object({
+      from: z.string(),
+      name: z.string(),
+      to: z.string(),
+    }),
+    render: (m) =>
+      `Changed ${m.name}'s platform role from ${m.from} to ${m.to}`,
+  }),
+  user_sessions_revoked: activityType({
+    icon: IconLogout,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Signed ${m.name} out everywhere`,
+  }),
+  user_unbanned: activityType({
+    icon: IconUserCheck,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Unbanned ${m.name}`,
   }),
   user_updated: {
     icon: IconUser,
