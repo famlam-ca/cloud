@@ -1,3 +1,91 @@
+# HHN Cloud
+
+Self-hosted compute platform on Proxmox. Stack: Next.js (App Router) + tRPC (with oRPC OpenAPI meta) + Drizzle/Postgres + BullMQ + Better Auth (organization plugin, API keys) with Authentik login. Only users from the Authentik directory can sign in, so every user already exists in the app's DB once they have logged in once.
+
+## Layout: feature modules
+
+Target architecture: everything that belongs to a feature lives in that feature's directory, `src/modules/<feature>/`, not only its UI. Only truly shared or cross-cutting code stays outside `modules`.
+
+```
+src/modules/<feature>/
+  api/          tRPC routers (api/routers/<name>.ts); input/output schemas live next to them or in schemas/
+  ui/           client components, split into small relocatable pieces
+  layout/       sidebar, header and sub-nav for the feature, if it has its own
+  hooks/        client hooks
+  helpers/      pure helpers
+  schemas/      zod schemas and types owned by the feature
+  queries/      shared server-side query functions
+  services/     business logic reused by routers and workers
+  queues/       BullMQ queues
+  workers/      BullMQ workers
+  tests/        unit and integration tests for the feature
+```
+
+Only create the folders a feature actually needs. Other features import from a module through its files, not through its internals' internals; if two features need the same thing, move it to a shared location instead of reaching across.
+
+What stays global (not feature-owned):
+
+- `src/app`: routes only. Pages stay thin: permission check, prefetch, render a module component.
+- `src/components/ui`: shared shadcn/Base UI primitives. `src/helpers`, `src/hooks`, `src/lib`, `src/constants`: shared utilities.
+- `src/server/api/init.ts` and `root.ts`: tRPC setup. `root.ts` only registers routers imported from modules.
+- `src/server/db/schema.ts` and `drizzle/`: schema and migrations.
+- `src/server/auth`: Better Auth setup.
+- `src/server/permissions`: the permission engine (registry, roles, resolver, guards, rank rules) is cross-cutting and stays central.
+
+The repo is mid-migration. Many features still have server code in `src/server/{api/routers,queries,services,queues,workers}` and `src/schemas`. Rules for agents:
+
+- New features follow the module layout from the start.
+- When you substantially change an existing feature, say whether it should move into its module, but do not move files unless asked; moves go in their own change so diffs stay reviewable.
+- Never leave a feature half-moved. A move updates every import, `root.ts`, tests and this file in the same change.
+
+## Tests
+
+- Each feature's tests live in `src/modules/<feature>/tests/` where there is something worth testing: pure logic as unit tests, procedures and permissions as integration tests against a real Postgres.
+- Integration tests need `TEST_DATABASE_URL`; without it they are skipped. Say so if you could not run them.
+
+## Commands
+
+- `bunx vp fmt src`, `bunx vp lint src`, `bunx tsc --noEmit`, `bunx vp test run` (or `vp check` + `vp test`).
+- New migration: `SKIP_ENV_VALIDATION=1 DATABASE_URL=postgres://x@localhost/x bunx drizzle-kit generate`. Never hand-edit generated SQL or snapshots; if a migration could fail on existing data, say so in the summary.
+
+## Permissions (scoped RBAC with deny overrides)
+
+- A permission is `resource:action` in `src/server/permissions/registry.ts` with `label`, `description`, `requires` (prerequisites) and `scopes` (`org` and/or `instance`). Adding a feature means adding its permissions here first, then to the built-in roles in `roles.ts` only where they should be default.
+- Every tRPC procedure that touches org data must authorize server-side with `assertCan` (or the instance helpers such as `instanceFilter`). UI gating is cosmetic and never a substitute.
+- Error semantics: `NOT_FOUND` when the caller should not know a resource exists, `FORBIDDEN` when they can see it but cannot act on it.
+- Members, bindings and overrides are managed through `access` router rank rules (`manageDenial`, `roleChangeDenial`, `missingForGrant`). A user can never grant what they do not hold or manage someone of equal or higher rank.
+- API keys act as their creator (`ctx.viaApiKey`); they stop working when the creator leaves the org.
+- UI: hide tabs/actions the user cannot use (read permissions from `api.access.forOrg`). A direct URL visit must show the "Missing permission: <permission>" page via `requireOrgPermission` in the page.
+- Better Auth's own HTTP endpoints bypass our resolver. Anything that mutates orgs, members, invitations or roles through Better Auth must be added to `disabledPaths` in `src/server/auth/index.ts`, and the equivalent done in a tRPC router that checks permissions. Sessions are not in the DB (secondary storage), so server code cannot reset a session's active org.
+- Every new permission or guard gets integration test coverage: allowed, denied, deny override, cross-org isolation. Tests for the engine itself live in `src/server/permissions/tests`; tests for a feature's procedures live in that feature's `tests/` directory.
+
+## tRPC conventions
+
+- Routers live in the feature's `api/routers/` and are registered in `src/server/api/root.ts`. Use `protectedProcedure`, `.meta(toTRPCMeta(openapi({...})))`, `.input(...)` and `.output(...)` on every procedure, and scope by `ctx.organizationId`.
+- Mutations that matter write to the activity log with `logActivity` and a type registered in `src/schemas/activity.ts` (with label, icon, and reference type). The activity registry stays central because the activity feed renders every feature's entries.
+- Invitations are limited to existing users, accepted/declined in-app; no email sending.
+
+## UI conventions
+
+- Components are shadcn-style on Base UI (`@/components/ui/*`). A Button rendered as a link needs `nativeButton={false}`: `<Button nativeButton={false} render={<Link href=... />}>`. `DialogTrigger render={...}` takes a normal Button; Select needs `SelectValue` children for the label. Use theme tokens, not hardcoded colours.
+- Do not put every sub-feature of a feature on one page. Use dedicated routes, tabs, sheets or dialogs: list page links to a dedicated create/edit page (like instances), and sub-features get their own route with a shared sub-nav. Creation behind a dialog is fine (API keys and SSH keys are the accepted exceptions). Don't add inline forms below lists.
+- Destructive actions confirm with `AlertDialog`. Every list needs a loading skeleton and an empty state. Layouts must work down to phone width.
+- Prefetch server-side with `HydrateClient` + `api.<proc>.prefetch()` and read with `useSuspenseQuery` where the page prefetches.
+
+## Code style gotchas
+
+- Oxlint `perfectionist` is on: object keys (including tRPC router keys) are naturally sorted, and imports are ordered. Run `bunx vp lint src` and fix instead of disabling rules.
+- After writing template literals, check that `${...}` survived intact.
+- No `import("...")` type annotations; use `import type`.
+
+## Definition of done
+
+1. Format, lint and `tsc` are clean; tests pass (or you state why they could not run).
+2. New permissions are in the registry, enforced in the router, reflected in the UI, and tested.
+3. Schema changes have a generated migration.
+4. For UI work, the page was opened at desktop and phone width, including a low-permission user and the direct-URL denial page.
+5. The summary lists what changed, anything the owner should double-check, and known caveats.
+
 <!--VITE PLUS START-->
 
 # Using Vite+, the Unified Toolchain for the Web
