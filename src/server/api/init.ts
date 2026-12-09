@@ -41,7 +41,9 @@ export const createCallerFactory = t.createCallerFactory
 const timingMiddleware = t.middleware(async ({ next, path }) => {
   const start = Date.now()
 
-  if (t._config.isDev) {
+  // Simulated latency for local development only; tRPC's isDev is also true
+  // under Vitest (NODE_ENV=test), where it would only slow the suite down.
+  if (t._config.isDev && process.env.NODE_ENV !== "test") {
     const waitMS = Math.floor(Math.random() * 400) + 100
     await new Promise((resolve) => setTimeout(resolve, waitMS))
   }
