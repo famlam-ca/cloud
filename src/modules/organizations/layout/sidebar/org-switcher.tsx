@@ -19,7 +19,10 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import {
@@ -79,22 +82,26 @@ function OrgInfo({ org, showControls = false }: OrgSwitcherProps) {
   })
 
   return (
-    <div className="relative flex w-full items-center gap-2">
-      <Avatar>
+    <div className="relative flex w-full items-center gap-3">
+      <Avatar className="after:border-foreground/5">
         <AvatarImage alt={org.name} src={org.logo || undefined} />
-        <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">
+        <AvatarFallback className="bg-primary/10 text-primary! font-heading font-semibold uppercase">
           {org.name.charAt(0)}
         </AvatarFallback>
       </Avatar>
-      <div className="flex flex-1 flex-col gap-0.5 leading-none">
-        <span className="font-medium block truncate">{org.name}</span>
-        <span className="text-muted-foreground block truncate">{org.slug}</span>
+      <div className="flex flex-1 flex-col gap-1 leading-none normal-case tracking-normal">
+        <span className="text-foreground! block truncate text-sm font-medium">
+          {org.name}
+        </span>
+        <span className="text-muted-foreground! block truncate text-xs font-normal">
+          {org.slug}
+        </span>
       </div>
       {showControls && (
         <>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-y-2 -right-3 z-10 hidden w-35 bg-linear-to-l from-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-popover))] via-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-popover))] via-75% to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 md:block"
+            className="pointer-events-none absolute -inset-y-2 -right-3 z-10 hidden w-35 bg-linear-to-l from-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-popover))] via-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-popover))] via-75% to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 md:block rounded-md"
           />
           <span
             className={cn(
@@ -228,19 +235,25 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
               <DropdownMenuTrigger
                 render={
                   <SidebarMenuButton
-                    className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                    className="bg-card ring-foreground/5 hover:ring-primary/30 data-popup-open:ring-primary/30 h-13 rounded-xl px-2.5 shadow-sm ring-1 transition-shadow hover:bg-card hover:shadow-md data-popup-open:bg-card group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:ring-0"
                     size="lg"
+                    tooltip={activeOrg.name}
                   />
                 }
               >
                 <OrgInfo org={activeOrg} />
-                <ChevronsUpDown className="ml-auto" />
+                <ChevronsUpDown className="text-muted-foreground ml-auto" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
                 className="w-(--anchor-width) md:w-[min(20rem,calc(100vw-2rem))]"
                 side={isMobile ? "bottom" : "right"}
               >
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="font-medium tracking-normal normal-case">
+                    Organizations
+                  </DropdownMenuLabel>
+                </DropdownMenuGroup>
                 <div className="max-h-72 scroll-fade scrollbar-none overflow-y-auto">
                   {(error || queryError) && (
                     <DropdownMenuItem className="text-destructive cursor-not-allowed">
@@ -258,9 +271,9 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
                     orgs.map((org) => (
                       <DropdownMenuItem
                         className={cn(
-                          "normal-case group",
+                          "group normal-case",
                           org.slug === activeOrg?.slug &&
-                            "bg-sidebar-accent text-sidebar-accent-foreground",
+                            "bg-primary/5 ring-primary/20 ring-1 ring-inset",
                         )}
                         key={org.slug}
                         onClick={() => void switchOrganization(org.slug)}
@@ -270,17 +283,16 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
                     ))}
                 </div>
 
+                <DropdownMenuSeparator />
                 <DropdownMenuItem
-                  className="border-t border-t-border mt-2"
+                  className="text-sm tracking-normal normal-case"
                   closeOnClick={false}
                   onClick={() => setOpenCreateOrg(true)}
                 >
-                  <span className="flex items-center justify-center size-5 rounded bg-sidebar-primary text-sidebar-primary-foreground">
-                    <IconPlus />
+                  <span className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                    <IconPlus className="size-4" />
                   </span>
-                  <p className="text-sm text-muted-foreground">
-                    Create Organization
-                  </p>
+                  Create organization
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
