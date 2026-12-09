@@ -10,7 +10,7 @@ import {
 import type { Organization } from "better-auth/plugins"
 import { cn } from "cn"
 import { ChevronsUpDown } from "lucide-react"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
 
@@ -41,6 +41,25 @@ import { DeleteOrgModal } from "@/modules/organizations/ui/modals/delete-modal"
 import { UpdateOrgModal } from "@/modules/organizations/ui/modals/update-modal"
 
 type OrganizationSummary = Pick<Organization, "id" | "name" | "slug" | "logo">
+
+const RESOURCE_SECTIONS = new Set(["activity", "instances"])
+const STATIC_RESOURCE_CHILDREN = new Set(["create"])
+
+function getSwitchPath(pathname: string, targetSlug: string) {
+  const [orgs, , ...rest] = pathname.split("/").filter(Boolean)
+  if (orgs !== "orgs") return `/orgs/${targetSlug}`
+
+  const [section, child] = rest
+  const keep =
+    section &&
+    RESOURCE_SECTIONS.has(section) &&
+    child &&
+    !STATIC_RESOURCE_CHILDREN.has(child)
+      ? [section]
+      : rest
+
+  return ["", "orgs", targetSlug, ...keep].join("/")
+}
 
 interface OrgSwitcherProps {
   org: OrganizationSummary
@@ -174,6 +193,7 @@ function OrgInfo({ org, showControls = false }: OrgSwitcherProps) {
 export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
   const router = useRouter()
   const utils = api.useUtils()
+  const pathname = usePathname()
   const isMobile = useIsMobile()
 
   const [open, setOpen] = React.useState(false)
@@ -211,7 +231,7 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
       if (nextOrg) setActiveOrg(nextOrg)
       // TODO: Scope this correctly if it causes load time issues.
       await utils.invalidate()
-      router.push(`/orgs/${orgSlug}`)
+      router.push(getSwitchPath(pathname, orgSlug))
     }
   }
 
