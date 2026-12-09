@@ -1,0 +1,200 @@
+"use client"
+
+import { IconCircleCheck, IconCircleX, IconTrash } from "@tabler/icons-react"
+import { cn } from "cn"
+import type { Route } from "next"
+import Link from "next/link"
+import * as React from "react"
+import { toast } from "sonner"
+
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
+import { plural } from "@/helpers/plural"
+import { api } from "@/lib/api/client"
+import { organizationPath } from "@/lib/organization-path"
+import { useSwitchOrganization } from "@/modules/organizations/hooks/use-switch-organization"
+
+interface Check {
+  detail?: string
+  done: boolean
+  href: Route
+  label: string
+}
+
+function ChecklistItem({ check }: { check: Check }) {
+  const Icon = check.done ? IconCircleCheck : IconCircleX
+  return (
+    <li className="flex items-start gap-2 text-sm">
+      <Icon
+        aria-label={check.done ? "Done" : "Blocking"}
+        className={cn(
+          "mt-0.5 size-4 shrink-0",
+          check.done ? "text-muted-foreground" : "text-destructive",
+        )}
+      />
+      <div className="min-w-0">
+        {check.done ? (
+          <span className="text-muted-foreground">{check.label}</span>
+        ) : (
+          <Link
+            className="font-medium underline-offset-4 hover:underline"
+            href={check.href}
+          >
+            {check.label}
+          </Link>
+        )}
+        {!check.done && check.detail && (
+          <p className="text-muted-foreground truncate" title={check.detail}>
+            {check.detail}
+          </p>
+        )}
+      </div>
+    </li>
+  )
+}
+
+export function OrgDangerZone() {
+  const utils = api.useUtils()
+  const [org] = api.organization.get.useSuspenseQuery()
+  const [blockers] = api.organization.deletionBlockers.useSuspenseQuery()
+  const { switchTo } = useSwitchOrganization()
+
+  const [open, setOpen] = React.useState(false)
+  const [confirmation, setConfirmation] = React.useState("")
+
+  const remove = api.organization.delete.useMutation({
+    onError(error) {
+      toast.error(error.message)
+      void utils.organization.deletionBlockers.invalidate()
+    },
+    async onSuccess() {
+      toast.success(`Deleted ${org.name}`)
+      // Deleting re-points the default of anyone who had this org.
+      const next = await utils.organization.getDefault
+        .fetch(undefined, { staleTime: 0 })
+        .catch(() => null)
+      const fallback =
+        next ??
+        (await utils.organization.list.fetch(undefined, { staleTime: 0 }))[0]
+      if (fallback) await switchTo(fallback.slug)
+    },
+  })
+
+  const matches = confirmation.trim() === org.name
+  const stranded = blockers.strandedMembers
+  const checks: Check[] = [
+    {
+      done: blockers.activeInstanceCount === 0,
+      href: organizationPath(org.slug, "instances"),
+      label:
+        blockers.activeInstanceCount === 0
+          ? "No active instances"
+          : `${plural(blockers.activeInstanceCount, "active instance")} left`,
+    },
+    {
+      detail: stranded.map((m) => m.name).join(", "),
+      done: stranded.length === 0,
+      href: organizationPath(org.slug, "members"),
+      label:
+        stranded.length === 0
+          ? "Every member belongs to another organization"
+          : `${plural(stranded.length, "member")} would have no organization left`,
+    },
+  ]
+  const ready = checks.every((c) => c.done)
+
+  return (
+    <Card className="ring-destructive/30" size="sm">
+      <CardHeader>
+        <CardTitle className="text-destructive">Danger zone</CardTitle>
+        <CardDescription>Actions here can not be undone.</CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <p className="font-medium">Delete this organization</p>
+          <p className="text-muted-foreground max-w-prose text-sm">
+            API keys, SSH keys, roles and activity are removed with it.
+          </p>
+          <ul className="flex flex-col gap-1.5 pt-2">
+            {checks.map((check) => (
+              <ChecklistItem check={check} key={check.href} />
+            ))}
+          </ul>
+        </div>
+        <AlertDialog
+          onOpenChange={(next) => {
+            if (remove.isPending) return
+            setOpen(next)
+            if (!next) setConfirmation("")
+          }}
+          open={open}
+        >
+          <AlertDialogTrigger
+            render={
+              <Button
+                className="shrink-0"
+                disabled={!ready}
+                variant="destructive"
+              />
+            }
+          >
+            <IconTrash />
+            Delete organization
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete {org.name}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently removes the organization for every member.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <Field>
+              <FieldLabel htmlFor="confirm-org-name">
+                Type <span className="font-mono">{org.name}</span> to confirm
+              </FieldLabel>
+              <Input
+                autoComplete="off"
+                disabled={remove.isPending}
+                id="confirm-org-name"
+                onChange={(e) => setConfirmation(e.target.value)}
+                value={confirmation}
+              />
+            </Field>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={remove.isPending}>
+                Cancel
+              </AlertDialogCancel>
+              <Button
+                disabled={!matches || remove.isPending}
+                onClick={() => remove.mutate({ id: org.id })}
+                variant="destructive"
+              >
+                {remove.isPending && <Spinner />}
+                Delete organization
+              </Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardContent>
+    </Card>
+  )
+}

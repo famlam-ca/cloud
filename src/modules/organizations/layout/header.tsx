@@ -69,7 +69,7 @@ function useCrumbs(org: Pick<Organization, "name" | "slug">): Crumb[] {
   if (pathname.startsWith("/u/")) {
     const [, , page] = pathname.split("/")
     return [
-      { href: "/u/account" as Route, label: "You" },
+      { href: "/u" as Route, label: "You" },
       ...(page
         ? [{ href: pathname as Route, label: SEGMENT_LABELS[page] ?? page }]
         : []),
@@ -118,12 +118,10 @@ export function DashboardHeader({ org, session }: DashboardHeaderProps) {
           {crumbs.map((crumb, index) => {
             const isLast = index === crumbs.length - 1
             return (
-              <React.Fragment key={crumb.href}>
+              <React.Fragment key={index}>
                 {index > 0 && <BreadcrumbSeparator />}
                 <BreadcrumbItem
-                  className={
-                    isLast ? "min-w-0" : "max-sm:hidden [&:first-child]:flex"
-                  }
+                  className={isLast ? "min-w-0" : "max-sm:hidden first:flex"}
                 >
                   {isLast ? (
                     <BreadcrumbPage className="truncate font-medium">

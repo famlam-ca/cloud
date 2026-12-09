@@ -21,13 +21,24 @@ export const createOrganizationSchema = insertOrganizationSchema.pick({
   name: true,
 })
 
-export const updateOrganizationSchema = selectOrganizationSchema
-  .pick({
-    logo: true,
-    name: true,
+export const organizationNameSchema = z
+  .string()
+  .trim()
+  .min(1, "Name is required")
+  .max(60, "Name must be at most 60 characters")
+
+/** An https image URL, or empty to clear the logo. */
+export const organizationLogoSchema = z.union([
+  z.url({ error: "Must be an https:// URL", protocol: /^https$/ }),
+  z.literal(""),
+])
+
+export const updateOrganizationSchema = z
+  .object({
+    id: z.string().min(1),
+    logo: organizationLogoSchema.nullish(),
+    name: organizationNameSchema.optional(),
   })
-  .partial()
-  .extend({ id: z.string().min(1) })
   .refine(
     (data) => data.name !== undefined || data.logo !== undefined,
     "At least one of 'name' or 'logo' must be provided",

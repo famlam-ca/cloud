@@ -100,6 +100,7 @@ export function DashboardSidebar({
 
   const canViewMembers = has("access:read")
   const canViewActivity = has("activity:read")
+  const canEditOrg = has("organization:update")
   const canViewSshKeys = has("sshKey:read")
   const canCreateSshKeys = has("sshKey:create")
   const canCreateInstances = has("instance:create") && has("sshKey:read")
@@ -250,14 +251,16 @@ export function DashboardSidebar({
           ]
         : []),
     ],
-    settings: [
-      {
-        href: "/u/settings",
-        icon: IconSettings2,
-        isActive: pathname.startsWith("/u/settings"),
-        label: "General Settings",
-      },
-    ],
+    settings: canEditOrg
+      ? [
+          {
+            href: orgPath("settings"),
+            icon: IconSettings2,
+            isActive: pathname.startsWith(orgPath("settings")),
+            label: "General Settings",
+          },
+        ]
+      : [],
   }
 
   return (
@@ -298,11 +301,13 @@ export function DashboardSidebar({
           items={NAV_ITEMS.main}
           title="Organization"
         />
-        <MainNav
-          className={NAV_CLASSES}
-          items={NAV_ITEMS.settings}
-          title="Settings"
-        />
+        {NAV_ITEMS.settings.length > 0 && (
+          <MainNav
+            className={NAV_CLASSES}
+            items={NAV_ITEMS.settings}
+            title="Settings"
+          />
+        )}
       </SidebarContent>
       <SidebarFooter className="px-0">
         <FooterNav

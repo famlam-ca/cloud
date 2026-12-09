@@ -1,0 +1,306 @@
+import { sql } from "drizzle-orm"
+/**
+ * Organization settings (`organization.update`, `organization.delete`,
+ * `organization.deletionBlockers`) and
+ * the account page (`account.me`) against a real Postgres. Skipped unless
+ * TEST_DATABASE_URL points at a migrated database. Creates its own
+ * organizations and users and deletes them again.
+ *
+ *   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/hhn_test \
+ *     bunx vp test run src/modules/organizations/tests
+ */
+import { randomUUID } from "node:crypto"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test"
+
+import type * as AccountModule from "@/modules/account/api/routers/account"
+import type * as OrganizationModule from "@/modules/organizations/api/routers/organization"
+import type * as InitModule from "@/server/api/init"
+import type * as DbModule from "@/server/db"
+
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL
+
+vi.mock("@/env", () => ({
+  env: {
+    DATABASE_URL: TEST_DATABASE_URL,
+    NEXT_PUBLIC_PROXMOX_CLOUD_VM_VMID_RANGE: [1, 2_000_000],
+    NEXT_PUBLIC_PROXMOX_TEMPLATE_VMID_RANGE: [1, 2_000_000],
+    NODE_ENV: "test",
+    OAUTH_DISCOVERY_URL:
+      "https://auth.example.test/application/o/hhn/.well-known/openid-configuration",
+  },
+}))
+vi.mock("@/server/auth", () => ({ auth: { api: {} } }))
+vi.mock("@/lib/redis", () => ({
+  getRedisClient: () => ({ del: async () => 0 }),
+}))
+
+type Person = "admin" | "member" | "outsider" | "owner"
+
+describe.skipIf(!TEST_DATABASE_URL)(
+  "organization settings against Postgres",
+  () => {
+    const run = randomUUID().slice(0, 8)
+    const orgA = `set-org-a-${run}`
+    const orgB = `set-org-b-${run}`
+    const orgC = `set-org-c-${run}`
+    const userId = (person: Person) => `set-${person}-${run}`
+    const memberId = (person: Person, organizationId: string) =>
+      `m-${userId(person)}-${organizationId}`
+
+    let db: (typeof DbModule)["db"]
+    let accountRouter: (typeof AccountModule)["accountRouter"]
+    let organizationRouter: (typeof OrganizationModule)["organizationRouter"]
+    let createCallerFactory: (typeof InitModule)["createCallerFactory"]
+
+    function context(person: Person, organizationId: string) {
+      const id = userId(person)
+      return {
+        db,
+        headers: new Headers(),
+        session: {
+          session: { activeOrganizationId: organizationId, userId: id },
+          user: { email: `${id}@example.test`, id, image: null, name: id },
+        },
+      } as never
+    }
+
+    const org = (person: Person, organizationId = orgA) =>
+      createCallerFactory(organizationRouter)(context(person, organizationId))
+    const account = (person: Person) =>
+      createCallerFactory(accountRouter)(context(person, orgA))
+
+    async function makeUser(person: Person) {
+      const id = userId(person)
+      await db.execute(
+        sql`insert into "user" (id, name, email) values (${id}, ${id}, ${`${id}@example.test`})`,
+      )
+    }
+
+    async function join(person: Person, organizationId: string, role: string) {
+      await db.execute(
+        sql`insert into member (id, organization_id, user_id, role) values (${memberId(person, organizationId)}, ${organizationId}, ${userId(person)}, ${role})`,
+      )
+    }
+
+    async function override(
+      person: Person,
+      permission: string,
+      effect: "allow" | "deny",
+    ) {
+      const id = randomUUID()
+      await db.execute(
+        sql`insert into access_override (id, member_id, permission, effect) values (${id}, ${memberId(person, orgA)}, ${permission}, ${effect})`,
+      )
+      return async () => {
+        await db.execute(sql`delete from access_override where id = ${id}`)
+      }
+    }
+
+    beforeAll(async () => {
+      ;({ db } = await import("@/server/db"))
+      ;({ accountRouter } =
+        await import("@/modules/account/api/routers/account"))
+      ;({ organizationRouter } =
+        await import("@/modules/organizations/api/routers/organization"))
+      ;({ createCallerFactory } = await import("@/server/api/init"))
+
+      await db.execute(
+        sql`insert into organization (id, name, slug) values (${orgA}, 'A', ${orgA}), (${orgB}, 'B', ${orgB}), (${orgC}, 'C', ${orgC})`,
+      )
+      for (const person of ["owner", "admin", "member", "outsider"] as const) {
+        await makeUser(person)
+      }
+      await join("owner", orgA, "owner")
+      await join("admin", orgA, "admin")
+      await join("member", orgA, "member")
+      await join("outsider", orgB, "owner")
+      await db.execute(
+        sql`update "user" set default_organization_id = ${orgA} where id = ${userId("owner")}`,
+      )
+    })
+
+    afterAll(async () => {
+      if (!db) return
+      await db.execute(
+        sql`delete from activity where reference_id in (${orgA}, ${orgB}, ${orgC})`,
+      )
+      await db.execute(
+        sql`delete from organization where id in (${orgA}, ${orgB}, ${orgC})`,
+      )
+      await db.execute(
+        sql`delete from "user" where email like ${`%-${run}@example.test`}`,
+      )
+    })
+
+    describe("update", () => {
+      it("lets owners and admins rename the org and logs it", async () => {
+        const updated = await org("admin").update({ id: orgA, name: "Renamed" })
+        expect(updated).toMatchObject({ id: orgA, name: "Renamed", slug: orgA })
+
+        const [entry] = await db.execute(
+          sql`select metadata from activity where reference_id = ${orgA} and type = 'organization_renamed'`,
+        )
+        expect(entry?.metadata).toEqual({ from: "A", to: "Renamed" })
+
+        await org("owner").update({ id: orgA, name: "A" })
+      })
+
+      it("sets and clears the logo, and only accepts https URLs", async () => {
+        const set = await org("owner").update({
+          id: orgA,
+          logo: "https://cdn.example.test/logo.png",
+        })
+        expect(set.logo).toBe("https://cdn.example.test/logo.png")
+        expect(
+          (await org("owner").update({ id: orgA, logo: "" })).logo,
+        ).toBeNull()
+
+        await expect(
+          org("owner").update({ id: orgA, logo: "http://insecure.test/x.png" }),
+        ).rejects.toMatchObject({ code: "BAD_REQUEST" })
+        await expect(
+          org("owner").update({ id: orgA, name: "   " }),
+        ).rejects.toMatchObject({ code: "BAD_REQUEST" })
+      })
+
+      it("forbids members without organization:update", async () => {
+        await expect(
+          org("member").update({ id: orgA, name: "Nope" }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" })
+      })
+
+      it("honours allow and deny overrides", async () => {
+        const removeAllow = await override(
+          "member",
+          "organization:update",
+          "allow",
+        )
+        await expect(
+          org("member").update({ id: orgA, name: "By member" }),
+        ).resolves.toMatchObject({ name: "By member" })
+        await removeAllow()
+
+        const removeDeny = await override(
+          "admin",
+          "organization:update",
+          "deny",
+        )
+        await expect(
+          org("admin").update({ id: orgA, name: "Denied" }),
+        ).rejects.toMatchObject({ code: "FORBIDDEN" })
+        await removeDeny()
+
+        await org("owner").update({ id: orgA, name: "A" })
+      })
+
+      it("hides other organizations", async () => {
+        await expect(
+          org("outsider", orgB).update({ id: orgA, name: "Hijacked" }),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" })
+        // Even with orgA as the active org in the session.
+        await expect(
+          org("outsider", orgA).update({ id: orgA, name: "Hijacked" }),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" })
+      })
+    })
+
+    describe("deletionBlockers", () => {
+      it("lists members who have no other organization", async () => {
+        const blockers = await org("owner").deletionBlockers()
+        expect(blockers.activeInstanceCount).toBe(0)
+        expect(blockers.strandedMembers.map((m) => m.id).sort()).toEqual(
+          (["admin", "member", "owner"] as const).map(userId).sort(),
+        )
+      })
+
+      it("forbids members without organization:delete", async () => {
+        await expect(org("member").deletionBlockers()).rejects.toMatchObject({
+          code: "FORBIDDEN",
+        })
+      })
+
+      it("respects a deny override on organization:delete", async () => {
+        const removeDeny = await override(
+          "admin",
+          "organization:delete",
+          "deny",
+        )
+        await expect(org("admin").deletionBlockers()).rejects.toMatchObject({
+          code: "FORBIDDEN",
+        })
+        await removeDeny()
+      })
+
+      it("hides other organizations", async () => {
+        await expect(
+          org("outsider", orgA).deletionBlockers(),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" })
+      })
+    })
+
+    describe("delete", () => {
+      it("forbids members, hides the org from outsiders", async () => {
+        await expect(org("member").delete({ id: orgA })).rejects.toMatchObject({
+          code: "FORBIDDEN",
+        })
+        await expect(
+          org("outsider", orgB).delete({ id: orgA }),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" })
+      })
+
+      it("refuses while a member would be left without an organization", async () => {
+        await expect(org("owner").delete({ id: orgA })).rejects.toMatchObject({
+          code: "CONFLICT",
+        })
+      })
+
+      it("respects a deny override on organization:delete", async () => {
+        // Owners can never be locked out; admins can.
+        const removeDeny = await override(
+          "admin",
+          "organization:delete",
+          "deny",
+        )
+        await expect(org("admin").delete({ id: orgA })).rejects.toMatchObject({
+          code: "FORBIDDEN",
+        })
+        await removeDeny()
+      })
+
+      it("deletes once everyone has somewhere else to go, and re-points defaults", async () => {
+        for (const person of ["owner", "admin", "member"] as const) {
+          await join(person, orgC, "member")
+        }
+
+        await expect(org("owner").delete({ id: orgA })).resolves.toEqual({
+          id: orgA,
+          name: "A",
+        })
+
+        const [owner] = await db.execute(
+          sql`select default_organization_id from "user" where id = ${userId("owner")}`,
+        )
+        expect(owner?.default_organization_id).toBe(orgC)
+
+        const [entry] = await db.execute(
+          sql`select organization_id, metadata from activity where reference_id = ${orgA} and type = 'organization_deleted'`,
+        )
+        expect(entry).toMatchObject({
+          metadata: { name: "A" },
+          organization_id: null,
+        })
+      })
+    })
+
+    describe("account.me", () => {
+      it("returns only the caller's own memberships", async () => {
+        const me = await account("outsider").me()
+        expect(me.user.id).toBe(userId("outsider"))
+        expect(me.user.isPlatformAdmin).toBe(false)
+        expect(me.memberships.map((m) => m.id)).toEqual([orgB])
+        expect(me.memberships[0]?.role).toBe("Owner")
+        expect(me.directoryUrl).toBe("https://auth.example.test/if/user/")
+      })
+    })
+  },
+)

@@ -395,6 +395,14 @@ export const activityRegistry = {
     metadataSchema: adminNamedSchema,
     render: (m) => `Deleted organization ${m.name}`,
   }),
+  organization_logo_updated: activityType({
+    icon: IconUsersGroup,
+    metadataSchema: z.object({ removed: z.boolean() }),
+    render: (m) =>
+      m.removed
+        ? "Removed the organization logo"
+        : "Changed the organization logo",
+  }),
   organization_renamed: activityType({
     icon: IconUsersGroup,
     metadataSchema: z.object({ from: z.string(), to: z.string() }),

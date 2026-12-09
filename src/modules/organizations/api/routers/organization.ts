@@ -8,12 +8,17 @@ import * as z from "zod"
 import { GLOBAL_API_KEY_CONFIG_ID } from "@/constants/auth"
 import { slugify } from "@/lib/slugify"
 import { toTRPCError } from "@/lib/to-trpc-error"
+import { logActivity } from "@/modules/activity/services/activity"
 import {
   createOrganizationSchema,
   deleteOrganizationSchema,
   selectOrganizationSchema,
   updateOrganizationSchema,
 } from "@/modules/organizations/schemas/organization"
+import {
+  deleteOrganization,
+  findDeletionBlockers,
+} from "@/modules/organizations/services/organization"
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
 import { auth } from "@/server/auth"
 import {
@@ -30,6 +35,7 @@ import {
   user as userTable,
 } from "@/server/db/schema"
 import { isUniqueConstraintError } from "@/server/db/utils"
+import { assertCan } from "@/server/permissions/guard"
 import { loadAccessInput } from "@/server/permissions/load"
 import type { PermissionKey } from "@/server/permissions/registry"
 import {
@@ -118,21 +124,15 @@ export const organizationRouter = createTRPCRouter({
       ),
     )
     .input(deleteOrganizationSchema)
-    .output(
-      selectOrganizationSchema.pick({ logo: true, name: true, slug: true }),
-    )
+    .output(selectOrganizationSchema.pick({ id: true, name: true }))
     .mutation(async ({ ctx, input }) => {
-      let org
-      try {
-        org = await auth.api.deleteOrganization({
-          body: { organizationId: input.id },
-          headers: ctx.headers,
-        })
-      } catch (error) {
-        if (error instanceof APIError) throw toTRPCError(error)
-        throw error
-      }
+      await assertCan({
+        organizationId: input.id,
+        permission: "organization:delete",
+        userId: ctx.session.session.userId,
+      })
 
+      const org = await deleteOrganization(ctx.db, input.id)
       if (!org) {
         throw new TRPCError({
           code: "NOT_FOUND",
@@ -140,11 +140,49 @@ export const organizationRouter = createTRPCRouter({
         })
       }
 
-      return {
-        logo: org.logo ?? null,
-        name: org.name,
-        slug: org.slug,
-      }
+      // The org's own activity is gone with it, so this is platform-level.
+      await logActivity(ctx.db, "organization_deleted", {
+        actorId: ctx.session.session.userId,
+        actorSnapshot: ctx.session.user,
+        actorType: "user",
+        channel: "api",
+        metadata: { name: org.name },
+        organizationId: null,
+        referenceId: org.id,
+        referenceType: "organization",
+      })
+
+      return org
+    }),
+
+  deletionBlockers: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "GET",
+          path: "/organization/deletion-blockers",
+          summary:
+            "List what currently prevents the active organization from being deleted",
+          tags: ["Organization"],
+        }),
+      ),
+    )
+    .output(
+      z.object({
+        activeInstanceCount: z.number(),
+        strandedMembers: z.array(
+          z.object({ id: z.string(), name: z.string() }),
+        ),
+      }),
+    )
+    .query(async ({ ctx }) => {
+      await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "organization:delete",
+        userId: ctx.session.session.userId,
+      })
+
+      return findDeletionBlockers(ctx.db, ctx.organizationId)
     }),
 
   get: protectedProcedure
@@ -167,18 +205,21 @@ export const organizationRouter = createTRPCRouter({
         .optional(),
     )
     .output(
-      selectOrganizationSchema.pick({
-        id: true,
-        logo: true,
-        name: true,
-        slug: true,
-      }),
+      selectOrganizationSchema
+        .pick({ id: true, logo: true, name: true, slug: true })
+        .extend({ createdAt: z.date() }),
     )
     .query(async ({ ctx, input }) => {
       const organizationId = input?.id || ctx.organizationId
 
       const organization = await ctx.db.query.organization.findFirst({
-        columns: { id: true, logo: true, name: true, slug: true },
+        columns: {
+          createdAt: true,
+          id: true,
+          logo: true,
+          name: true,
+          slug: true,
+        },
         where: (org, { eq }) =>
           and(
             input?.slug ? eq(org.slug, input.slug) : eq(org.id, organizationId),
@@ -506,38 +547,75 @@ export const organizationRouter = createTRPCRouter({
     )
     .input(updateOrganizationSchema)
     .output(
-      selectOrganizationSchema.pick({ logo: true, name: true, slug: true }),
+      selectOrganizationSchema.pick({
+        id: true,
+        logo: true,
+        name: true,
+        slug: true,
+      }),
     )
     .mutation(async ({ ctx, input }) => {
-      let org
-      try {
-        org = await auth.api.updateOrganization({
-          body: {
-            data: {
-              logo: input.logo,
-              name: input.name,
-            },
-            organizationId: input.id,
-          },
-          headers: ctx.headers,
-        })
-      } catch (error) {
-        console.log(error)
-        if (error instanceof APIError) throw toTRPCError(error)
-        throw error
-      }
+      await assertCan({
+        organizationId: input.id,
+        permission: "organization:update",
+        userId: ctx.session.session.userId,
+      })
 
+      const org = await ctx.db.query.organization.findFirst({
+        columns: { id: true, logo: true, name: true, slug: true },
+        where: (o, { eq }) => eq(o.id, input.id),
+      })
       if (!org) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "No active organization to update",
+          message: "Organization not found",
         })
       }
 
-      return {
-        logo: org.logo ?? null,
-        name: org.name,
-        slug: org.slug,
+      const name = input.name ?? org.name
+      // `undefined` keeps the logo, `null` or "" clears it.
+      const logo = input.logo === undefined ? org.logo : input.logo || null
+      if (name === org.name && logo === org.logo) return org
+
+      const [updated] = await ctx.db
+        .update(organizationTable)
+        .set({ logo, name })
+        .where(eq(organizationTable.id, org.id))
+        .returning({
+          id: organizationTable.id,
+          logo: organizationTable.logo,
+          name: organizationTable.name,
+          slug: organizationTable.slug,
+        })
+      if (!updated) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Organization not found",
+        })
       }
+
+      const actor = {
+        actorId: ctx.session.session.userId,
+        actorSnapshot: ctx.session.user,
+        actorType: "user" as const,
+        channel: "api" as const,
+        organizationId: org.id,
+        referenceId: org.id,
+        referenceType: "organization" as const,
+      }
+      if (name !== org.name) {
+        await logActivity(ctx.db, "organization_renamed", {
+          ...actor,
+          metadata: { from: org.name, to: name },
+        })
+      }
+      if (logo !== org.logo) {
+        await logActivity(ctx.db, "organization_logo_updated", {
+          ...actor,
+          metadata: { removed: logo === null },
+        })
+      }
+
+      return updated
     }),
 })

@@ -113,6 +113,17 @@ export const PERMISSIONS = {
     requires: ["instance:read"],
     scopes: ["instance", "org"],
   },
+  "organization:delete": {
+    description: "Delete the organization once it has no active instances left",
+    label: "Delete organization",
+    requires: ["organization:update"],
+    scopes: ["org"],
+  },
+  "organization:update": {
+    description: "Change the organization's name and logo",
+    label: "Edit organization settings",
+    scopes: ["org"],
+  },
   "sshKey:create": {
     description: "Add SSH keys to the organization",
     label: "Add SSH keys",

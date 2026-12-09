@@ -1,12 +1,11 @@
 import { openapi } from "@orpc/openapi"
 import { toTRPCMeta } from "@orpc/trpc"
-import { TRPCError } from "@trpc/server"
-import { and, count, eq, isNotNull, isNull } from "drizzle-orm"
+import { and, count, eq, isNull } from "drizzle-orm"
 import * as z from "zod"
 
 import { logActivity } from "@/modules/activity/services/activity"
 import { adminActor, notFound } from "@/modules/admin/helpers"
-import { purgeApiKeys } from "@/modules/api-keys/services/api-key-storage"
+import { deleteOrganization } from "@/modules/organizations/services/organization"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   apikey as apikeyTable,
@@ -15,7 +14,6 @@ import {
   invitation as invitationTable,
   organization as organizationTable,
   sshKeyTable,
-  user as userTable,
 } from "@/server/db/schema"
 
 const orgRowSchema = z.object({
@@ -53,84 +51,8 @@ export const adminOrganizationRouter = createTRPCRouter({
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      const org = await ctx.db.query.organization.findFirst({
-        where: (org, { eq }) => eq(org.id, input.id),
-      })
+      const org = await deleteOrganization(ctx.db, input.id)
       if (!org) notFound("Organization")
-
-      // Same rule as the Better Auth hook members go through.
-      const live = await ctx.db.$count(
-        instanceTable,
-        and(
-          eq(instanceTable.organizationId, org.id),
-          isNull(instanceTable.deletedAt),
-        ),
-      )
-      if (live > 0) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message:
-            "Delete all active resources before deleting this organization",
-        })
-      }
-
-      // Every user needs an organization to land in
-      const members = await ctx.db.query.member.findMany({
-        columns: { userId: true },
-        where: (m, { eq }) => eq(m.organizationId, org.id),
-        with: {
-          user: {
-            columns: { defaultOrganizationId: true, name: true },
-            with: { members: { columns: { organizationId: true } } },
-          },
-        },
-      })
-
-      const stranded = members.filter((m) =>
-        m.user.members.every((other) => other.organizationId === org.id),
-      )
-      if (stranded.length > 0) {
-        throw new TRPCError({
-          code: "CONFLICT",
-          message: `${stranded.map((m) => m.user.name).join(", ")} would be left without an organization.`,
-        })
-      }
-
-      const keys = await ctx.db
-        .select({
-          id: apikeyTable.id,
-          key: apikeyTable.key,
-          referenceId: apikeyTable.referenceId,
-        })
-        .from(apikeyTable)
-        .where(eq(apikeyTable.referenceId, org.id))
-
-      await purgeApiKeys(ctx.db, keys)
-
-      await ctx.db.transaction(async (tx) => {
-        // Point anyone who defaults to this org at one they are still in.
-        for (const m of members) {
-          if (m.user.defaultOrganizationId !== org.id) continue
-          const next = m.user.members.find(
-            (other) => other.organizationId !== org.id,
-          )
-          await tx
-            .update(userTable)
-            .set({ defaultOrganizationId: next?.organizationId ?? null })
-            .where(eq(userTable.id, m.userId))
-        }
-        await tx
-          .delete(instanceTable)
-          .where(
-            and(
-              eq(instanceTable.organizationId, org.id),
-              isNotNull(instanceTable.deletedAt),
-            ),
-          )
-        await tx
-          .delete(organizationTable)
-          .where(eq(organizationTable.id, org.id))
-      })
 
       // The org's own activity is gone with it, so this is platform-level.
       await logActivity(ctx.db, "organization_deleted", {
