@@ -20,9 +20,7 @@ export function CloudMap(props: CloudMapProps) {
           latitude={location.lat}
           longitude={location.lng}
         >
-          <MarkerContent>
-            <div className="border-foreground bg-primary size-4 rounded-full border-2 shadow-lg" />
-          </MarkerContent>
+          <MarkerContent />
           <MarkerTooltip>{location.name}</MarkerTooltip>
           <MarkerPopup>
             <div className="space-y-1">

@@ -682,7 +682,7 @@ function MarkerContent({ children, className }: MarkerContentProps) {
 
 function DefaultMarkerIcon() {
   return (
-    <div className="relative h-4 w-4 rounded-full border-2 border-white bg-blue-500 shadow-lg" />
+    <div className="relative h-4 w-4 rounded-full border-2 border-muted-foreground dark:border-white bg-primary shadow-lg" />
   )
 }
 
@@ -757,7 +757,7 @@ function MarkerPopup({
   return createPortal(
     <div
       className={cn(
-        "bg-popover text-popover-foreground relative max-w-62 border p-3 shadow-md",
+        "bg-popover text-popover-foreground rounded-md relative max-w-62 border p-3 shadow-md",
         "animate-in fade-in-0 zoom-in-95 duration-200 ease-out",
         className,
       )}
@@ -830,7 +830,7 @@ function MarkerTooltip({
   return createPortal(
     <div
       className={cn(
-        "bg-foreground text-background pointer-events-none px-2 py-1 text-xs text-balance shadow-md",
+        "bg-foreground rounded text-background pointer-events-none px-2 py-1 text-xs text-balance shadow-md",
         "animate-in fade-in-0 zoom-in-95 duration-200 ease-out",
         className,
       )}
