@@ -57,7 +57,7 @@ export function PendingInvitations() {
       </CardHeader>
       <CardContent>
         {invitations.length === 0 ? (
-          <Empty className="bg-muted/20 border py-16">
+          <Empty className="bg-muted/40 border border-dashed py-16">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <IconMail />
@@ -75,7 +75,7 @@ export function PendingInvitations() {
             <p className="text-muted-foreground text-sm">
               {plural(invitations.length, "pending invitation")}
             </p>
-            <div className="border">
+            <div className="overflow-hidden rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow>

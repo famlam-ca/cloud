@@ -24,21 +24,21 @@ export function InstanceLocation({ instanceId }: { instanceId: string }) {
       description: `🇨🇦 ${CLOUD_LOCATIONS.at(0)?.location.split(",")[1]}`,
       title: "Country",
     },
-    { description: CLOUD_LOCATIONS.at(0)?.region, title: "Network Zone" },
+    { description: CLOUD_LOCATIONS.at(0)?.region, title: "Network zone" },
   ]
 
   return (
-    <Card className="@container gap-4">
-      <CardHeader className="px-8">
+    <Card className="@container">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <IconMapPin className="stroke-primary size-5" />
-          <p className="text-lg uppercase">Location</p>
+          <IconMapPin className="text-primary size-5" />
+          Location
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex h-full flex-col justify-between gap-4 px-4 @md:flex-row @md:items-center @md:gap-0">
+      <CardContent className="flex h-full flex-col justify-between gap-4 @md:flex-row @md:items-center @md:gap-0">
         <div className="grid flex-2 grid-cols-1 gap-4 @md:grid-cols-2">
           {LOCATION_DETAILS.map((detail) => (
-            <Item key={detail.title}>
+            <Item className="px-0" key={detail.title}>
               <ItemContent>
                 <ItemTitle className="text-muted-foreground text-sm font-normal">
                   {detail.title}

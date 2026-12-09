@@ -8,14 +8,15 @@ import {
   IconPlayerStopFilled,
   IconPower,
   IconRefresh,
+  IconServer2,
   IconTrash,
 } from "@tabler/icons-react"
 import { cn } from "cn"
 import type { Route } from "next"
-import { redirect, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 
-import { Hint } from "@/components/hint"
+import { PageHeader } from "@/components/page-header"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,11 +39,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { api } from "@/lib/api/client"
 import {
+  formatInstanceStatus,
   getInstanceStatusAnimation,
   getInstanceStatusColor,
 } from "@/modules/instances/helpers/status"
@@ -176,7 +178,7 @@ function InstanceActions({ instance }: { instance: Instance }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" sideOffset={6}>
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Power Actions</DropdownMenuLabel>
+            <DropdownMenuLabel>Power</DropdownMenuLabel>
             <DropdownMenuItem
               disabled={isDisabled("start") || isTransitionalStatus}
               onClick={() => startMutation.mutate({ id: instance.id })}
@@ -205,7 +207,7 @@ function InstanceActions({ instance }: { instance: Instance }) {
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Instance Actions</DropdownMenuLabel>
+            <DropdownMenuLabel>Instance</DropdownMenuLabel>
             <DropdownMenuItem onClick={() => copyToClipboard(instance.id)}>
               <IconCopy /> Copy ID
             </DropdownMenuItem>
@@ -248,7 +250,7 @@ function InstanceActions({ instance }: { instance: Instance }) {
             disabled={deleteMutation.isPending}
             variant="outline"
           >
-            Keep Instance
+            Keep instance
           </AlertDialogCancel>
           <AlertDialogAction
             disabled={!isDeletable || deleteMutation.isPending}
@@ -278,59 +280,66 @@ export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
     },
   )
 
-  if (!instance) return redirect("/404")
+  if (!instance) {
+    // The layout already 404s for unknown instances; this is only the gap
+    // before the query has data on the client.
+    return (
+      <div aria-busy="true" className="flex items-center gap-4 pt-4">
+        <Skeleton className="size-12 rounded-xl" />
+        <div className="space-y-2">
+          <Skeleton className="h-4 w-20" />
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div className="mb-1 flex h-auto flex-col gap-4 md:h-20 md:flex-row md:items-center md:justify-between md:gap-0">
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-4">
-          <Hint label={`Instance: ${instance.status}`} side="bottom">
-            <div
-              className={cn(
-                "mt-1 size-3 rounded-full",
-                getInstanceStatusColor(instance.status),
-                getInstanceStatusAnimation(instance.status),
-              )}
-            />
-          </Hint>
-          <h1 className="peer/hostname decoration-muted-foreground text-2xl font-medium underline decoration-dotted underline-offset-4">
-            {instance.hostname}
-          </h1>
+    <PageHeader
+      actions={<InstanceActions instance={instance} />}
+      description={
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {instance.ipAllocations.map((allocation) => (
+            <IPAddress ipAddress={allocation.ipAddress} key={allocation.id} />
+          ))}
+          <span className="text-muted-foreground text-sm">
+            {instance.cores} vCPU · {(instance.memory / 1024).toFixed(1)} GB RAM
+            · {instance.disk} GB disk
+          </span>
+        </div>
+      }
+      eyebrow={
+        <span className="inline-flex items-center gap-2">
+          <span
+            className={cn(
+              "size-2 rounded-full",
+              getInstanceStatusColor(instance.status),
+              getInstanceStatusAnimation(instance.status),
+            )}
+          />
+          {formatInstanceStatus(instance.status)}
+        </span>
+      }
+      media={
+        <span className="bg-primary/10 text-primary hidden size-12 shrink-0 items-center justify-center rounded-xl sm:flex">
+          <IconServer2 className="size-6" />
+        </span>
+      }
+      title={
+        <span className="group/hostname inline-flex items-center gap-2">
+          {instance.hostname}
           <Button
-            className="w-auto opacity-0 peer-hover/hostname:opacity-100 hover:opacity-100"
+            aria-label="Copy hostname"
+            className="opacity-0 group-hover/hostname:opacity-100 focus-visible:opacity-100"
             onClick={() => copyToClipboard(instance.hostname)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault()
-                void copyToClipboard(instance.hostname)
-              }
-            }}
-            size="icon"
+            size="icon-sm"
             variant="ghost"
           >
-            {isCopied ? <IconCheck className="text-green-500" /> : <IconCopy />}
-            <span className="sr-only">Copy to clipboard</span>
+            {isCopied ? <IconCheck className="text-primary" /> : <IconCopy />}
           </Button>
-        </div>
-        <ScrollArea className="w-full">
-          <div className="flex items-center gap-5">
-            {instance.ipAllocations.map((allocation) => (
-              <IPAddress ipAddress={allocation.ipAddress} key={allocation.id} />
-            ))}
-            {/* <Button
-              className="gap-1.5 px-0"
-              // TODO
-              onClick={() => alert("Coming soon!")}
-              size="sm"
-              variant="link"
-            >
-              <IconNetwork /> Add IP Address
-            </Button> */}
-          </div>
-          <ScrollBar orientation="horizontal" />
-        </ScrollArea>
-      </div>
-      <InstanceActions instance={instance} />
-    </div>
+        </span>
+      }
+    />
   )
 }

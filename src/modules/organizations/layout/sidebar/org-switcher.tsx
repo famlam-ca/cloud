@@ -80,7 +80,7 @@ function OrgInfo({ org, showControls = false }: OrgSwitcherProps) {
 
   return (
     <div className="relative flex w-full items-center gap-2">
-      <Avatar className="[--radius:0.625rem]">
+      <Avatar>
         <AvatarImage alt={org.name} src={org.logo || undefined} />
         <AvatarFallback className="bg-sidebar-primary text-sidebar-primary-foreground">
           {org.name.charAt(0)}

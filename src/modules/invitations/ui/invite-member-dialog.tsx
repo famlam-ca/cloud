@@ -35,7 +35,11 @@ const ROLE_OPTIONS = [
 type Role = (typeof ROLE_OPTIONS)[number]["value"]
 
 /** Renders its own trigger button; renders nothing without `access:invite`. */
-export function InviteMemberDialog() {
+export function InviteMemberDialog({
+  triggerVariant = "default",
+}: {
+  triggerVariant?: React.ComponentProps<typeof Button>["variant"]
+}) {
   const utils = api.useUtils()
   const formId = React.useId()
   const [ownAccess] = api.access.forOrg.useSuspenseQuery()
@@ -74,7 +78,7 @@ export function InviteMemberDialog() {
     >
       <DialogTrigger
         render={
-          <Button>
+          <Button variant={triggerVariant}>
             <IconUserPlus />
             Invite member
           </Button>

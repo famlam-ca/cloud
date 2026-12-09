@@ -2,12 +2,9 @@
 
 import type { Icon } from "@tabler/icons-react"
 import { IconMail, IconShieldLock, IconUsers } from "@tabler/icons-react"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { Badge } from "@/components/ui/badge"
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { PageTabs } from "@/components/page-tabs"
 import { api } from "@/lib/api/client"
 import {
   organizationPath,
@@ -75,43 +72,19 @@ export function MembersNav() {
         (subPath === tab.segment || subPath.startsWith(`${tab.segment}/`)),
     )?.value ?? "members"
 
-  if (visibleTabs.length === 0) return null
-
   return (
-    <Tabs className="relative w-full" value={activeTab}>
-      <ScrollArea>
-        <TabsList className="mb-[0.05rem] gap-2 px-0 sm:gap-4" variant="line">
-          {visibleTabs.map((tab) => {
-            const count = counts[tab.value]
-            return (
-              <TabsTrigger
-                className="data-active:text-primary data-active:after:bg-primary! dark:data-active:text-primary cursor-pointer gap-2 text-sm sm:text-base"
-                key={tab.value}
-                nativeButton={false}
-                render={
-                  <Link
-                    href={organizationPath(
-                      slug,
-                      tab.segment ? `members/${tab.segment}` : "members",
-                    )}
-                  />
-                }
-                value={tab.value}
-              >
-                <tab.icon aria-hidden="true" className="hidden sm:block" />
-                {tab.label}
-                {count !== undefined && count > 0 ? (
-                  <Badge className="tabular-nums" variant="secondary">
-                    {count}
-                  </Badge>
-                ) : null}
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
-        <ScrollBar orientation="horizontal" />
-      </ScrollArea>
-      <div className="absolute right-0 bottom-px left-0 border-b-2" />
-    </Tabs>
+    <PageTabs
+      label="Members sections"
+      tabs={visibleTabs.map((tab) => ({
+        active: tab.value === activeTab,
+        count: counts[tab.value],
+        href: organizationPath(
+          slug,
+          tab.segment ? `members/${tab.segment}` : "members",
+        ),
+        icon: tab.icon,
+        label: tab.label,
+      }))}
+    />
   )
 }

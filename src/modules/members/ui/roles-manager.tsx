@@ -60,7 +60,7 @@ export function RolesManager() {
           ) : null}
         </CardHeader>
         <CardContent>
-          <div className="border">
+          <div className="overflow-hidden rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>

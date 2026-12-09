@@ -138,7 +138,7 @@ export function MembersList() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {members.length === 0 ? (
-            <Empty className="bg-muted/20 border py-16">
+            <Empty className="bg-muted/40 border border-dashed py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <IconUsers />
@@ -210,7 +210,7 @@ export function MembersList() {
                 </p>
               </div>
 
-              <div className="border">
+              <div className="overflow-hidden rounded-lg border">
                 <Table>
                   <TableHeader>
                     {table.getHeaderGroups().map((headerGroup) => (
@@ -251,7 +251,7 @@ export function MembersList() {
                     ) : (
                       <TableRow className="hover:bg-transparent">
                         <TableCell colSpan={columns.length}>
-                          <Empty className="py-10">
+                          <Empty className="bg-muted/40 border border-dashed py-10">
                             <EmptyHeader>
                               <EmptyMedia variant="icon">
                                 <IconSearch />

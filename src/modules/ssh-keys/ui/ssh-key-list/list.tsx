@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { PageBody, PageHeader } from "@/components/page-header"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,13 +27,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
   EmptyDescription,
@@ -76,66 +71,66 @@ export function SshKeysList({ new: newParam }: { new?: string }) {
   }, [newParam, router])
 
   return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <CardTitle>SSH keys</CardTitle>
-          <CardDescription>
-            Use SSH keys to securely connect to your instances.
-          </CardDescription>
-        </div>
-        <div className="flex flex-wrap justify-end gap-2">
-          <ImportSSHKeyModal
-            onOpenChange={(open) => setOpenModal(open ? "import" : null)}
-            open={openModal === "import"}
-            render={<Button size="sm" variant="outline" />}
-          >
-            <IconUpload /> Import key
-          </ImportSSHKeyModal>
-          <GenerateSSHKeyModal
-            onOpenChange={(open) => setOpenModal(open ? "generate" : null)}
-            open={openModal === "generate"}
-            render={<Button size="sm" />}
-          >
-            <IconSparkles2 /> Generate key
-          </GenerateSSHKeyModal>
-        </div>
-      </CardHeader>
-      <CardContent>
-        {sshKeys.length === 0 ? (
-          <Empty className="bg-muted/20 mt-4 border py-16">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <IconKeyFilled className="text-muted-foreground size-6" />
-              </EmptyMedia>
-              <EmptyTitle>Add your first SSH key</EmptyTitle>
-              <EmptyDescription>
-                SSH keys let you connect to your instances without sharing a
-                password. Generate a new key or import one you already use.
-              </EmptyDescription>
-            </EmptyHeader>
-            <div className="flex justify-center gap-2">
-              <Button onClick={() => setOpenModal("generate")} size="sm">
-                <IconSparkles2 /> Generate key
-              </Button>
-              <Button
-                onClick={() => setOpenModal("import")}
-                size="sm"
-                variant="outline"
-              >
-                <IconUpload /> Import key
-              </Button>
+    <PageBody>
+      <PageHeader
+        actions={
+          <>
+            <ImportSSHKeyModal
+              onOpenChange={(open) => setOpenModal(open ? "import" : null)}
+              open={openModal === "import"}
+              render={<Button variant="outline" />}
+            >
+              <IconUpload /> Import key
+            </ImportSSHKeyModal>
+            <GenerateSSHKeyModal
+              onOpenChange={(open) => setOpenModal(open ? "generate" : null)}
+              open={openModal === "generate"}
+              render={<Button />}
+            >
+              <IconSparkles2 /> Generate key
+            </GenerateSSHKeyModal>
+          </>
+        }
+        description="Use SSH keys to securely connect to your instances."
+        title="SSH keys"
+      />
+      <Card size="sm">
+        <CardContent>
+          {sshKeys.length === 0 ? (
+            <Empty className="bg-muted/40 border border-dashed py-16">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <IconKeyFilled />
+                </EmptyMedia>
+                <EmptyTitle>Add your first SSH key</EmptyTitle>
+                <EmptyDescription>
+                  SSH keys let you connect to your instances without sharing a
+                  password. Generate a new key or import one you already use.
+                </EmptyDescription>
+              </EmptyHeader>
+              <div className="flex justify-center gap-2">
+                <Button onClick={() => setOpenModal("generate")} size="sm">
+                  <IconSparkles2 /> Generate key
+                </Button>
+                <Button
+                  onClick={() => setOpenModal("import")}
+                  size="sm"
+                  variant="outline"
+                >
+                  <IconUpload /> Import key
+                </Button>
+              </div>
+            </Empty>
+          ) : (
+            <div className="divide-y overflow-hidden">
+              {sshKeys.map((key) => (
+                <SshKeyRow key={key.id} sshKey={key} />
+              ))}
             </div>
-          </Empty>
-        ) : (
-          <div className="mt-4 divide-y overflow-hidden">
-            {sshKeys.map((key) => (
-              <SshKeyRow key={key.id} sshKey={key} />
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          )}
+        </CardContent>
+      </Card>
+    </PageBody>
   )
 }
 
@@ -165,14 +160,12 @@ function SshKeyRow({ sshKey }: { sshKey: SSHKey }) {
   }
 
   return (
-    <div className="group bg-card hover:bg-muted/30 grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 transition-colors xl:grid-cols-[minmax(11rem,0.8fr)_minmax(0,1.2fr)_auto] xl:items-center">
+    <div className="group grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 transition-colors xl:grid-cols-[minmax(11rem,0.8fr)_minmax(0,1.2fr)_auto] xl:items-center">
       <Item size="sm">
         <ItemContent>
           <div className="flex items-center gap-2">
             <ItemTitle>{sshKey.name}</ItemTitle>
-            <Badge className="uppercase" variant="secondary">
-              {sshKey.type}
-            </Badge>
+            <Badge variant="secondary">{sshKey.type}</Badge>
             <span
               className="text-muted-foreground shrink-0 text-xs whitespace-nowrap"
               suppressHydrationWarning
@@ -191,8 +184,8 @@ function SshKeyRow({ sshKey }: { sshKey: SSHKey }) {
         </ItemContent>
       </Item>
 
-      <div className="bg-muted/20 col-span-full row-start-2 grid gap-1 border p-1 xl:col-span-1 xl:row-start-auto xl:grid-cols-2">
-        <div className="bg-background/60 flex items-center gap-2 overflow-hidden px-2 py-1">
+      <div className="bg-muted/40 col-span-full row-start-2 grid gap-1 rounded-lg border p-1 xl:col-span-1 xl:row-start-auto xl:grid-cols-2">
+        <div className="bg-background/70 flex items-center gap-2 overflow-hidden rounded-md px-2 py-1">
           <span className="text-muted-foreground shrink-0 text-xs">
             Fingerprint
           </span>
@@ -210,7 +203,7 @@ function SshKeyRow({ sshKey }: { sshKey: SSHKey }) {
             <IconCopy />
           </Button>
         </div>
-        <div className="bg-background/60 flex items-center gap-2 overflow-hidden px-2 py-1">
+        <div className="bg-background/70 flex items-center gap-2 overflow-hidden rounded-md px-2 py-1">
           <span className="text-muted-foreground shrink-0 text-xs">
             Public key
           </span>

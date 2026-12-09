@@ -10,6 +10,7 @@ import {
 import * as React from "react"
 import { toast } from "sonner"
 
+import { PageBody, PageHeader } from "@/components/page-header"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,13 +24,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Dialog,
   DialogContent,
@@ -105,7 +100,7 @@ function CreateKeyDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Create API Key</DialogTitle>
+            <DialogTitle>Create API key</DialogTitle>
             <DialogDescription>
               The key acts as you, with your permissions in this organization.
             </DialogDescription>
@@ -187,7 +182,7 @@ function RevealKeyDialog({
             safe.
           </DialogDescription>
         </DialogHeader>
-        <div className="bg-muted/30 flex items-center gap-2 border p-3">
+        <div className="bg-muted/40 flex items-center gap-2 rounded-lg border p-3">
           <code className="min-w-0 flex-1 text-sm break-all">{secret}</code>
           <Button
             aria-label="Copy key"
@@ -233,143 +228,144 @@ export function ApiKeysView() {
   })
 
   return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <CardTitle>API Keys</CardTitle>
-          <CardDescription>
-            Keys belong to the organization but act as the person who created
-            them, with that person&apos;s permissions. They stop working when
-            that person leaves.
-          </CardDescription>
-        </div>
-        {canCreate ? (
-          <Button onClick={() => setCreating(true)} size="sm">
-            <IconPlus /> Create key
-          </Button>
-        ) : null}
-      </CardHeader>
-      <CardContent>
-        {keys.length === 0 ? (
-          <Empty className="bg-muted/20 mt-4 border py-16">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <IconApiApp className="text-muted-foreground size-6" />
-              </EmptyMedia>
-              <EmptyTitle>No API keys yet</EmptyTitle>
-              <EmptyDescription>
-                {canCreate
-                  ? `Create a key to use the ${APP_NAME} API from scripts and tools.`
-                  : "You can see the keys you create here."}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <div className="mt-4 divide-y">
-            {keys.map((key) => {
-              const expired = key.expired
-              const dead = !key.enabled || expired || !key.creatorActive
-
-              return (
-                <div
-                  className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4 first:pt-0 last:pb-0"
-                  key={key.id}
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-medium">
-                        {key.name ?? "Unnamed key"}
-                      </span>
-                      {key.start ? (
-                        <code className="text-muted-foreground text-xs">
-                          {key.start}...
-                        </code>
-                      ) : null}
-                      {key.own ? (
-                        <Badge variant="secondary">Yours</Badge>
-                      ) : null}
-                      {!key.creatorActive ? (
-                        <Badge variant="destructive">Creator left</Badge>
-                      ) : expired ? (
-                        <Badge variant="destructive">Expired</Badge>
-                      ) : !key.enabled ? (
-                        <Badge variant="outline">Disabled</Badge>
-                      ) : null}
-                    </div>
-                    <p className="text-muted-foreground text-xs">
-                      {key.creator ? `Created by ${key.creator.name} · ` : ""}
-                      {new Date(key.createdAt).toLocaleDateString()} · Expires{" "}
-                      {formatDate(key.expiresAt)} · Last used{" "}
-                      {key.lastRequest
-                        ? new Date(key.lastRequest).toLocaleDateString()
-                        : "never"}
-                    </p>
-                  </div>
-                  {key.own || canRevokeAny ? (
-                    <Button
-                      aria-label={`Revoke ${key.name ?? "key"}`}
-                      onClick={() => setToRevoke(key)}
-                      size="sm"
-                      variant="outline"
-                    >
-                      <IconTrash />
-                      {dead ? "Remove" : "Revoke"}
-                    </Button>
-                  ) : null}
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </CardContent>
-
-      <CreateKeyDialog
-        onCreated={(key) => {
-          setCreating(false)
-          setRevealed(key)
-          void utils.apiKey.list.invalidate()
-          void utils.organization.resourceSummary.invalidate()
-        }}
-        onOpenChange={setCreating}
-        open={creating}
+    <PageBody>
+      <PageHeader
+        actions={
+          canCreate ? (
+            <Button onClick={() => setCreating(true)}>
+              <IconPlus /> Create key
+            </Button>
+          ) : null
+        }
+        description="Keys act as the person who created them, with that person's permissions. They stop working when that person leaves."
+        title="API keys"
       />
+      <Card size="sm">
+        <CardContent>
+          {keys.length === 0 ? (
+            <Empty className="bg-muted/40 border border-dashed py-16">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <IconApiApp />
+                </EmptyMedia>
+                <EmptyTitle>No API keys yet</EmptyTitle>
+                <EmptyDescription>
+                  {canCreate
+                    ? `Create a key to use the ${APP_NAME} API from scripts and tools.`
+                    : "You can see the keys you create here."}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div className="divide-y">
+              {keys.map((key) => {
+                const expired = key.expired
+                const dead = !key.enabled || expired || !key.creatorActive
 
-      <RevealKeyDialog onClose={() => setRevealed(null)} secret={revealed} />
+                return (
+                  <div
+                    className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
+                    key={key.id}
+                  >
+                    <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+                      <IconApiApp className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="truncate font-medium">
+                          {key.name ?? "Unnamed key"}
+                        </span>
+                        {key.start ? (
+                          <code className="text-muted-foreground text-xs">
+                            {key.start}...
+                          </code>
+                        ) : null}
+                        {key.own ? (
+                          <Badge variant="secondary">Yours</Badge>
+                        ) : null}
+                        {!key.creatorActive ? (
+                          <Badge variant="destructive">Creator left</Badge>
+                        ) : expired ? (
+                          <Badge variant="destructive">Expired</Badge>
+                        ) : !key.enabled ? (
+                          <Badge variant="outline">Disabled</Badge>
+                        ) : null}
+                      </div>
+                      <p className="text-muted-foreground text-xs">
+                        {key.creator ? `Created by ${key.creator.name} · ` : ""}
+                        {new Date(key.createdAt).toLocaleDateString()} · Expires{" "}
+                        {formatDate(key.expiresAt)} · Last used{" "}
+                        {key.lastRequest
+                          ? new Date(key.lastRequest).toLocaleDateString()
+                          : "never"}
+                      </p>
+                    </div>
+                    {key.own || canRevokeAny ? (
+                      <Button
+                        aria-label={`Revoke ${key.name ?? "key"}`}
+                        onClick={() => setToRevoke(key)}
+                        size="sm"
+                        variant="outline"
+                      >
+                        <IconTrash />
+                        {dead ? "Remove" : "Revoke"}
+                      </Button>
+                    ) : null}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </CardContent>
 
-      <AlertDialog
-        onOpenChange={(open) => {
-          if (!open && !revoke.isPending) setToRevoke(null)
-        }}
-        open={toRevoke !== null}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
-              <IconTrash />
-            </AlertDialogMedia>
-            <AlertDialogTitle>
-              Revoke &quot;{toRevoke?.name ?? "this key"}&quot;?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Anything using this key stops working immediately. This cannot be
-              undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={revoke.isPending}>
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              disabled={revoke.isPending}
-              onClick={() => toRevoke && revoke.mutate({ id: toRevoke.id })}
-              variant="destructive"
-            >
-              {revoke.isPending && <Spinner />}
-              Revoke
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </Card>
+        <CreateKeyDialog
+          onCreated={(key) => {
+            setCreating(false)
+            setRevealed(key)
+            void utils.apiKey.list.invalidate()
+            void utils.organization.resourceSummary.invalidate()
+          }}
+          onOpenChange={setCreating}
+          open={creating}
+        />
+
+        <RevealKeyDialog onClose={() => setRevealed(null)} secret={revealed} />
+
+        <AlertDialog
+          onOpenChange={(open) => {
+            if (!open && !revoke.isPending) setToRevoke(null)
+          }}
+          open={toRevoke !== null}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+                <IconTrash />
+              </AlertDialogMedia>
+              <AlertDialogTitle>
+                Revoke &quot;{toRevoke?.name ?? "this key"}&quot;?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                Anything using this key stops working immediately. This cannot
+                be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={revoke.isPending}>
+                Cancel
+              </AlertDialogCancel>
+              <AlertDialogAction
+                disabled={revoke.isPending}
+                onClick={() => toRevoke && revoke.mutate({ id: toRevoke.id })}
+                variant="destructive"
+              >
+                {revoke.isPending && <Spinner />}
+                Revoke
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </Card>
+    </PageBody>
   )
 }

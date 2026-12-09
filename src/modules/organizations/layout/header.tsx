@@ -1,47 +1,151 @@
 "use client"
 
-import { IconActivity } from "@tabler/icons-react"
-import { PanelLeftCloseIcon } from "lucide-react"
+import type { Organization } from "better-auth/plugins"
+import type { Route } from "next"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import * as React from "react"
 
-import { Button } from "@/components/ui/button"
-import { useSidebar } from "@/components/ui/sidebar"
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb"
+import { Separator } from "@/components/ui/separator"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 import { UserMenu } from "@/components/user-menu"
-import { APP_NAME } from "@/constants/app"
 import { useHydrated } from "@/hooks/use-hydrated"
+import { api } from "@/lib/api/client"
+import { organizationPath } from "@/lib/organization-path"
 import { NotificationBell } from "@/modules/notifications/ui/bell"
-import { getWelcomeMessage } from "@/modules/organizations/helpers/welcome-message"
 import type { Session } from "@/server/auth/utils"
 
-export function DashboardHeader({ session }: { session: Session }) {
+const SEGMENT_LABELS: Record<string, string> = {
+  access: "Access",
+  account: "Account",
+  activity: "Activity",
+  "api-keys": "API keys",
+  create: "New instance",
+  firewall: "Firewall",
+  instances: "Instances",
+  invitations: "Invitations",
+  members: "Members",
+  roles: "Roles",
+  settings: "Settings",
+  "ssh-keys": "SSH keys",
+}
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Shows the instance's hostname once the page has hydrated. Querying during
+ * the first render would create the `instance.get` cache entry before the
+ * instance layout's `HydrateClient` runs; React Query then hydrates that
+ * entry in an effect, so the page would render without its instance.
+ */
+function InstanceCrumb({ id }: { id: string }) {
   const isHydrated = useHydrated()
-  const { toggleSidebar } = useSidebar()
+  return isHydrated ? <InstanceHostname id={id} /> : "Instance"
+}
+
+function InstanceHostname({ id }: { id: string }) {
+  const { data } = api.instance.get.useQuery({ id }, { retry: false })
+  return data?.hostname ?? "Instance"
+}
+
+interface Crumb {
+  href: Route
+  label: React.ReactNode
+}
+
+function useCrumbs(org: Pick<Organization, "name" | "slug">): Crumb[] {
+  const pathname = usePathname()
+  const root = organizationPath(org.slug)
+
+  if (pathname.startsWith("/u/")) {
+    const [, , page] = pathname.split("/")
+    return [
+      { href: "/u/account" as Route, label: "You" },
+      ...(page
+        ? [{ href: pathname as Route, label: SEGMENT_LABELS[page] ?? page }]
+        : []),
+    ]
+  }
+
+  const crumbs: Crumb[] = [{ href: root, label: org.name }]
+  if (!pathname.startsWith(root)) return crumbs
+
+  const segments = pathname.slice(root.length).split("/").filter(Boolean)
+  segments.forEach((segment, index) => {
+    const href = organizationPath(
+      org.slug,
+      segments.slice(0, index + 1).join("/"),
+    )
+    const isInstance = segments[index - 1] === "instances"
+
+    crumbs.push({
+      href,
+      label:
+        isInstance && UUID_PATTERN.test(segment) ? (
+          <InstanceCrumb id={segment} />
+        ) : (
+          (SEGMENT_LABELS[segment] ?? "Details")
+        ),
+    })
+  })
+
+  return crumbs
+}
+
+interface DashboardHeaderProps {
+  org: Pick<Organization, "name" | "slug">
+  session: Session
+}
+
+export function DashboardHeader({ org, session }: DashboardHeaderProps) {
+  const crumbs = useCrumbs(org)
 
   return (
-    <header className="text-primary-foreground h-(--header-height)">
-      <div className="@container mx-auto flex w-full items-center justify-between gap-6 max-md:gap-1.5">
-        <div className="flex items-center gap-4">
-          <Button
-            className="border-primary-foreground! bg-primary-foreground! text-primary!"
-            onClick={toggleSidebar}
-            size="icon"
-          >
-            <PanelLeftCloseIcon className="size-5" />
-          </Button>
-          <div className="hidden @sm:flex @sm:flex-col @sm:items-start">
-            <p className="text-lg font-semibold">
-              {isHydrated ? getWelcomeMessage() : "Welcome"},{" "}
-              {session.user.name}
-            </p>
-            <p className="text-primary-foreground/80">{APP_NAME} Dashboard</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Button size="icon" variant="ghost">
-            <IconActivity className="size-5" />
-          </Button>
-          <NotificationBell />
-          <UserMenu user={session.user} />
-        </div>
+    <header className="sticky top-0 -mt-2 z-20 flex h-(--header-height) shrink-0 items-center gap-2 px-4 backdrop-blur-md md:px-6 2xl:px-8">
+      <SidebarTrigger className="-ml-2" />
+      <Separator className="mr-1 my-4 max-sm:hidden" orientation="vertical" />
+      <Breadcrumb className="min-w-0 flex-1">
+        <BreadcrumbList className="flex-nowrap">
+          {crumbs.map((crumb, index) => {
+            const isLast = index === crumbs.length - 1
+            return (
+              <React.Fragment key={crumb.href}>
+                {index > 0 && <BreadcrumbSeparator />}
+                <BreadcrumbItem
+                  className={
+                    isLast ? "min-w-0" : "max-sm:hidden [&:first-child]:flex"
+                  }
+                >
+                  {isLast ? (
+                    <BreadcrumbPage className="truncate font-medium">
+                      {crumb.label}
+                    </BreadcrumbPage>
+                  ) : (
+                    <BreadcrumbLink
+                      className="truncate"
+                      render={<Link href={crumb.href} />}
+                    >
+                      {crumb.label}
+                    </BreadcrumbLink>
+                  )}
+                </BreadcrumbItem>
+              </React.Fragment>
+            )
+          })}
+        </BreadcrumbList>
+      </Breadcrumb>
+      <div className="flex items-center gap-1.5">
+        <NotificationBell />
+        <UserMenu user={session.user} />
       </div>
     </header>
   )

@@ -121,7 +121,7 @@ function Section({
 
 function Row({ children }: { children: React.ReactNode }) {
   return (
-    <div className="bg-muted/20 flex items-start gap-3  border px-4 py-3 sm:items-center">
+    <div className="rounded-lg bg-muted/20 flex items-start gap-3 border px-4 py-3 sm:items-center">
       {children}
     </div>
   )
@@ -265,7 +265,7 @@ function AddRoleForm({
   return (
     <form
       aria-label="Assign an additional role"
-      className="@container/role-form space-y-4  border border-dashed bg-muted/20 p-4"
+      className="rounded-lg @container/role-form space-y-4 border border-dashed bg-muted/20 p-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (!role) return
@@ -392,7 +392,7 @@ function AddOverrideForm({
   return (
     <form
       aria-label="Set a permission override"
-      className="@container/override-form space-y-4  border border-dashed bg-muted/20 p-4"
+      className="rounded-lg @container/override-form space-y-4 border border-dashed bg-muted/20 p-4"
       onSubmit={(e) => {
         e.preventDefault()
         const selected = options.find((key) => key === permission)
@@ -693,7 +693,7 @@ function MemberAccess({
             </div>
           ) : isError ? (
             <div
-              className="space-y-3  border border-destructive/30 bg-destructive/5 p-4"
+              className="rounded-lg space-y-3 border border-destructive/30 bg-destructive/5 p-4"
               role="alert"
             >
               <p className="text-sm font-medium">
@@ -844,7 +844,7 @@ function MemberAccess({
                 title="Effective access"
               >
                 {data.effective.length === 0 ? (
-                  <p className="text-muted-foreground border border-dashed px-3 py-4 text-sm">
+                  <p className="rounded-lg text-muted-foreground border border-dashed px-3 py-4 text-sm">
                     Nothing organization-wide.
                   </p>
                 ) : (
@@ -852,7 +852,7 @@ function MemberAccess({
                     {groupByResource(data.effective).map((group) => (
                       <section
                         aria-labelledby={`${group.resource}-access-heading`}
-                        className="border bg-muted/10 p-4"
+                        className="rounded-lg border bg-muted/10 p-4"
                         key={group.resource}
                       >
                         <div className="flex items-center justify-between gap-3">

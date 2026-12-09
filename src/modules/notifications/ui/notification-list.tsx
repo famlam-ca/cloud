@@ -35,7 +35,7 @@ interface NotificationListViewProps {
 
 function EmptyNotifications() {
   return (
-    <Empty className="p-8">
+    <Empty className="bg-muted/40 border border-dashed p-8">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <IconBellCheck />
@@ -72,9 +72,7 @@ export function NotificationListView({
     >
       <div className="flex flex-col border-b-2 px-0 pb-0">
         <div className="flex items-center justify-between gap-2 px-4 py-2.5">
-          <h2 className="text-muted-foreground text-sm font-normal tracking-wider uppercase">
-            Notifications
-          </h2>
+          <h2 className="text-sm font-medium">Notifications</h2>
           <Badge
             className="bg-primary/10 text-primary font-normal"
             variant="secondary"

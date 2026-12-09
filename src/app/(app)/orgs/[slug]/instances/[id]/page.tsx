@@ -1,3 +1,4 @@
+import { cn } from "cn"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
@@ -28,29 +29,40 @@ export default async function Page({
 
   if (!instanceId) return redirect("/404")
 
+  const { permissions } = await api.access.forOrg()
+  const canViewActivity = permissions.includes("activity:read")
+
   await Promise.all([
     api.instance.get.prefetch({ id: instanceId }),
-    api.activity.list.prefetchInfinite({
-      instanceId,
-      limit: DEFAULT_PAGE_SIZE,
-      scope: "instance",
-    }),
+    canViewActivity &&
+      api.activity.list.prefetchInfinite({
+        instanceId,
+        limit: DEFAULT_PAGE_SIZE,
+        scope: "instance",
+      }),
   ])
 
   return (
     <HydrateClient>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-6">
         <InstanceResources instanceId={instanceId} />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-[2fr_3fr]">
-          <ActivityCard
-            className="md:contain-[size]"
-            instanceId={instanceId}
-            scope="instance"
-          />
-          <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <div
+            className={cn(
+              "flex flex-col gap-6",
+              canViewActivity ? "xl:col-span-2" : "xl:col-span-3",
+            )}
+          >
             <InstanceOptions instanceId={instanceId} />
             <InstanceLocation instanceId={instanceId} />
           </div>
+          {canViewActivity && (
+            <ActivityCard
+              className="h-128 xl:h-auto xl:contain-[size]"
+              instanceId={instanceId}
+              scope="instance"
+            />
+          )}
         </div>
       </div>
     </HydrateClient>

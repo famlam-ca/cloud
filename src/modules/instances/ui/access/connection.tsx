@@ -47,8 +47,8 @@ export function InstanceAccessConnection({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="bg-background flex items-center gap-2 border px-3 py-3">
-          <code className="min-w-0 flex-1 overflow-x-auto font-mono text-sm whitespace-nowrap">
+        <div className="rounded-lg bg-background flex items-center gap-2 border px-3 py-3">
+          <code className="flex-1 overflow-x-auto font-mono text-sm whitespace-nowrap">
             <span className="text-muted-foreground">ssh -i</span>{" "}
             <span className="text-amber-500">~/.ssh/id_{keyName}</span>
             <span className="text-primary"> cloud-user@</span>

@@ -38,7 +38,7 @@ export function RolesMatrix() {
       <CardContent>
         <section
           aria-label="Roles and permissions matrix"
-          className="w-full overflow-x-auto border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring **:data-[slot=table-container]:overflow-visible"
+          className="rounded-lg w-full overflow-x-auto border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring **:data-[slot=table-container]:overflow-visible"
         >
           <Table className="min-w-xl">
             <caption className="sr-only">
@@ -71,7 +71,7 @@ export function RolesMatrix() {
                 <React.Fragment key={group.resource}>
                   <TableRow className="bg-muted/50 hover:bg-muted/50">
                     <th
-                      className="px-3 py-1.5 text-left text-xs font-semibold tracking-wide uppercase"
+                      className="px-3 py-1.5 text-left text-sm font-medium"
                       colSpan={roles.length + 2}
                       scope="rowgroup"
                     >

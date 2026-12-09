@@ -3,16 +3,12 @@
 import { IconCirclePlus, IconServer2 } from "@tabler/icons-react"
 import Link from "next/link"
 
+import { PageBody, PageHeader } from "@/components/page-header"
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -38,58 +34,56 @@ export function InstanceList({ slug }: { slug: string }) {
 
   const instanceData = instances.pages.flatMap((page) => page.items)
 
+  const newInstanceButton = canCreate && (
+    <Button
+      nativeButton={false}
+      render={<Link href={organizationPath(slug, "instances/create")} />}
+    >
+      <IconCirclePlus /> New instance
+    </Button>
+  )
+
   return (
-    <Card>
-      <CardHeader className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <CardTitle>Instances</CardTitle>
-          <CardDescription>Your virtual machine instances.</CardDescription>
-        </div>
-        {canCreate && (
-          <Button
-            nativeButton={false}
-            render={<Link href={organizationPath(slug, "instances/create")} />}
-            size="sm"
-          >
-            <IconCirclePlus /> New Instance
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent>
-        {instanceData.length === 0 ? (
-          <Empty className="bg-muted/20 mt-4 border py-16">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <IconServer2 className="text-muted-foreground size-6" />
-              </EmptyMedia>
-              <EmptyTitle>No instances yet</EmptyTitle>
-              <EmptyDescription>
-                Your organization has no virtual machines yet. Create one or ask
-                an admin to create one for you.
-              </EmptyDescription>
-            </EmptyHeader>
-            {canCreate && (
-              <Button
-                nativeButton={false}
-                render={
-                  <Link href={organizationPath(slug, "instances/create")} />
-                }
-                size="sm"
-              >
-                <IconCirclePlus /> New Instance
-              </Button>
-            )}
-          </Empty>
-        ) : (
-          <InstanceTable
-            columns={columns}
-            data={instanceData}
-            fetchNextPage={query.fetchNextPage}
-            hasNextPage={query.hasNextPage}
-            isFetchingNextPage={query.isFetchingNextPage}
-          />
-        )}
-      </CardContent>
-    </Card>
+    <PageBody>
+      <PageHeader
+        actions={newInstanceButton}
+        description="Your virtual machines, their status and how to reach them."
+        title="Instances"
+      />
+      {instanceData.length === 0 ? (
+        <Card>
+          <CardContent>
+            <Empty className="bg-muted/40 border border-dashed py-16">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <IconServer2 />
+                </EmptyMedia>
+                <EmptyTitle>No instances yet</EmptyTitle>
+                <EmptyDescription>
+                  {canCreate
+                    ? "Spin up your first virtual machine. It only takes a minute."
+                    : "Nothing here yet. Ask an admin to create an instance for you."}
+                </EmptyDescription>
+              </EmptyHeader>
+              {newInstanceButton && (
+                <EmptyContent>{newInstanceButton}</EmptyContent>
+              )}
+            </Empty>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card size="sm">
+          <CardContent>
+            <InstanceTable
+              columns={columns}
+              data={instanceData}
+              fetchNextPage={query.fetchNextPage}
+              hasNextPage={query.hasNextPage}
+              isFetchingNextPage={query.isFetchingNextPage}
+            />
+          </CardContent>
+        </Card>
+      )}
+    </PageBody>
   )
 }

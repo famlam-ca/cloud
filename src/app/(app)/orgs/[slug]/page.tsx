@@ -1,127 +1,89 @@
-import type { Icon as IconType } from "@tabler/icons-react"
-import { IconKey, IconUser } from "@tabler/icons-react"
 import { cn } from "cn"
 import type { Metadata } from "next"
-import Link from "next/link"
+import { cookies } from "next/headers"
 
-import { Button } from "@/components/ui/button"
 import { DEFAULT_PAGE_SIZE } from "@/constants/app"
 import { HydrateClient, api } from "@/lib/api/server"
-import { organizationPath } from "@/lib/organization-path"
-import { getApiVersion, getBaseUrl } from "@/lib/utils"
 import { ActivityCard } from "@/modules/activity/ui/activity"
-import { CloudMap } from "@/modules/organizations/ui/overview/cloud-map"
-import { OrgResources } from "@/modules/organizations/ui/overview/org-resources"
+import {
+  RECENT_INSTANCES_INPUT,
+  gettingStartedDismissedCookie,
+} from "@/modules/organizations/helpers/overview"
+import { GettingStarted } from "@/modules/organizations/ui/overview/getting-started"
+import { OverviewHelpLinks } from "@/modules/organizations/ui/overview/help-links"
+import { OverviewLocations } from "@/modules/organizations/ui/overview/locations"
+import { RecentInstances } from "@/modules/organizations/ui/overview/recent-instances"
+import { OverviewStatTiles } from "@/modules/organizations/ui/overview/stat-tiles"
+import { OverviewWelcome } from "@/modules/organizations/ui/overview/welcome"
 import { requireSession } from "@/server/auth/utils"
-
-interface ActionButtonProps {
-  href: React.ComponentProps<typeof Link>["href"]
-  icon: IconType
-  label: string
-}
-
-function ActionButton({ href, icon: Icon, label }: ActionButtonProps) {
-  return (
-    <Button
-      className="bg-card h-14 w-full justify-start gap-4 pl-6 hover:bg-[color-mix(in_oklch,var(--card),var(--foreground)_5%)] lg:h-16"
-      nativeButton={false}
-      render={<Link href={href} />}
-      variant="secondary"
-    >
-      <Icon className="stroke-primary size-6" />
-      <span className="text-lg">{label}</span>
-    </Button>
-  )
-}
+import { canSeeAnyInstance } from "@/server/permissions/require"
 
 export async function generateMetadata(): Promise<Metadata> {
   const org = await api.organization.get()
   return { title: org.name }
 }
 
-const INFO_CARDS = [
-  {
-    description:
-      "Find all our services and features in one place. Enjoy services from media streaming to cloud computing, and everything in between, all in one convenient location.",
-    link: "https://hub.famlam.ca",
-    title: "HHN Hub",
-  },
-  {
-    description:
-      "Discover our extensive library of tutorials and guides. Learn how to create and manage virtual machines, configure networking, and optimize your cloud infrastructure.",
-    link: "https://wiki.famlam.ca",
-    title: "Wiki",
-  },
-  {
-    description:
-      "Explore our comprehensive REST API documentation. Access detailed documentation, review API versioning, and discover all the features available to virtualize your infrastructure.",
-    link: `${getBaseUrl()}/api/v${getApiVersion()}`,
-    title: "API Docs",
-  },
-]
-
 export default async function Page({ params }: PageProps<"/orgs/[slug]">) {
-  await requireSession()
+  const session = await requireSession()
   const { slug } = await params
+
+  const [org, { permissions }, canViewInstances, cookieStore] =
+    await Promise.all([
+      api.organization.get(),
+      api.access.forOrg(),
+      canSeeAnyInstance(),
+      cookies(),
+    ])
+  const gettingStartedDismissed = cookieStore.has(
+    gettingStartedDismissedCookie(org.id),
+  )
+  const canViewActivity = permissions.includes("activity:read")
 
   await Promise.all([
     api.organization.resourceSummary.prefetch(),
-    api.activity.list.prefetchInfinite({
-      limit: DEFAULT_PAGE_SIZE,
-      scope: "organization",
-    }),
+    canViewInstances &&
+      api.instance.list.prefetchInfinite(RECENT_INSTANCES_INPUT),
+    canViewActivity &&
+      api.activity.list.prefetchInfinite({
+        limit: DEFAULT_PAGE_SIZE,
+        scope: "organization",
+      }),
   ])
 
   return (
     <HydrateClient>
-      <div
-        className={cn(
-          "flex flex-col gap-4 lg:flex-row",
-          "[--activities-header-height:--spacing(16)] [--dashboard-0rg-resources-header-height:--spacing(8)] [--dashboard-card-height:calc(100dvh-40dvh)] md:[--dashboard-card-height:calc(100dvh-55dvh)]",
-        )}
-      >
-        <div className="inline-flex h-(--dashboard-card-height) flex-1 flex-col overflow-y-hidden lg:flex-row">
-          <div className="w-full overflow-auto lg:flex-1">
-            <CloudMap />
-          </div>
-          <OrgResources />
-        </div>
-        <ActivityCard
-          className="h-(--dashboard-card-height) w-full lg:max-w-sm"
-          scope="organization"
+      <div className="flex flex-col gap-6">
+        <OverviewWelcome
+          orgName={org.name}
+          slug={slug}
+          userName={session.user.name}
         />
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-4">
-        <ActionButton
-          href={organizationPath(slug)}
-          icon={IconUser}
-          label="Invite Member"
-        />
-        <ActionButton
-          href={organizationPath(slug, "ssh-keys")}
-          icon={IconKey}
-          label="Add SSH Key"
-        />
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-4">
-        {INFO_CARDS.map((card) => (
-          <a
-            className="bg-card flex h-full flex-col items-start p-6 dark:hover:bg-[color-mix(in_oklch,var(--card),var(--foreground)_5%)]"
-            href={card.link}
-            key={card.title}
-            rel="noopener noreferrer"
-            target="_blank"
+        <OverviewStatTiles canViewInstances={canViewInstances} slug={slug} />
+        <div className="grid gap-6 xl:grid-cols-3 2xl:grid-cols-4">
+          <div
+            className={cn(
+              "flex flex-col gap-6",
+              canViewActivity
+                ? "xl:col-span-2 2xl:col-span-3"
+                : "xl:col-span-3 2xl:col-span-4",
+            )}
           >
-            <div className="flex items-center gap-2">
-              <p className="text-lg font-medium uppercase">{card.title}</p>
+            {!gettingStartedDismissed && (
+              <GettingStarted organizationId={org.id} slug={slug} />
+            )}
+            <div className="grid gap-6 2xl:grid-cols-2">
+              {canViewInstances && <RecentInstances slug={slug} />}
+              <OverviewLocations />
             </div>
-            <p className="text-foreground/95 mt-4 text-sm">
-              {card.description}
-            </p>
-          </a>
-        ))}
+            <OverviewHelpLinks />
+          </div>
+          {canViewActivity && (
+            <ActivityCard
+              className="h-128 xl:sticky xl:top-[calc(var(--header-height)+0.5rem)] xl:h-[calc(100dvh-var(--header-height))] 2xl:h-[calc(100dvh-var(--header-height)-5rem)]"
+              scope="organization"
+            />
+          )}
+        </div>
       </div>
     </HydrateClient>
   )

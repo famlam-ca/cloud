@@ -95,23 +95,25 @@ export const columns = columnHelper.columns([
       const { cores, disk, hostname, id, memory, status } = row.original
 
       return (
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <Hint label={`Instance: ${status}`} side="bottom">
             <div
               className={cn(
-                "mt-1 size-3 rounded-full",
+                "size-2.5 shrink-0 rounded-full",
                 getInstanceStatusColor(status),
                 getInstanceStatusAnimation(status),
               )}
             />
           </Hint>
           <Link href={`./instances/${id}` as Route}>
-            <p className="text-primary text-base font-medium">{hostname}</p>
-            <p className="text-sm">
+            <p className="hover:text-primary font-medium transition-colors">
+              {hostname}
+            </p>
+            <p className="text-muted-foreground text-xs">
               <CpuIcon className="stroke-foreground/70 inline-block size-3.5" />{" "}
-              {cores} vCPUs |{" "}
+              {cores} vCPU ·{" "}
               <MemoryStickIcon className="stroke-foreground/70 inline-block size-3.5" />{" "}
-              {(memory / 1024).toFixed(1)} GB |{" "}
+              {(memory / 1024).toFixed(1)} GB ·{" "}
               <HardDriveIcon className="stroke-foreground/70 inline-block size-3.5" />{" "}
               {disk} GB
             </p>

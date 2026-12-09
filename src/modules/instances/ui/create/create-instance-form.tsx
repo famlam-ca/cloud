@@ -23,6 +23,7 @@ import { Controller, useForm, useWatch } from "react-hook-form"
 import { toast } from "sonner"
 import type * as z from "zod"
 
+import { PageBody, PageHeader } from "@/components/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -189,9 +190,7 @@ function BasicInfoForm({
                       >
                         <ComboboxList>
                           <ComboboxGroup>
-                            <ComboboxLabel className="uppercase">
-                              Select an access key
-                            </ComboboxLabel>
+                            <ComboboxLabel>Select an access key</ComboboxLabel>
                             <ComboboxCollection>
                               {(item: SSHKey) => (
                                 <ComboboxItem key={item.id} value={item}>
@@ -372,7 +371,7 @@ function OperatingSystemForm({
                       key={category.id}
                       value={category.id}
                     >
-                      <div className="border border-dashed p-8 text-center">
+                      <div className="rounded-lg border border-dashed p-8 text-center">
                         <p className="mt-2 text-sm font-medium">
                           No{" "}
                           <strong className="capitalize">
@@ -735,11 +734,9 @@ function ReviewAndCreateForm({
       </div>
 
       <div className="grid gap-4 @2xl:grid-cols-2">
-        <div className="bg-input/30 @container flex flex-col gap-4 border p-4">
+        <div className="rounded-lg bg-input/30 @container flex flex-col gap-4 border p-4">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-              Basics
-            </span>
+            <span className="text-sm font-medium">Basics</span>
             <Button
               aria-label="Edit Basic Information"
               onClick={() => onEditStep("basics")}
@@ -780,11 +777,9 @@ function ReviewAndCreateForm({
           </div>
         </div>
 
-        <div className="bg-input/30 flex flex-col gap-4 border p-4">
+        <div className="rounded-lg bg-input/30 flex flex-col gap-4 border p-4">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-              Operating System
-            </span>
+            <span className="text-sm font-medium">Operating System</span>
             <Button
               aria-label="Edit Operating System"
               onClick={() => onEditStep("operating-system")}
@@ -815,11 +810,9 @@ function ReviewAndCreateForm({
           </div>
         </div>
 
-        <div className="bg-input/30 flex flex-col gap-4 border p-4 @2xl:col-span-2">
+        <div className="rounded-lg bg-input/30 flex flex-col gap-4 border p-4 @2xl:col-span-2">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-              Resource Plan
-            </span>
+            <span className="text-sm font-medium">Resource Plan</span>
             <Button
               aria-label="Edit Resource Plan"
               onClick={() => onEditStep("resources")}
@@ -927,100 +920,106 @@ export function CreateInstanceForm() {
   }
 
   return (
-    <Card>
-      <CardContent className="pt-6 pb-4 max-md:px-0">
-        <Stepper
-          className="flex flex-col items-center justify-center gap-6"
-          onValueChange={(v) => {
-            if (v !== current) return
-            setCurrent(v)
-          }}
-          orientation="horizontal"
-          steps={STEPS}
-          value={current}
-        >
-          <StepperNav>
-            {STEPS.map((step, idx) => (
-              <StepperItem
-                className="relative flex-1"
-                key={idx}
-                stepId={step.id}
-              >
-                <StepperTrigger className="pointer-events-none flex flex-col gap-2.5">
-                  <StepperIndicator>{idx + 1}</StepperIndicator>
-                  <div className="flex flex-col">
-                    <StepperTitle className="max-sm:hidden">
-                      {step.title}
-                    </StepperTitle>
-                    <StepperDescription className="text-nowrap max-md:hidden">
-                      {step.description}
-                    </StepperDescription>
+    <PageBody>
+      <PageHeader
+        description="Pick a name, an operating system and a size. You can change most things later."
+        title="New instance"
+      />
+      <Card>
+        <CardContent className="max-md:px-0">
+          <Stepper
+            className="flex flex-col items-center justify-center gap-6"
+            onValueChange={(v) => {
+              if (v !== current) return
+              setCurrent(v)
+            }}
+            orientation="horizontal"
+            steps={STEPS}
+            value={current}
+          >
+            <StepperNav>
+              {STEPS.map((step, idx) => (
+                <StepperItem
+                  className="relative flex-1"
+                  key={idx}
+                  stepId={step.id}
+                >
+                  <StepperTrigger className="pointer-events-none flex flex-col gap-2.5">
+                    <StepperIndicator>{idx + 1}</StepperIndicator>
+                    <div className="flex flex-col">
+                      <StepperTitle className="max-sm:hidden">
+                        {step.title}
+                      </StepperTitle>
+                      <StepperDescription className="text-nowrap max-md:hidden">
+                        {step.description}
+                      </StepperDescription>
+                    </div>
+                  </StepperTrigger>
+                  {STEPS.length > idx + 1 && (
+                    <StepperSeparator className="absolute inset-x-0 top-2 right-[calc(-50%+18px)] left-[calc(50%+18px)]" />
+                  )}
+                </StepperItem>
+              ))}
+            </StepperNav>
+            <StepperPanel className="w-full text-center text-sm">
+              {STEPS.map((step) => (
+                <StepperContent key={step.id} value={step.id}>
+                  <div className="flex flex-col items-center gap-4 px-8">
+                    <div className="w-full">
+                      {step.id === "basics" && (
+                        <BasicInfoForm
+                          defaultValues={formData.basics}
+                          onNext={(data: BasicInfo) => {
+                            setFormData((prev) => ({ ...prev, basics: data }))
+                            goNext()
+                          }}
+                        />
+                      )}
+
+                      {step.id === "image" && (
+                        <OperatingSystemForm
+                          defaultValues={formData.operatingSystem}
+                          onNext={(data: OperatingSystemInfo) => {
+                            setFormData((prev) => ({
+                              ...prev,
+                              operatingSystem: data,
+                            }))
+                            goNext()
+                          }}
+                          onPrev={() => goBack()}
+                        />
+                      )}
+
+                      {step.id === "resources" && (
+                        <ResourcePlanForm
+                          defaultValues={formData.resources}
+                          onNext={(data: ResourcePlanInfo) => {
+                            setFormData((prev) => ({
+                              ...prev,
+                              resources: data,
+                            }))
+                            goNext()
+                          }}
+                          onPrev={() => goBack()}
+                        />
+                      )}
+
+                      {step.id === "review" && (
+                        <ReviewAndCreateForm
+                          defaultValues={formData}
+                          onEditStep={(stepId) => setCurrent(stepId)}
+                          onPrev={() => goBack()}
+                          onReset={resetAll}
+                        />
+                      )}
+                    </div>
                   </div>
-                </StepperTrigger>
-                {STEPS.length > idx + 1 && (
-                  <StepperSeparator className="absolute inset-x-0 top-2 right-[calc(-50%+18px)] left-[calc(50%+18px)]" />
-                )}
-              </StepperItem>
-            ))}
-          </StepperNav>
-          <StepperPanel className="w-full text-center text-sm md:max-w-7xl">
-            {STEPS.map((step) => (
-              <StepperContent key={step.id} value={step.id}>
-                <div className="flex flex-col items-center gap-4 px-8">
-                  <div className="w-full">
-                    {step.id === "basics" && (
-                      <BasicInfoForm
-                        defaultValues={formData.basics}
-                        onNext={(data: BasicInfo) => {
-                          setFormData((prev) => ({ ...prev, basics: data }))
-                          goNext()
-                        }}
-                      />
-                    )}
-
-                    {step.id === "image" && (
-                      <OperatingSystemForm
-                        defaultValues={formData.operatingSystem}
-                        onNext={(data: OperatingSystemInfo) => {
-                          setFormData((prev) => ({
-                            ...prev,
-                            operatingSystem: data,
-                          }))
-                          goNext()
-                        }}
-                        onPrev={() => goBack()}
-                      />
-                    )}
-
-                    {step.id === "resources" && (
-                      <ResourcePlanForm
-                        defaultValues={formData.resources}
-                        onNext={(data: ResourcePlanInfo) => {
-                          setFormData((prev) => ({
-                            ...prev,
-                            resources: data,
-                          }))
-                          goNext()
-                        }}
-                        onPrev={() => goBack()}
-                      />
-                    )}
-
-                    {step.id === "review" && (
-                      <ReviewAndCreateForm
-                        defaultValues={formData}
-                        onEditStep={(stepId) => setCurrent(stepId)}
-                        onPrev={() => goBack()}
-                        onReset={resetAll}
-                      />
-                    )}
-                  </div>
-                </div>
-              </StepperContent>
-            ))}
-          </StepperPanel>
-        </Stepper>
-      </CardContent>
-    </Card>
+                </StepperContent>
+              ))}
+            </StepperPanel>
+          </Stepper>
+        </CardContent>
+      </Card>
+    </PageBody>
   )
 }

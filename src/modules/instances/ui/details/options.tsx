@@ -1,5 +1,6 @@
 "use client"
 
+import type { Icon } from "@tabler/icons-react"
 import {
   IconDatabaseExport,
   IconSettings,
@@ -8,10 +9,9 @@ import {
 import { formatDistanceToNow } from "date-fns"
 import { toast } from "sonner"
 
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Item, ItemActions, ItemContent, ItemMedia } from "@/components/ui/item"
 import { Spinner } from "@/components/ui/spinner"
+import { Switch } from "@/components/ui/switch"
 import { api } from "@/lib/api/client"
 
 function backupSummary(instance: {
@@ -74,88 +74,84 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
   })
 
   return (
-    <Card className="gap-4">
-      <CardHeader className="px-8">
+    <Card>
+      <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <IconSettings className="stroke-primary size-5" />
-          <p className="text-lg uppercase">Options</p>
+          <IconSettings className="text-primary size-5" />
+          Options
         </CardTitle>
       </CardHeader>
-      <CardContent className="px-4">
-        <div className="flex flex-row flex-wrap">
-          <Item className="w-auto shrink-0 items-start gap-2">
-            <ItemMedia className="mt-1" variant="icon">
-              <IconDatabaseExport className="stroke-primary size-6" />
-            </ItemMedia>
-            <div className="flex flex-col gap-2">
-              <ItemActions>
-                <Button
-                  disabled={setBackupEnabledMutation.isPending}
-                  onClick={() =>
-                    setBackupEnabledMutation.mutate({
-                      enabled: !instance.backupEnabled,
-                      id: instance.id,
-                    })
-                  }
-                  variant={instance.backupEnabled ? "outline" : "default"}
-                >
-                  {setBackupEnabledMutation.isPending && <Spinner />}
-                  {instance.backupEnabled ? "Disable" : "Enable"}
-                </Button>
-              </ItemActions>
-              <ItemContent>
-                <p className="ml-1 uppercase">Backups</p>
-                {instance.backupEnabled && (
-                  <p className="text-muted-foreground ml-1 text-xs">
-                    {backupSummary(instance)}
-                  </p>
-                )}
-              </ItemContent>
-            </div>
-          </Item>
-
-          {/* <Item className="w-auto shrink-0 items-start gap-2">
-            <ItemMedia className="mt-1" variant="icon">
-              <GroupIcon className="size-6 stroke-primary" />
-            </ItemMedia>
-            <div className="flex flex-col gap-2">
-              <ItemActions>
-                <Button disabled onClick={() => alert("Coming soon!")}>
-                  Select group
-                </Button>
-              </ItemActions>
-              <ItemContent>
-                <p className="ml-1 uppercase">Placement Group</p>
-              </ItemContent>
-            </div>
-          </Item> */}
-
-          <Item className="w-auto shrink-0 items-start gap-2">
-            <ItemMedia className="mt-1" variant="icon">
-              <IconWorld className="stroke-primary size-6" />
-            </ItemMedia>
-            <div className="flex flex-col gap-2">
-              <ItemActions>
-                <Button
-                  disabled={toggleInternetAccessMutation.isPending}
-                  onClick={() =>
-                    toggleInternetAccessMutation.mutate({
-                      id: instance.id,
-                    })
-                  }
-                  variant={instance.internetAccess ? "outline" : "default"}
-                >
-                  {toggleInternetAccessMutation.isPending && <Spinner />}
-                  {instance.internetAccess ? "Disable" : "Enable"}
-                </Button>
-              </ItemActions>
-              <ItemContent>
-                <p className="ml-1 uppercase">Internet Access</p>
-              </ItemContent>
-            </div>
-          </Item>
-        </div>
+      <CardContent className="flex flex-col divide-y">
+        <OptionRow
+          checked={instance.backupEnabled}
+          description={
+            instance.backupEnabled
+              ? backupSummary(instance)
+              : "Nightly backups of the whole disk."
+          }
+          icon={IconDatabaseExport}
+          id={`${instance.id}-backups`}
+          onCheckedChange={(enabled) =>
+            setBackupEnabledMutation.mutate({ enabled, id: instance.id })
+          }
+          pending={setBackupEnabledMutation.isPending}
+          title="Backups"
+        />
+        <OptionRow
+          checked={instance.internetAccess}
+          description={
+            instance.internetAccess
+              ? "The instance can reach the internet."
+              : "Outbound traffic to the internet is blocked."
+          }
+          icon={IconWorld}
+          id={`${instance.id}-internet`}
+          onCheckedChange={() =>
+            toggleInternetAccessMutation.mutate({ id: instance.id })
+          }
+          pending={toggleInternetAccessMutation.isPending}
+          title="Internet access"
+        />
       </CardContent>
     </Card>
+  )
+}
+
+function OptionRow({
+  checked,
+  description,
+  icon: OptionIcon,
+  id,
+  onCheckedChange,
+  pending,
+  title,
+}: {
+  checked: boolean
+  description: string
+  icon: Icon
+  id: string
+  onCheckedChange: (checked: boolean) => void
+  pending: boolean
+  title: string
+}) {
+  return (
+    <div className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+      <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+        <OptionIcon className="size-4" />
+      </span>
+      <label className="min-w-0 flex-1 cursor-pointer" htmlFor={id}>
+        <span className="block font-medium">{title}</span>
+        <span className="text-muted-foreground block text-xs">
+          {description}
+        </span>
+      </label>
+      {pending && <Spinner />}
+      <Switch
+        checked={checked}
+        disabled={pending}
+        id={id}
+        onCheckedChange={onCheckedChange}
+      />
+    </div>
   )
 }

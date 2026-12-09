@@ -37,3 +37,9 @@ export function getInstanceStatusAnimation(status: InstanceStatusEnum) {
       return ""
   }
 }
+
+/** Human label for a status, e.g. `pending_deletion` → "Pending deletion". */
+export function formatInstanceStatus(status: InstanceStatusEnum) {
+  const label = status.replaceAll("_", " ")
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}

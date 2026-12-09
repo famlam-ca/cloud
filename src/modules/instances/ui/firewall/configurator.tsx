@@ -258,17 +258,19 @@ function SortableRuleRow({
             >
               <div className="group relative">
                 <Label
-                  className="bg-card text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 pr-2.5 text-xs"
+                  className="bg-card text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 pr-2.5 text-[10px]"
                   htmlFor="action"
                 >
                   Action
                   <span className="text-destructive absolute -top-1">*</span>
                 </Label>
                 <SelectTrigger
-                  className="bg-card w-28 uppercase hover:cursor-pointer hover:bg-transparent!"
+                  className="bg-transparent! w-28 hover:cursor-pointer hover:bg-transparent!"
                   id="action"
                 >
-                  <SelectValue />
+                  <SelectValue>
+                    {(value: string | null) => value?.toUpperCase()}
+                  </SelectValue>
                 </SelectTrigger>
               </div>
               <SelectContent>
@@ -286,23 +288,25 @@ function SortableRuleRow({
             >
               <div className="group relative">
                 <Label
-                  className="bg-card text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 pr-2.5 text-xs"
+                  className="bg-card text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 pr-2.5 text-[10px]"
                   htmlFor="sourceType"
                 >
                   Source
                   <span className="text-destructive absolute -top-1">*</span>
                 </Label>
                 <SelectTrigger
-                  className="bg-card w-36 uppercase hover:cursor-pointer hover:bg-transparent!"
+                  className="bg-transparent! w-36 hover:cursor-pointer hover:bg-transparent!"
                   id="sourceType"
                 >
-                  <SelectValue />
+                  <SelectValue>
+                    {(value: string | null) => value?.toUpperCase()}
+                  </SelectValue>
                 </SelectTrigger>
               </div>
               <SelectContent>
                 {firewallRuleSourceTypeEnum.enumValues.map((v) => (
-                  <SelectItem className="uppercase" key={v} value={v}>
-                    {v}
+                  <SelectItem key={v} value={v}>
+                    {v.toUpperCase()}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -311,14 +315,14 @@ function SortableRuleRow({
             {draftSourceType === "cidr" && (
               <div className="group relative">
                 <Label
-                  className="bg-card text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 pr-2.5 text-xs"
+                  className="bg-card text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 pr-2.5 text-[10px]"
                   htmlFor="sourceCidr"
                 >
                   Source CIDR
                   <span className="text-destructive absolute -top-1">*</span>
                 </Label>
                 <Input
-                  className="bg-card w-44"
+                  className="bg-transparent! w-44"
                   id="sourceCidr"
                   onBlur={commitCidr}
                   onChange={(e) => setDraftSourceCidr(e.target.value)}
@@ -342,23 +346,25 @@ function SortableRuleRow({
             >
               <div className="group relative">
                 <Label
-                  className="bg-card text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 pr-2.5 text-xs"
+                  className="bg-transparent! text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 pr-2.5 text-[10px]"
                   htmlFor="protocol"
                 >
                   Protocol
                   <span className="text-destructive absolute -top-1">*</span>
                 </Label>
                 <SelectTrigger
-                  className="bg-card w-28 uppercase hover:cursor-pointer hover:bg-transparent!"
+                  className="bg-transparent! w-28 hover:cursor-pointer hover:bg-transparent!"
                   id="protocol"
                 >
-                  <SelectValue />
+                  <SelectValue>
+                    {(value: string | null) => value?.toUpperCase()}
+                  </SelectValue>
                 </SelectTrigger>
               </div>
               <SelectContent>
                 {firewallRuleProtocolEnum.enumValues.map((v) => (
-                  <SelectItem className="uppercase" key={v} value={v}>
-                    {v}
+                  <SelectItem key={v} value={v}>
+                    {v.toUpperCase()}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -367,13 +373,13 @@ function SortableRuleRow({
             {rule.protocol !== "icmp" && (
               <div className="group relative">
                 <Label
-                  className="bg-card text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 text-xs"
+                  className="bg-card text-foreground absolute top-0 left-2 z-1 block -translate-y-1/2 px-1 text-[10px]"
                   htmlFor="portRange"
                 >
                   Port or range
                 </Label>
                 <Input
-                  className="bg-card w-40"
+                  className="bg-transparent! w-40"
                   id="portRange"
                   onBlur={commitPortRange}
                   onChange={(e) => setDraftPortRange(e.target.value)}
@@ -628,7 +634,7 @@ export function InstanceFirewallConfigurator({
         }
         type="button"
       >
-        <Empty className="border-2 border-dashed p-10">
+        <Empty className="bg-muted/40 border border-dashed p-10">
           <EmptyContent>
             <p className="text-muted-foreground flex gap-2 text-lg">
               <IconPlus /> Add rule

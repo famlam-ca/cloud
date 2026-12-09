@@ -258,7 +258,7 @@ function RoleEditor({
 
                     return (
                       <label
-                        className="bg-muted/10 flex items-start gap-3 border p-3 text-sm has-disabled:opacity-60"
+                        className="rounded-lg bg-muted/10 flex items-start gap-3 border p-3 text-sm has-disabled:opacity-60"
                         htmlFor={`${formId}-${key}`}
                         key={key}
                       >

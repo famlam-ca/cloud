@@ -5,12 +5,10 @@ import {
   IconApi,
   IconApiApp,
   IconChevronRight,
-  IconHeartHandshake,
   IconKey,
   IconLayoutDashboard,
   IconMail,
   IconPlus,
-  IconSearch,
   IconServer2,
   IconSettings2,
   IconShieldLock,
@@ -92,18 +90,6 @@ export function DashboardSidebar({
   const NAV_ITEMS: NavItems = {
     footer: [
       {
-        href: "https://hub.famlam.ca",
-        icon: IconHeartHandshake,
-        isActive: false,
-        label: "HHN Hub",
-      },
-      {
-        href: "https://wiki.famlam.ca",
-        icon: IconSearch,
-        isActive: false,
-        label: "Wiki",
-      },
-      {
         href: `${getBaseUrl()}/roadmap`,
         icon: IconTimeline,
         isActive: pathname === "/roadmap",
@@ -141,7 +127,7 @@ export function DashboardSidebar({
                       isActive: pathname.startsWith(
                         orgPath("instances/create"),
                       ),
-                      label: "Create Instance",
+                      label: "New instance",
                     },
                   ]
                 : undefined,
@@ -190,7 +176,7 @@ export function DashboardSidebar({
               href: orgPath("ssh-keys"),
               icon: IconKey,
               isActive: pathname.startsWith(orgPath("ssh-keys")),
-              label: "SSH Keys",
+              label: "SSH keys",
             },
           ]
         : []),
@@ -200,7 +186,7 @@ export function DashboardSidebar({
               href: orgPath("api-keys"),
               icon: IconApiApp,
               isActive: pathname.startsWith(orgPath("api-keys")),
-              label: "API Keys",
+              label: "API keys",
             },
           ]
         : []),
@@ -216,13 +202,13 @@ export function DashboardSidebar({
                   href: orgPath("members/roles"),
                   icon: IconShieldLock,
                   isActive: pathname.startsWith(orgPath("members/roles")),
-                  label: "Invite Member",
+                  label: "Roles",
                 },
                 {
                   href: orgPath("members/invitations"),
                   icon: IconMail,
                   isActive: pathname.startsWith(orgPath("members/invitations")),
-                  label: "Invite Member",
+                  label: "Invitations",
                 },
               ],
             },
@@ -243,29 +229,32 @@ export function DashboardSidebar({
       {
         href: "/u/settings",
         icon: IconSettings2,
-        isActive: pathname.startsWith(orgPath("settings")),
+        isActive: pathname.startsWith("/u/settings"),
         label: "General Settings",
       },
     ],
   }
 
   return (
-    <Sidebar className="pr-4" collapsible="icon" variant="inset">
+    <Sidebar collapsible="icon" variant="inset">
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              className="gap-2.5 bg-transparent! p-2 group-data-[collapsible=icon]:p-0! [&_svg]:size-4 [&>svg]:size-8"
+              className="gap-3 bg-transparent! p-2 group-data-[collapsible=icon]:p-0! [&_svg]:size-8"
               render={<Link href={orgPath()} />}
               size="lg"
             >
-              <Icons.logo />
+              {/* TODO: get proper square logo */}
+              <div className="bg-black rounded-lg">
+                <Icons.logo />
+              </div>
               <div className="flex flex-col items-start">
-                <span className="text-lg font-semibold text-nowrap">
+                <span className="font-heading text-base leading-tight font-semibold text-nowrap">
                   {APP_NAME}
                 </span>
-                <span className="text-xs font-light text-nowrap">
-                  Dashboard
+                <span className="text-muted-foreground text-xs text-nowrap">
+                  Cloud console
                 </span>
               </div>
             </SidebarMenuButton>

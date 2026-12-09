@@ -18,28 +18,35 @@ export default async function Layout({ children }: LayoutProps<"/">) {
   return (
     <SidebarProvider>
       <div
-        className="bg-muted before:bg-primary/80 dark:bg-background relative flex min-h-dvh w-full before:fixed before:inset-x-0 before:top-0 before:h-105"
+        className="bg-muted/60 dark:bg-background relative isolate flex min-h-dvh w-full"
+        data-area="client"
         style={
           {
-            "--header-height": "3rem",
+            "--header-height": "3.5rem",
             "--sidebar": "var(--card)",
-            "--sidebar-width": "17.5rem",
+            "--sidebar-width": "16.5rem",
             "--sidebar-width-icon": "3.375rem",
           } as React.CSSProperties
         }
       >
+        <div
+          aria-hidden
+          className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-96 bg-[radial-gradient(ellipse_80%_100%_at_50%_0%,color-mix(in_oklch,var(--primary)_16%,transparent),transparent_70%)] dark:bg-[radial-gradient(ellipse_80%_100%_at_50%_0%,color-mix(in_oklch,var(--primary)_12%,transparent),transparent_70%)]"
+        />
         <HydrateClient>
           <DashboardSidebar
             canViewInstances={canViewInstances}
             org={organization}
           />
         </HydrateClient>
-        <SidebarInset className="z-1 bg-transparent px-4 max-md:py-4 md:mt-1! md:pr-2 md:pl-0">
-          <HydrateClient>
-            <NotificationBanner />
-          </HydrateClient>
-          <DashboardHeader session={session} />
-          <main className="size-full flex-1 pt-6">{children}</main>
+        <SidebarInset className="bg-transparent">
+          <DashboardHeader org={organization} session={session} />
+          <main className="w-full flex-1 px-4 pt-2 pb-10 md:px-6 2xl:px-8">
+            <HydrateClient>
+              <NotificationBanner />
+            </HydrateClient>
+            {children}
+          </main>
         </SidebarInset>
       </div>
     </SidebarProvider>

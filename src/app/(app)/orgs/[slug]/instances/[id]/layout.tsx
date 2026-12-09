@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation"
 
-import { Card, CardContent } from "@/components/ui/card"
+import { PageBody } from "@/components/page-header"
 import { HydrateClient, api } from "@/lib/api/server"
 import { InstanceDetailsInfo } from "@/modules/instances/ui/details/info"
 import { InstanceDetailsTabs } from "@/modules/instances/ui/details/tabs"
@@ -23,13 +23,11 @@ export default async function Layout({
 
   return (
     <HydrateClient>
-      <Card className="min-h-[calc(100dvh-var(--header-height)-2.3rem)]">
-        <CardContent>
-          <InstanceDetailsInfo instanceId={instanceId} />
-          <InstanceDetailsTabs instanceId={instanceId} />
-          <div className="mt-4">{children}</div>
-        </CardContent>
-      </Card>
+      <PageBody>
+        <InstanceDetailsInfo instanceId={instanceId} />
+        <InstanceDetailsTabs instanceId={instanceId} />
+        {children}
+      </PageBody>
     </HydrateClient>
   )
 }

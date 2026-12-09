@@ -1,27 +1,37 @@
 "use client"
 
+import type { Icon } from "@tabler/icons-react"
+import {
+  IconLayoutDashboard,
+  IconTerminal2,
+  IconWall,
+} from "@tabler/icons-react"
 import type { Route } from "next"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { PageTabs } from "@/components/page-tabs"
 import { api } from "@/lib/api/client"
 import { organizationSlugFromPath } from "@/lib/organization-path"
 import type { PermissionKey } from "@/server/permissions/registry"
 
 const INSTANCE_DETAILS_TABS: {
+  icon: Icon
   label: string
   permission?: PermissionKey
   value: string
 }[] = [
-  { label: "Overview", value: "overview" },
-  { label: "Access", value: "access" },
+  { icon: IconLayoutDashboard, label: "Overview", value: "overview" },
+  { icon: IconTerminal2, label: "Access", value: "access" },
   // { label: "Graphs", value: "graphs" },
   // { label: "Backups", value: "backups" },
   // { label: "Snapshots", value: "snapshots" },
   // { label: "Networking", value: "networking" },
-  { label: "Firewall", permission: "firewall:read", value: "firewall" },
+  {
+    icon: IconWall,
+    label: "Firewall",
+    permission: "firewall:read",
+    value: "firewall",
+  },
   // { label: "Volumes", value: "volumes" },
   // { label: "Power", value: "power" },
   // { label: "Rescue", value: "rescue" },
@@ -47,33 +57,14 @@ export function InstanceDetailsTabs({ instanceId }: { instanceId: string }) {
     )?.value || "overview"
 
   return (
-    <Tabs
-      className="relative w-full"
-      suppressHydrationWarning
-      value={activeTab}
-    >
-      <ScrollArea>
-        <TabsList className="mb-[0.05rem] gap-4 px-0" variant="line">
-          {visibleTabs.map((tab) => (
-            <TabsTrigger
-              className="data-active:text-primary data-active:after:bg-primary! dark:data-active:text-primary cursor-pointer text-base"
-              key={tab.value}
-              nativeButton={false}
-              render={
-                <Link
-                  href={
-                    `${instancePath}/${tab.value === "overview" ? "" : tab.value}` as Route
-                  }
-                />
-              }
-              value={tab.value}
-            >
-              {tab.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </ScrollArea>
-      <div className="absolute right-0 bottom-px left-0 border-b-2" />
-    </Tabs>
+    <PageTabs
+      label="Instance sections"
+      tabs={visibleTabs.map((tab) => ({
+        active: tab.value === activeTab,
+        href: `${instancePath}/${tab.value === "overview" ? "" : tab.value}` as Route,
+        icon: tab.icon,
+        label: tab.label,
+      }))}
+    />
   )
 }

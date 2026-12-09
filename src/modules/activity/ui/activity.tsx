@@ -72,7 +72,7 @@ export function ActivityCard({
         <CardHeader className="mb-4 flex items-center justify-between gap-2 px-2.5">
           <CardTitle className="flex items-center gap-2">
             <IconActivity className="stroke-primary size-5" />
-            <p className="text-lg uppercase">Activity</p>
+            <p>Activity</p>
           </CardTitle>
           <Button
             className="px-0"
@@ -81,7 +81,7 @@ export function ActivityCard({
             size="sm"
             variant="link"
           >
-            View All <IconChevronRight />
+            View all <IconChevronRight />
           </Button>
         </CardHeader>
         <ScrollArea className="min-h-0 flex-1">
