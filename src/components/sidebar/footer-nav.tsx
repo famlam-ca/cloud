@@ -14,10 +14,6 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 
-/**
- * FooterNav is currently identical to MainNav, but I am keeping them separate
- * in case I want to add different functionality to the footer nav in the future.
- */
 export function FooterNav({
   className,
   items,
