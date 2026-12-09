@@ -35,8 +35,10 @@ export function OverviewLocations() {
           </div>
         ))}
       </CardContent>
-      <div className="h-64 border-t md:h-72">
-        <CloudMap />
+      <div className="relative h-64 border-t md:h-72 xl:h-auto xl:min-h-72 xl:flex-1">
+        <div className="absolute inset-0">
+          <CloudMap />
+        </div>
       </div>
     </Card>
   )

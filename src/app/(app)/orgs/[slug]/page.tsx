@@ -52,14 +52,14 @@ export default async function Page({ params }: PageProps<"/orgs/[slug]">) {
 
   return (
     <HydrateClient>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6 xl:flex-1">
         <OverviewWelcome
           orgName={org.name}
           slug={slug}
           userName={session.user.name}
         />
         <OverviewStatTiles canViewInstances={canViewInstances} slug={slug} />
-        <div className="grid gap-6 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid gap-6 xl:flex-1 xl:grid-cols-3 2xl:grid-cols-4">
           <div
             className={cn(
               "flex flex-col gap-6",
@@ -71,17 +71,21 @@ export default async function Page({ params }: PageProps<"/orgs/[slug]">) {
             {!gettingStartedDismissed && (
               <GettingStarted organizationId={org.id} slug={slug} />
             )}
-            <div className="grid gap-6 2xl:grid-cols-2">
+            <div className="grid gap-6 xl:flex-1 2xl:grid-cols-2">
               {canViewInstances && <RecentInstances slug={slug} />}
               <OverviewLocations />
             </div>
             <OverviewHelpLinks />
           </div>
           {canViewActivity && (
-            <ActivityCard
-              className="h-128 xl:sticky xl:top-[calc(var(--header-height)+0.5rem)] xl:h-[calc(100dvh-var(--header-height))] 2xl:h-[calc(100dvh-var(--header-height)-5rem)]"
-              scope="organization"
-            />
+            <div className="xl:relative">
+              <div className="xl:absolute xl:inset-0">
+                <ActivityCard
+                  className="h-128 xl:sticky xl:top-[calc(var(--header-height)+0.5rem)] xl:h-full xl:max-h-[calc(100dvh-var(--header-height)-1rem)]"
+                  scope="organization"
+                />
+              </div>
+            </div>
           )}
         </div>
       </div>

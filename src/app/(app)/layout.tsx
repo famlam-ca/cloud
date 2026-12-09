@@ -41,7 +41,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
         </HydrateClient>
         <SidebarInset className="bg-transparent">
           <DashboardHeader org={organization} session={session} />
-          <main className="w-full flex-1 px-4 pt-2 pb-10 md:px-6 2xl:px-8">
+          <main className="flex w-full flex-1 flex-col px-4 pt-2 pb-10 md:px-6 2xl:px-8">
             <HydrateClient>
               <NotificationBanner />
             </HydrateClient>
