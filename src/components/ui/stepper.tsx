@@ -432,7 +432,7 @@ function StepperIndicator({
   const { indicators } = useStepper()
 
   const base =
-    "relative flex size-8 shrink-0 items-center justify-center overflow-hidden transition-all duration-300 text-sm font-medium"
+    "relative flex size-8 shrink-0 items-center justify-center overflow-hidden transition-all duration-300 text-sm font-medium rounded-md"
 
   const defaultClasses = cn(
     "border-background bg-muted ring-offset-background data-[state=active]:bg-primary data-[state=completed]:bg-primary data-[state=active]:text-primary-foreground data-[state=completed]:text-primary-foreground group-data-[state=active]/step:ring-primary/30 group-data-[state=active]/step:ring-2 group-data-[state=active]/step:ring-offset-3",
