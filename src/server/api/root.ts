@@ -1,5 +1,6 @@
 import { toORPCRouter } from "@orpc/trpc"
 
+import { accountRouter } from "@/modules/account/api/routers/account"
 import { activityRouter } from "@/modules/activity/api/routers/activity"
 import { adminActivityRouter } from "@/modules/admin/api/routers/activity"
 import { adminAllocationRouter } from "@/modules/admin/api/routers/allocation"
@@ -32,6 +33,7 @@ import { createCallerFactory, createTRPCRouter } from "./init"
 
 export const appRouter = createTRPCRouter({
   access: accessRouter,
+  account: accountRouter,
   activity: activityRouter,
   admin: createTRPCRouter({
     activity: adminActivityRouter,
