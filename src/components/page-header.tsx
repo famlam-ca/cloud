@@ -31,9 +31,9 @@ export function PageHeader({
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-4">
+      <div className="flex items-start gap-4">
         {media}
-        <div className="min-w-0 space-y-1">
+        <div className="space-y-1">
           {eyebrow && (
             <div className="text-primary text-sm font-medium">{eyebrow}</div>
           )}

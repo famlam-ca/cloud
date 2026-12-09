@@ -1,10 +1,11 @@
 import { openapi } from "@orpc/openapi"
 import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
-import { and, desc, eq, lt, or } from "drizzle-orm"
+import { and, desc, eq, sql } from "drizzle-orm"
 import * as z from "zod"
 
 import {
+  activityCategorySchema,
   activityRegistry,
   selectActivitySchema,
 } from "@/modules/activity/schemas/activity"
@@ -139,14 +140,13 @@ export const activityRouter = createTRPCRouter({
       }
 
       if (input.cursor) {
-        const cursorCondition = or(
-          lt(activityTable.timestamp, input.cursor.timestamp),
-          and(
-            eq(activityTable.id, input.cursor.id),
-            eq(activityTable.timestamp, input.cursor.timestamp),
-          ),
+        const cursorTimestamp = ctx.db
+          .select({ timestamp: activityTable.timestamp })
+          .from(activityTable)
+          .where(eq(activityTable.id, input.cursor.id))
+        conditions.push(
+          sql`(${activityTable.timestamp}, ${activityTable.id}) < (coalesce((${cursorTimestamp}), ${sql.param(input.cursor.timestamp, activityTable.timestamp)}), ${sql.param(input.cursor.id, activityTable.id)})`,
         )
-        if (cursorCondition) conditions.push(cursorCondition)
       }
       if (referenceId)
         conditions.push(eq(activityTable.referenceId, referenceId))
@@ -172,5 +172,67 @@ export const activityRouter = createTRPCRouter({
         items,
         nextCursor,
       }
+    }),
+
+  listPage: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "GET",
+          path: "/activity/page",
+          summary:
+            "List one page of the active organization's activity log, with the total count",
+          tags: ["Activity"],
+        }),
+      ),
+    )
+    .input(
+      z.object({
+        category: activityCategorySchema.optional(),
+        onlyMine: z.boolean().optional(),
+        page: z.int().positive(),
+        pageSize: z.int().positive().max(100),
+      }),
+    )
+    .output(
+      z.object({
+        items: z.array(selectActivitySchema),
+        page: z.int(),
+        pageCount: z.int(),
+        total: z.int(),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const userId = ctx.session.session.userId
+
+      const access = await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "activity:read",
+        userId,
+      })
+
+      const where = and(
+        eq(activityTable.organizationId, ctx.organizationId),
+        input.onlyMine || !can(access, "audit:read")
+          ? eq(activityTable.actorId, userId)
+          : undefined,
+        input.category
+          ? eq(activityTable.referenceType, input.category)
+          : undefined,
+      )
+
+      const total = await ctx.db.$count(activityTable, where)
+      const pageCount = Math.max(1, Math.ceil(total / input.pageSize))
+      const page = Math.min(input.page, pageCount)
+
+      const items = await ctx.db
+        .select()
+        .from(activityTable)
+        .where(where)
+        .orderBy(desc(activityTable.timestamp), desc(activityTable.id))
+        .limit(input.pageSize)
+        .offset((page - 1) * input.pageSize)
+
+      return { items, page, pageCount, total }
     }),
 })

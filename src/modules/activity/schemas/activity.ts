@@ -551,6 +551,27 @@ export const activityRegistry = {
 
 export type ActivityType = keyof typeof activityRegistry
 
+/**
+ * Reference types that org-scoped activity is filed under, with the label the
+ * activity log uses to filter by them. Platform and cleanup entries have no
+ * organization, so they are not listed.
+ */
+export const activityCategoryLabels = {
+  instance: "Instances",
+  organization: "Organization",
+  ssh_key: "SSH keys",
+  user: "Members & access",
+} as const
+
+export type ActivityCategory = keyof typeof activityCategoryLabels
+
+export const activityCategorySchema = z.enum(
+  Object.keys(activityCategoryLabels) as [
+    ActivityCategory,
+    ...ActivityCategory[],
+  ],
+)
+
 const activityTypeKeys = Object.keys(activityRegistry) as [
   ActivityType,
   ...ActivityType[],
