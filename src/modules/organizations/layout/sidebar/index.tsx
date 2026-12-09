@@ -18,6 +18,7 @@ import {
   IconUsers,
 } from "@tabler/icons-react"
 import type { Organization } from "better-auth/plugins"
+import { cn } from "cn"
 import type { Route } from "next"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -49,6 +50,26 @@ import { organizationPath } from "@/lib/organization-path"
 import { getApiVersion, getBaseUrl } from "@/lib/utils"
 import { OrgSwitcher } from "@/modules/organizations/layout/sidebar/org-switcher"
 import type { PermissionKey } from "@/server/permissions/registry"
+
+/**
+ * Restyles the shared `MainNav`/`FooterNav` to match the client area: the
+ * sidebar sits on the page background and the active item is a raised card
+ * pill, like `PageTabs`. Scoped here so the admin sidebar keeps its look.
+ */
+const NAV_CLASSES = cn(
+  // Group labels read like the section headings on client pages.
+  "**:data-[slot=sidebar-group-label]:text-muted-foreground **:data-[slot=sidebar-group-label]:font-medium **:data-[slot=sidebar-group-label]:tracking-normal **:data-[slot=sidebar-group-label]:normal-case",
+  // Top-level items.
+  "**:data-[slot=sidebar-menu-button]:text-muted-foreground **:data-[slot=sidebar-menu-button]:not-data-active:hover:bg-foreground/5! **:data-[slot=sidebar-menu-button]:not-data-active:hover:text-foreground! **:data-[slot=sidebar-menu-button]:rounded-lg **:data-[slot=sidebar-menu-button]:transition-[color,background-color,box-shadow,width,height,padding]",
+  "**:data-[slot=sidebar-menu-button]:data-active:bg-card! **:data-[slot=sidebar-menu-button]:data-active:text-foreground! **:data-[slot=sidebar-menu-button]:data-active:ring-foreground/5 **:data-[slot=sidebar-menu-button]:data-active:shadow-sm **:data-[slot=sidebar-menu-button]:data-active:ring-1 **:data-[slot=sidebar-menu-button]:data-active:[&_svg]:text-primary",
+  // Sub-items (e.g. Members > Roles).
+  "**:data-[slot=sidebar-menu-sub]:border-foreground/10",
+  "**:data-[slot=sidebar-menu-sub-button]:text-muted-foreground **:data-[slot=sidebar-menu-sub-button]:not-data-active:hover:bg-foreground/5! **:data-[slot=sidebar-menu-sub-button]:not-data-active:hover:text-foreground! **:data-[slot=sidebar-menu-sub-button]:rounded-lg **:data-[slot=sidebar-menu-sub-button]:[&>svg]:text-current",
+  "**:data-[slot=sidebar-menu-sub-button]:data-active:bg-card! **:data-[slot=sidebar-menu-sub-button]:data-active:text-foreground! **:data-[slot=sidebar-menu-sub-button]:data-active:font-medium **:data-[slot=sidebar-menu-sub-button]:data-active:ring-foreground/5 **:data-[slot=sidebar-menu-sub-button]:data-active:shadow-sm **:data-[slot=sidebar-menu-sub-button]:data-active:ring-1 **:data-[slot=sidebar-menu-sub-button]:data-active:[&>svg]:text-primary",
+  // Trailing actions and badges.
+  "**:data-[slot=sidebar-menu-action]:text-muted-foreground **:data-[slot=sidebar-menu-action]:hover:bg-foreground/5! **:data-[slot=sidebar-menu-action]:hover:text-foreground!",
+  "**:data-[slot=sidebar-menu-badge]:text-muted-foreground",
+)
 
 type NavItems = {
   footer: NavItem[]
@@ -97,7 +118,11 @@ export function DashboardSidebar({
       },
       {
         extra: {
-          render: <SidebarMenuBadge>v{getApiVersion()}</SidebarMenuBadge>,
+          render: (
+            <SidebarMenuBadge className="bg-foreground/5 rounded-full px-1.5">
+              v{getApiVersion()}
+            </SidebarMenuBadge>
+          ),
         },
         href: `${getBaseUrl()}/api/v${getApiVersion()}`,
         icon: IconApi,
@@ -236,38 +261,55 @@ export function DashboardSidebar({
   }
 
   return (
-    <Sidebar collapsible="icon" variant="inset">
-      <SidebarHeader>
+    <Sidebar
+      className="**:data-[slot=sidebar-inner]:bg-transparent"
+      collapsible="icon"
+      variant="inset"
+    >
+      <SidebarHeader className="pb-0">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              className="gap-3 bg-transparent! p-2 group-data-[collapsible=icon]:p-0! [&_svg]:size-8"
+              className="gap-3 bg-transparent! px-2 group-data-[collapsible=icon]:p-0!"
               render={<Link href={orgPath()} />}
               size="lg"
+              tooltip={APP_NAME}
             >
               {/* TODO: get proper square logo */}
-              <div className="bg-black rounded-lg">
+              <span className="ring-foreground/10 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black shadow-sm ring-1 [&_svg]:size-8!">
                 <Icons.logo />
-              </div>
-              <div className="flex flex-col items-start">
-                <span className="font-heading text-base leading-tight font-semibold text-nowrap">
+              </span>
+              <span className="flex min-w-0 flex-col items-start">
+                <span className="font-heading truncate text-base leading-tight font-semibold">
                   {APP_NAME}
                 </span>
-                <span className="text-muted-foreground text-xs text-nowrap">
+                <span className="text-muted-foreground truncate text-xs">
                   Cloud console
                 </span>
-              </div>
+              </span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent className="group-data-[collapsible=icon]:overflow-y-auto">
         <OrgSwitcher org={org} />
-        <MainNav items={NAV_ITEMS.main} title="Organization" />
-        <MainNav items={NAV_ITEMS.settings} title="Settings" />
+        <MainNav
+          className={NAV_CLASSES}
+          items={NAV_ITEMS.main}
+          title="Organization"
+        />
+        <MainNav
+          className={NAV_CLASSES}
+          items={NAV_ITEMS.settings}
+          title="Settings"
+        />
       </SidebarContent>
       <SidebarFooter className="px-0">
-        <FooterNav items={NAV_ITEMS.footer} title="Resources" />
+        <FooterNav
+          className={NAV_CLASSES}
+          items={NAV_ITEMS.footer}
+          title="Resources"
+        />
       </SidebarFooter>
     </Sidebar>
   )
