@@ -806,6 +806,48 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
       await as("admin").removeBinding({ id: binding.id })
     })
 
+    it("reports each row's effective permissions for the caller", async () => {
+      const rowPermissions = async (key: keyof typeof people) =>
+        Object.fromEntries(
+          (await asInstance(key).list({ limit: 50 })).items.map((item) => [
+            item.id,
+            item.permissions,
+          ]),
+        )
+
+      // owner: everything everywhere; plain member: read but no power
+      const owner = await rowPermissions("owner")
+      expect(owner[instanceWeb]).toContain("instance:power")
+      expect(owner[instanceDb]).toContain("instance:power")
+      const before = await rowPermissions("member2")
+      expect(before[instanceWeb]).toContain("instance:read")
+      expect(before[instanceWeb]).not.toContain("instance:power")
+
+      // an instance-scoped allow shows up on that row only
+      const allow = await as("admin").setOverride({
+        effect: "allow",
+        instanceId: instanceDb,
+        memberId: people.member2.memberId,
+        permission: "instance:power",
+      })
+      const allowed = await rowPermissions("member2")
+      expect(allowed[instanceDb]).toContain("instance:power")
+      expect(allowed[instanceWeb]).not.toContain("instance:power")
+      await as("admin").removeOverride({ id: allow.id })
+
+      // an instance-scoped deny beats the admin's org-wide role on that row
+      const deny = await as("owner").setOverride({
+        effect: "deny",
+        instanceId: instanceWeb,
+        memberId: people.admin.memberId,
+        permission: "instance:power",
+      })
+      const denied = await rowPermissions("admin")
+      expect(denied[instanceWeb]).not.toContain("instance:power")
+      expect(denied[instanceDb]).toContain("instance:power")
+      await as("owner").removeOverride({ id: deny.id })
+    })
+
     it("never lists another organization's instances", async () => {
       expect(await hostnames("owner")).not.toContain(instanceOther)
       await rejects(asInstance("owner").get({ id: instanceOther }), "NOT_FOUND")
