@@ -22,6 +22,7 @@ import { addDeleteInstanceJob } from "@/modules/instances/queues/delete-instance
 import { addProvisionJob } from "@/modules/instances/queues/provision-queue"
 import type { InstancePowerActionEnum } from "@/modules/instances/schemas/instance"
 import {
+  instanceListItemSchema,
   refinedCreateInstanceSchema,
   refinedUpdateInstanceSchema,
   selectInstanceSchema,
@@ -45,7 +46,11 @@ import {
 import { isUniqueConstraintError } from "@/server/db/utils"
 import { assertCan } from "@/server/permissions/guard"
 import { loadAccessInput } from "@/server/permissions/load"
-import { can, instanceFilter } from "@/server/permissions/resolve"
+import {
+  can,
+  effectivePermissions,
+  instanceFilter,
+} from "@/server/permissions/resolve"
 
 const PROXMOX_DEFAULT_NODE = env.PROXMOX_NODE
 
@@ -550,7 +555,7 @@ export const instanceRouter = createTRPCRouter({
     )
     .output(
       z.object({
-        items: z.array(selectInstanceSchema),
+        items: z.array(instanceListItemSchema),
         nextCursor: z
           .object({
             createdAt: z.date(),
@@ -603,12 +608,21 @@ export const instanceRouter = createTRPCRouter({
           ),
         with: {
           ipAllocations: true,
+          operatingSystem: {
+            columns: { name: true },
+            with: { release: { columns: { family: true, version: true } } },
+          },
           sshKeys: true,
         },
       })
 
       const hasMore = instances.length > input.limit
-      const items = hasMore ? instances.slice(0, -1) : instances
+      const items = (hasMore ? instances.slice(0, -1) : instances).map(
+        (instance) => ({
+          ...instance,
+          permissions: [...effectivePermissions(access, instance.id)],
+        }),
+      )
       const lastItem = items[items.length - 1]
       const nextCursor = hasMore
         ? { createdAt: lastItem.createdAt, id: lastItem.id }

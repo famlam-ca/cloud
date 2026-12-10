@@ -5,7 +5,7 @@ import { env } from "@/env"
 import { selectInstanceSSHKeySchema } from "@/modules/instances/schemas/instance-ssh-key"
 import { selectIpAllocationSchema } from "@/modules/networking/schemas/ip-allocation"
 import type { instanceStatusEnum } from "@/server/db/schema"
-import { instanceTable } from "@/server/db/schema"
+import { instanceTable, operatingSystemFamilyEnum } from "@/server/db/schema"
 
 const instanceSchemaConstraints = {
   cores: z.int().min(1).max(64),
@@ -32,6 +32,20 @@ export const selectInstanceSchema = createSelectSchema(
 ).extend({
   ipAllocations: z.array(selectIpAllocationSchema),
   sshKeys: z.array(selectInstanceSSHKeySchema),
+})
+
+export const instanceListItemSchema = selectInstanceSchema.extend({
+  operatingSystem: z
+    .object({
+      name: z.string(),
+      release: z.object({
+        family: z.enum(operatingSystemFamilyEnum.enumValues),
+        version: z.string(),
+      }),
+    })
+    .nullable(),
+  /** The caller's effective permissions on this instance. */
+  permissions: z.array(z.string()),
 })
 
 const createInstanceSchema = insertInstanceSchema
@@ -102,6 +116,7 @@ export const refinedUpdateInstanceSchema = insertInstanceSchema
   })
 
 export type Instance = z.infer<typeof selectInstanceSchema>
+export type InstanceListItem = z.infer<typeof instanceListItemSchema>
 export type InstanceStatusEnum = (typeof instanceStatusEnum.enumValues)[number]
 
 export const instancePowerActionEnum = z.enum([
