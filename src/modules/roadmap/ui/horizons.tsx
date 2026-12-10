@@ -37,7 +37,7 @@ export function RoadmapHorizons({ horizons }: { horizons: RoadmapHorizon[] }) {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      "absolute top-6 -bottom-1 left-[7px] border-l-2",
+                      "absolute top-6 -bottom-1 left-1.75 border-l-2",
                       index === 0
                         ? "border-foreground/25"
                         : "border-foreground/15 border-dashed",
