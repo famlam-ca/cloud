@@ -1,6 +1,10 @@
 import { TRPCError } from "@trpc/server"
 import { and, eq, inArray } from "drizzle-orm"
 
+import {
+  POWER_ACTION_TRANSIENT_STATUS as TRANSIENT_STATUS,
+  POWER_ACTION_SOURCE_STATUSES as VALID_SOURCE_STATUS,
+} from "@/modules/instances/helpers/status"
 import { addPowerActionJob } from "@/modules/instances/queues/power-action-queue"
 import type {
   InstancePowerActionEnum,
@@ -8,38 +12,6 @@ import type {
 } from "@/modules/instances/schemas/instance"
 import { instanceTable } from "@/server/db/schema"
 import type { DB } from "@/server/db/utils"
-
-/** Statuses an instance must be in for each power action to be accepted. */
-export const VALID_SOURCE_STATUS: Record<
-  InstancePowerActionEnum,
-  InstanceStatusEnum[]
-> = {
-  reboot: ["running"],
-  shutdown: ["running"],
-  start: ["stopped"],
-  stop: [
-    "queued",
-    "provisioning",
-    "starting",
-    "running",
-    "stopping",
-    "restarting",
-    "pending_deletion",
-    "deleting",
-    "deleted",
-    "failed",
-  ],
-}
-
-export const TRANSIENT_STATUS: Record<
-  InstancePowerActionEnum,
-  InstanceStatusEnum
-> = {
-  reboot: "restarting",
-  shutdown: "stopping",
-  start: "starting",
-  stop: "stopping",
-}
 
 /**
  * Moves the instance into the action's transient status (only from a valid
