@@ -4,10 +4,6 @@ import {
   IconCheck,
   IconChevronDown,
   IconCopy,
-  IconPlayerPlayFilled,
-  IconPlayerStopFilled,
-  IconPower,
-  IconRefresh,
   IconServer2,
   IconTrash,
 } from "@tabler/icons-react"
@@ -44,93 +40,28 @@ import { Spinner } from "@/components/ui/spinner"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { api } from "@/lib/api/client"
 import {
+  canRequestPowerAction,
   formatInstanceStatus,
   getInstanceStatusAnimation,
   getInstanceStatusColor,
+  isInstanceDeletable,
+  isTransitionalStatus,
 } from "@/modules/instances/helpers/status"
-import type {
-  Instance,
-  InstancePowerActionEnum,
-  InstanceStatusEnum,
-} from "@/modules/instances/schemas/instance"
+import {
+  POWER_ACTION_LABELS,
+  useInstancePowerAction,
+} from "@/modules/instances/hooks/use-instance-power-action"
+import type { Instance } from "@/modules/instances/schemas/instance"
 import { IPAddress } from "@/modules/instances/ui/shared/ip-address"
-
-const TRANSITIONAL_STATUSES: InstanceStatusEnum[] = [
-  "queued",
-  "provisioning",
-  "starting",
-  "stopping",
-  "restarting",
-  "pending_deletion",
-  "deleting",
-]
+import { POWER_ACTIONS } from "@/modules/instances/ui/shared/power-actions"
 
 function InstanceActions({ instance }: { instance: Instance }) {
   const router = useRouter()
   const utils = api.useUtils()
   const { copyToClipboard } = useCopyToClipboard()
   const [confirmDelete, setConfirmDelete] = React.useState(false)
+  const power = useInstancePowerAction()
 
-  const startMutation = api.instance.start.useMutation({
-    onError(error) {
-      console.error("Error starting instance:", error)
-      toast.error("Failed to start instance.", {
-        description: error.message,
-      })
-    },
-    onSuccess(data) {
-      void utils.instance.get.invalidate({ id: data.id })
-      void utils.activity.list.invalidate({
-        instanceId: data.id,
-        scope: "instance",
-      })
-    },
-  })
-  const rebootMutation = api.instance.reboot.useMutation({
-    onError(error) {
-      console.error("Error rebooting instance:", error)
-      toast.error("Failed to reboot instance.", {
-        description: error.message,
-      })
-    },
-    onSuccess(data) {
-      void utils.instance.get.invalidate({ id: data.id })
-      void utils.activity.list.invalidate({
-        instanceId: data.id,
-        scope: "instance",
-      })
-    },
-  })
-  const shutdownMutation = api.instance.shutdown.useMutation({
-    onError(error) {
-      console.error("Error shutting down instance:", error)
-      toast.error("Failed to shut down instance.", {
-        description: error.message,
-      })
-    },
-    onSuccess(data) {
-      void utils.instance.get.invalidate({ id: data.id })
-      void utils.activity.list.invalidate({
-        instanceId: data.id,
-        scope: "instance",
-      })
-    },
-  })
-  const stopMutation = api.instance.stop.useMutation({
-    onError(error) {
-      console.error("Error stopping instance:", error)
-      toast.error("Failed to stop instance.", {
-        description: error.message,
-      })
-    },
-    onSuccess(data) {
-      void utils.instance.get.invalidate({ id: data.id })
-      void utils.activity.list.invalidate({
-        instanceId: data.id,
-        scope: "instance",
-      })
-    },
-  })
   const deleteMutation = api.instance.delete.useMutation({
     onError(error) {
       console.error("Error deleting instance:", error)
@@ -141,6 +72,7 @@ function InstanceActions({ instance }: { instance: Instance }) {
     onSuccess(data) {
       router.push("../" as Route)
       void utils.instance.get.invalidate({ id: data.instanceId })
+      void utils.instance.list.invalidate()
       void utils.activity.list.invalidate({
         instanceId: data.instanceId,
         scope: "instance",
@@ -148,28 +80,7 @@ function InstanceActions({ instance }: { instance: Instance }) {
     },
   })
 
-  const isTransitionalStatus = TRANSITIONAL_STATUSES.includes(instance.status)
-
-  function isDisabled(action: InstancePowerActionEnum) {
-    switch (action) {
-      case "start":
-        return instance.status !== "stopped"
-      case "reboot":
-        return instance.status !== "running"
-      case "shutdown":
-        return instance.status !== "running"
-      case "stop":
-        return instance.status === "stopped"
-      default:
-        return true
-    }
-  }
-
-  const isDeletable =
-    instance.status !== "provisioning" &&
-    instance.status !== "pending_deletion" &&
-    instance.status !== "deleting" &&
-    instance.status !== "deleted"
+  const isDeletable = isInstanceDeletable(instance.status)
 
   return (
     <>
@@ -180,31 +91,22 @@ function InstanceActions({ instance }: { instance: Instance }) {
         <DropdownMenuContent align="end" sideOffset={6}>
           <DropdownMenuGroup>
             <DropdownMenuLabel>Power</DropdownMenuLabel>
-            <DropdownMenuItem
-              disabled={isDisabled("start") || isTransitionalStatus}
-              onClick={() => startMutation.mutate({ id: instance.id })}
-            >
-              <IconPlayerPlayFilled /> Start
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={isDisabled("reboot") || isTransitionalStatus}
-              onClick={() => rebootMutation.mutate({ id: instance.id })}
-            >
-              <IconRefresh /> Restart
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={isDisabled("shutdown") || isTransitionalStatus}
-              onClick={() => shutdownMutation.mutate({ id: instance.id })}
-            >
-              <IconPower /> Shutdown
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="text-destructive focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/20 *:[svg]:text-destructive"
-              disabled={isDisabled("stop")}
-              onClick={() => stopMutation.mutate({ id: instance.id })}
-            >
-              <IconPlayerStopFilled /> Stop
-            </DropdownMenuItem>
+            {POWER_ACTIONS.map(({ action, icon: ActionIcon }) => (
+              <DropdownMenuItem
+                className={cn(
+                  action === "stop" &&
+                    "text-destructive focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/20 *:[svg]:text-destructive",
+                )}
+                disabled={
+                  power.isPending ||
+                  !canRequestPowerAction(instance.status, action)
+                }
+                key={action}
+                onClick={() => power.run(action, instance.id)}
+              >
+                <ActionIcon /> {POWER_ACTION_LABELS[action].label}
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
@@ -270,7 +172,7 @@ export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
       refetchInterval(query) {
         const status = query.state.data?.status
         if (!status) return false
-        return TRANSITIONAL_STATUSES.includes(status) ? 2000 : false
+        return isTransitionalStatus(status) ? 2000 : false
       },
     },
   )

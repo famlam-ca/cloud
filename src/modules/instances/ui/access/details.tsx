@@ -35,7 +35,6 @@ export function InstanceAccessDetails({ instanceId }: { instanceId: string }) {
           <div className="col-span-1 md:col-span-3">
             {instance.ipAllocations.map((allocation) => (
               <IPAddress
-                direction="rtl"
                 ipAddress={allocation.ipAddress}
                 key={allocation.id}
                 showGlobe={false}

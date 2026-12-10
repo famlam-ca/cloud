@@ -1,17 +1,8 @@
 "use client"
 
-import type {
-  ColumnDef,
-  PaginationState,
-  RowData,
-  SortingState,
-} from "@tanstack/react-table"
-import { useTable } from "@tanstack/react-table"
-import * as React from "react"
+import { formatDate, formatDistanceToNowStrict } from "date-fns"
 
-import type { DataTableFeatures } from "@/components/data-table/features"
-import { features } from "@/components/data-table/features"
-import { DataTablePagination } from "@/components/data-table/pagination"
+import { Hint } from "@/components/hint"
 import {
   Table,
   TableBody,
@@ -20,105 +11,94 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { CLOUD_LOCATIONS } from "@/constants/app"
+import type { InstanceListItem } from "@/modules/instances/schemas/instance"
 
-interface InstanceTableProps<TData extends RowData> {
-  columns: ColumnDef<DataTableFeatures, TData>[]
-  data: TData[]
-  fetchNextPage: () => void
-  hasNextPage: boolean
-  isFetchingNextPage: boolean
-}
+import {
+  InstanceIdentity,
+  InstanceIp,
+  InstanceRowActions,
+  InstanceStatusBadge,
+  ResourceSummary,
+  primaryIp,
+} from "./parts"
 
-export function InstanceTable<TData extends RowData>({
-  columns,
-  data,
-  fetchNextPage,
-  hasNextPage,
-  isFetchingNextPage,
-}: InstanceTableProps<TData>) {
-  const [pagination, setPagination] = React.useState<PaginationState>({
-    pageIndex: 0,
-    pageSize: 10,
-  })
-  const [sorting, setSorting] = React.useState<SortingState>([])
-  const [rowSelection, setRowSelection] = React.useState({})
-  const loadedPageCount = Math.ceil(data.length / pagination.pageSize)
+const location = CLOUD_LOCATIONS.at(0)
 
-  const table = useTable({
-    columns,
-    data,
-    features,
-    onPaginationChange: setPagination,
-    onRowSelectionChange: setRowSelection,
-    onSortingChange: setSorting,
-    pageCount: loadedPageCount + (hasNextPage ? 1 : 0),
-    state: {
-      pagination,
-      rowSelection,
-      sorting,
-    },
-  })
-
-  React.useEffect(() => {
-    if (
-      pagination.pageIndex >= loadedPageCount &&
-      hasNextPage &&
-      !isFetchingNextPage
-    ) {
-      fetchNextPage()
-    }
-  }, [
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    loadedPageCount,
-    pagination.pageIndex,
-  ])
-
+export function InstanceTable({
+  instances,
+  slug,
+}: {
+  instances: InstanceListItem[]
+  slug: string
+}) {
   return (
-    <>
-      <Table>
-        <TableHeader>
-          {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id}>
-              {headerGroup.headers.map((header) => {
-                return (
-                  <TableHead key={header.id}>
-                    {header.isPlaceholder ? null : (
-                      <table.FlexRender header={header} />
-                    )}
-                  </TableHead>
-                )
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row) => (
-              <TableRow
-                data-state={row.getIsSelected() && "selected"}
-                key={row.id}
-              >
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id}>
-                    <table.FlexRender cell={cell} />
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))
-          ) : (
-            <TableRow>
-              <TableCell className="h-24 text-center" colSpan={columns.length}>
-                No results.
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-      <div className="mt-4">
-        <DataTablePagination table={table} />
-      </div>
-    </>
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead className="pl-4">Instance</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead className="hidden lg:table-cell">Resources</TableHead>
+          <TableHead>IP address</TableHead>
+          <TableHead className="hidden xl:table-cell">Region</TableHead>
+          <TableHead className="hidden lg:table-cell">Created</TableHead>
+          <TableHead className="w-12 pr-4">
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {instances.map((instance) => (
+          <TableRow
+            className="group/row relative cursor-pointer"
+            key={instance.id}
+          >
+            <TableCell className="max-w-64 py-3 pl-4">
+              <InstanceIdentity instance={instance} slug={slug} />
+            </TableCell>
+            <TableCell>
+              <InstanceStatusBadge status={instance.status} />
+            </TableCell>
+            <TableCell className="hidden lg:table-cell">
+              <ResourceSummary className="flex-nowrap" instance={instance} />
+            </TableCell>
+            <TableCell>
+              <InstanceIp ip={primaryIp(instance)} />
+            </TableCell>
+            <TableCell className="text-muted-foreground hidden xl:table-cell">
+              {location && (
+                <Hint
+                  label={location.location}
+                  render={
+                    <span className="relative z-10 font-mono text-xs">
+                      {location.region}
+                    </span>
+                  }
+                  side="top"
+                />
+              )}
+            </TableCell>
+            <TableCell className="text-muted-foreground hidden lg:table-cell">
+              {instance.createdAt && (
+                <Hint
+                  label={formatDate(instance.createdAt, "PPpp")}
+                  render={
+                    <span className="relative z-10 whitespace-nowrap">
+                      {formatDistanceToNowStrict(instance.createdAt, {
+                        addSuffix: true,
+                      })}
+                    </span>
+                  }
+                  side="top"
+                />
+              )}
+            </TableCell>
+            <TableCell className="pr-4 text-right">
+              <InstanceRowActions instance={instance} slug={slug} />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
