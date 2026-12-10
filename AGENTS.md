@@ -80,7 +80,8 @@ Rules for agents:
 
 - Components are shadcn-style on Base UI (`@/components/ui/*`). A Button rendered as a link needs `nativeButton={false}`: `<Button nativeButton={false} render={<Link href=... />}>`. `DialogTrigger render={...}` takes a normal Button; Select needs `SelectValue` children for the label. Use theme tokens, not hardcoded colours.
 - Do not put every sub-feature of a feature on one page. Use dedicated routes, tabs, sheets or dialogs: list page links to a dedicated create/edit page (like instances), and sub-features get their own route with a shared sub-nav. Creation behind a dialog is fine (API keys and SSH keys are the accepted exceptions). Don't add inline forms below lists.
-- Destructive actions confirm with `AlertDialog`. Every list needs a loading skeleton and an empty state. Layouts must work down to phone width.
+- Dialogs use `ResponsiveDialog` (`@/components/ui/responsive-dialog`): a dialog on desktop, a bottom drawer on phones. Don't import `Dialog` or `AlertDialog` directly in feature code. Use `ResponsiveDialogBody` for the scrolling middle and `ResponsiveDialogForm` to wrap header, body and footer in a form; don't hand-pad or add `max-md:` hacks for the drawer (use `mobileClassName`/`desktopClassName` if needed). `ResponsiveDialogAction` does not close on click unless `closeOnClick` is set, so async actions close themselves on success.
+- Destructive actions confirm with `<ResponsiveDialog variant="alert">` (with `ResponsiveDialogMedia variant="destructive"` for the icon). Every list needs a loading skeleton and an empty state. Layouts must work down to phone width.
 - Prefetch server-side with `HydrateClient` + `api.<proc>.prefetch()` and read with `useSuspenseQuery` where the page prefetches.
 
 ## Code style gotchas
