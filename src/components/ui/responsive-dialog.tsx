@@ -5,12 +5,11 @@ import * as React from "react"
 
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
@@ -30,8 +29,6 @@ import {
   DrawerClose,
   DrawerContent,
   DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer"
@@ -44,6 +41,7 @@ type Variant = "default" | "alert"
 interface ResponsiveDialogContextValue {
   close: () => void
   isMobile: boolean
+  showSwipeHandle: boolean
   variant: Variant
 }
 
@@ -60,18 +58,31 @@ function useResponsiveDialogContext(
   return ctx
 }
 
+/** Read the dialog's mode (`isMobile`, `variant`) or `close()` it from inside. */
+function useResponsiveDialog() {
+  return useResponsiveDialogContext("useResponsiveDialog")
+}
+
 interface ResponsiveDialogProps
   extends
-    Omit<React.ComponentProps<typeof Dialog>, "children">,
-    Pick<
-      React.ComponentProps<typeof Drawer>,
-      "showSwipeHandle" | "snapPoints" | "swipeDirection"
-    > {
+    Omit<
+      React.ComponentProps<typeof Dialog>,
+      "children" | "disablePointerDismissal" | "handle" | "onOpenChange"
+    >,
+    Pick<React.ComponentProps<typeof Drawer>, "snapPoints" | "swipeDirection"> {
+  /** Below this width the drawer is used. Defaults to `md`. */
   breakpoint?: Breakpoint | number
   children: React.ReactNode
   defaultOpen?: boolean
+  /**
+   * Close when clicking outside. Defaults to `true`, or `false` for alerts.
+   * Swiping the drawer down still closes it; block that in `onOpenChange`.
+   */
+  dismissible?: boolean
   onOpenChange?: (open: boolean) => void
   open?: boolean
+  /** Show the grab handle on the drawer. Defaults to `true`. */
+  showSwipeHandle?: boolean
   variant?: Variant
 }
 
@@ -79,9 +90,10 @@ function ResponsiveDialog({
   breakpoint = "md",
   children,
   defaultOpen = false,
+  dismissible,
   onOpenChange,
   open: openProp,
-  showSwipeHandle,
+  showSwipeHandle = true,
   snapPoints,
   swipeDirection,
   variant = "default",
@@ -94,31 +106,58 @@ function ResponsiveDialog({
     prop: openProp,
   })
   const close = React.useCallback(() => setOpen(false), [setOpen])
+  const context = React.useMemo(
+    () => ({ close, isMobile, showSwipeHandle, variant }),
+    [close, isMobile, showSwipeHandle, variant],
+  )
 
-  const Root = (
-    isMobile ? Drawer : variant === "alert" ? AlertDialog : Dialog
-  ) as React.ElementType
+  const disablePointerDismissal = !(dismissible ?? variant !== "alert")
 
-  const mobileProps = isMobile
-    ? {
-        showSwipeHandle,
-        snapPoints,
-        swipeDirection,
-        ...(variant === "alert" ? { disablePointerDismissal: true } : {}),
-      }
-    : {}
-
-  return (
-    <ResponsiveDialogContext.Provider value={{ close, isMobile, variant }}>
-      <Root
+  let root: React.ReactNode
+  if (isMobile) {
+    root = (
+      <Drawer
         data-slot="responsive-dialog"
+        disablePointerDismissal={disablePointerDismissal}
         onOpenChange={setOpen}
         open={open}
-        {...mobileProps}
+        showSwipeHandle={showSwipeHandle}
+        snapPoints={snapPoints}
+        swipeDirection={swipeDirection}
         {...props}
       >
         {children}
-      </Root>
+      </Drawer>
+    )
+  } else if (variant === "alert") {
+    const { modal: _modal, ...alertProps } = props
+    root = (
+      <AlertDialog
+        data-slot="responsive-dialog"
+        onOpenChange={setOpen}
+        open={open}
+        {...alertProps}
+      >
+        {children}
+      </AlertDialog>
+    )
+  } else {
+    root = (
+      <Dialog
+        data-slot="responsive-dialog"
+        disablePointerDismissal={disablePointerDismissal}
+        onOpenChange={setOpen}
+        open={open}
+        {...props}
+      >
+        {children}
+      </Dialog>
+    )
+  }
+
+  return (
+    <ResponsiveDialogContext.Provider value={context}>
+      {root}
     </ResponsiveDialogContext.Provider>
   )
 }
@@ -142,51 +181,52 @@ function ResponsiveDialogTrigger(props: TriggerProps) {
 type CloseProps = React.ComponentProps<typeof DialogClose> &
   React.ComponentProps<typeof DrawerClose>
 
+/** Unstyled close. Pass `render` to choose the element. */
 function ResponsiveDialogClose(props: CloseProps) {
-  const { isMobile, variant } = useResponsiveDialogContext(
-    "ResponsiveDialogClose",
-  )
-  if (!isMobile && variant === "alert") {
-    throw new Error(
-      "ResponsiveDialogClose cannot be used in an alert-variant ResponsiveDialog - use ResponsiveDialogCancel or ResponsiveDialogAction instead.",
-    )
-  }
+  const { isMobile } = useResponsiveDialogContext("ResponsiveDialogClose")
+  // AlertDialog.Close is Dialog.Close, so this covers both desktop variants.
   const Close = isMobile ? DrawerClose : DialogClose
   return <Close data-slot="responsive-dialog-close" {...props} />
 }
 
-function ResponsiveDialogCancel(props: CloseProps) {
-  const { isMobile, variant } = useResponsiveDialogContext(
-    "ResponsiveDialogCancel",
+/** Close rendered as an outline button. */
+function ResponsiveDialogCancel({
+  size = "default",
+  variant = "outline",
+  ...props
+}: CloseProps & Pick<React.ComponentProps<typeof Button>, "size" | "variant">) {
+  const { isMobile } = useResponsiveDialogContext("ResponsiveDialogCancel")
+  const Close = isMobile ? DrawerClose : DialogClose
+  return (
+    <Close
+      data-slot="responsive-dialog-cancel"
+      render={<Button size={size} variant={variant} />}
+      {...props}
+    />
   )
-  if (isMobile) {
-    return <DrawerClose data-slot="responsive-dialog-cancel" {...props} />
-  }
-  const Cancel = variant === "alert" ? AlertDialogCancel : DialogClose
-  return <Cancel data-slot="responsive-dialog-cancel" {...props} />
 }
 
-type ActionProps = React.ComponentProps<typeof Button>
+interface ActionProps extends React.ComponentProps<typeof Button> {
+  /**
+   * Close the dialog after `onClick` unless it called `preventDefault()`.
+   * Off by default so async actions can keep it open while pending and close
+   * it themselves on success.
+   */
+  closeOnClick?: boolean
+}
 
-function ResponsiveDialogAction({ onClick, ...props }: ActionProps) {
-  const { close, isMobile, variant } = useResponsiveDialogContext(
-    "ResponsiveDialogAction",
-  )
-  if (!isMobile && variant === "alert") {
-    return (
-      <AlertDialogAction
-        data-slot="responsive-dialog-action"
-        onClick={onClick}
-        {...(props as React.ComponentProps<typeof AlertDialogAction>)}
-      />
-    )
-  }
+function ResponsiveDialogAction({
+  closeOnClick = false,
+  onClick,
+  ...props
+}: ActionProps) {
+  const { close } = useResponsiveDialogContext("ResponsiveDialogAction")
   return (
     <Button
       data-slot="responsive-dialog-action"
       onClick={(e) => {
         onClick?.(e)
-        if (!e.defaultPrevented) close()
+        if (closeOnClick && !e.defaultPrevented) close()
       }}
       {...props}
     />
@@ -210,24 +250,39 @@ interface ResponsiveDialogContentProps {
     "className" | "children" | "size"
   >
   children: React.ReactNode
+  /** Applied in both modes. */
   className?: string
+  /** Applied only to the desktop dialog. */
+  desktopClassName?: string
   dialogProps?: Omit<
     React.ComponentProps<typeof DialogContent>,
-    "children" | "className"
+    "children" | "className" | "showCloseButton"
   >
   drawerProps?: Omit<
     React.ComponentProps<typeof DrawerContent>,
     "children" | "className"
   >
+  /** Applied only to the mobile drawer. */
+  mobileClassName?: string
+  /** Corner X on the desktop dialog (not alerts; the drawer swipes). */
+  showCloseButton?: boolean
+  /** Desktop width. The drawer is always full width. */
   size?: ContentSize
 }
+
+// Flex instead of grid so `ResponsiveDialogBody` can scroll inside the
+// viewport-capped dialog.
+const DESKTOP_CONTENT_CLASSNAME = "flex max-h-[calc(100dvh-2rem)] flex-col"
 
 function ResponsiveDialogContent({
   alertDialogProps,
   children,
   className,
+  desktopClassName,
   dialogProps,
   drawerProps,
+  mobileClassName,
+  showCloseButton = false,
   size = "md",
 }: ResponsiveDialogContentProps) {
   const { isMobile, variant } = useResponsiveDialogContext(
@@ -237,8 +292,9 @@ function ResponsiveDialogContent({
   if (isMobile) {
     return (
       <DrawerContent
-        className={cn("px-6", CONTENT_SIZE_CLASSNAME[size], className)}
+        className={cn(className, mobileClassName)}
         data-slot="responsive-dialog-content"
+        data-variant={variant}
         {...drawerProps}
       >
         {children}
@@ -249,8 +305,13 @@ function ResponsiveDialogContent({
   if (variant === "alert") {
     return (
       <AlertDialogContent
-        className={cn(CONTENT_SIZE_CLASSNAME[size], className)}
-        data-slot="responsive-dialog-content"
+        className={cn(
+          DESKTOP_CONTENT_CLASSNAME,
+          CONTENT_SIZE_CLASSNAME[size],
+          className,
+          desktopClassName,
+        )}
+        data-variant={variant}
         size="auto"
         {...alertDialogProps}
       >
@@ -261,8 +322,14 @@ function ResponsiveDialogContent({
 
   return (
     <DialogContent
-      className={cn(CONTENT_SIZE_CLASSNAME[size], className)}
-      data-slot="responsive-dialog-content"
+      className={cn(
+        DESKTOP_CONTENT_CLASSNAME,
+        CONTENT_SIZE_CLASSNAME[size],
+        className,
+        desktopClassName,
+      )}
+      data-variant={variant}
+      showCloseButton={showCloseButton}
       {...dialogProps}
     >
       {children}
@@ -270,22 +337,73 @@ function ResponsiveDialogContent({
   )
 }
 
+/**
+ * Wraps header, body and footer in a `<form>` without becoming a layout box,
+ * so Enter submits and the footer's `type="submit"` button works.
+ */
+function ResponsiveDialogForm({
+  className,
+  ...props
+}: React.ComponentProps<"form">) {
+  return (
+    <form
+      className={cn("contents", className)}
+      data-slot="responsive-dialog-form"
+      {...props}
+    />
+  )
+}
+
 function ResponsiveDialogHeader({
   className,
   ...props
 }: React.ComponentProps<"div">) {
-  const { isMobile, variant } = useResponsiveDialogContext(
+  const { isMobile, showSwipeHandle, variant } = useResponsiveDialogContext(
     "ResponsiveDialogHeader",
   )
-  const Header = isMobile
-    ? DrawerHeader
-    : variant === "alert"
-      ? AlertDialogHeader
-      : DialogHeader
+
+  if (isMobile) {
+    return (
+      <div
+        className={cn(
+          "flex shrink-0 flex-col gap-1.5 px-6 pb-4",
+          showSwipeHandle ? "pt-4" : "pt-6",
+          variant === "alert" ? "items-center text-center" : "text-left",
+          className,
+        )}
+        data-slot="responsive-dialog-header"
+        {...props}
+      />
+    )
+  }
+
+  const Header = variant === "alert" ? AlertDialogHeader : DialogHeader
   return (
     <Header
-      className={className}
+      className={cn("shrink-0", className)}
       data-slot="responsive-dialog-header"
+      {...props}
+    />
+  )
+}
+
+/**
+ * The scrollable middle. Header and footer stay put while this scrolls. The
+ * padding leaves room for focus rings.
+ */
+function ResponsiveDialogBody({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  const { isMobile } = useResponsiveDialogContext("ResponsiveDialogBody")
+  return (
+    <div
+      className={cn(
+        "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+        isMobile ? "-mt-1 px-6 pt-1 pb-4" : "-mx-6 -my-1 px-6 py-1",
+        className,
+      )}
+      data-slot="responsive-dialog-body"
       {...props}
     />
   )
@@ -298,15 +416,68 @@ function ResponsiveDialogFooter({
   const { isMobile, variant } = useResponsiveDialogContext(
     "ResponsiveDialogFooter",
   )
-  const Footer = isMobile
-    ? DrawerFooter
-    : variant === "alert"
-      ? AlertDialogFooter
-      : DialogFooter
+
+  if (isMobile) {
+    // Stacked full-width buttons, primary (last in source) on top, clear of
+    // the home indicator.
+    return (
+      <div
+        className={cn(
+          "mt-auto flex shrink-0 flex-col-reverse gap-2 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]",
+          className,
+        )}
+        data-slot="responsive-dialog-footer"
+        {...props}
+      />
+    )
+  }
+
+  const Footer = variant === "alert" ? AlertDialogFooter : DialogFooter
   return (
     <Footer
-      className={className}
+      className={cn("shrink-0", className)}
       data-slot="responsive-dialog-footer"
+      {...props}
+    />
+  )
+}
+
+const MEDIA_VARIANT_CLASSNAME = {
+  default: "bg-muted",
+  destructive:
+    "bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive",
+  primary: "bg-primary/10 text-primary",
+} as const
+
+/** Icon tile above the title, mainly for alert confirmations. */
+function ResponsiveDialogMedia({
+  className,
+  variant: mediaVariant = "default",
+  ...props
+}: React.ComponentProps<"div"> & {
+  variant?: keyof typeof MEDIA_VARIANT_CLASSNAME
+}) {
+  const { isMobile, variant } = useResponsiveDialogContext(
+    "ResponsiveDialogMedia",
+  )
+
+  if (!isMobile && variant === "alert") {
+    return (
+      <AlertDialogMedia
+        className={cn(MEDIA_VARIANT_CLASSNAME[mediaVariant], className)}
+        {...props}
+      />
+    )
+  }
+
+  return (
+    <div
+      className={cn(
+        "mb-2 inline-flex size-12 shrink-0 items-center justify-center rounded-xl *:[svg:not([class*='size-'])]:size-6",
+        MEDIA_VARIANT_CLASSNAME[mediaVariant],
+        className,
+      )}
+      data-slot="responsive-dialog-media"
       {...props}
     />
   )
@@ -347,12 +518,16 @@ function ResponsiveDialogDescription(
 export {
   ResponsiveDialog,
   ResponsiveDialogAction,
+  ResponsiveDialogBody,
   ResponsiveDialogCancel,
   ResponsiveDialogClose,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
+  ResponsiveDialogForm,
   ResponsiveDialogHeader,
+  ResponsiveDialogMedia,
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
+  useResponsiveDialog,
 }
