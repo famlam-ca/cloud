@@ -35,7 +35,7 @@ export function Roadmap() {
             shipped={shipped}
           />
         </aside>
-        <div className="min-w-0 space-y-14">
+        <div className="space-y-14">
           <RoadmapNow items={inProgress} />
           <RoadmapHorizons horizons={horizons} />
           <RoadmapShipped items={shipped} />

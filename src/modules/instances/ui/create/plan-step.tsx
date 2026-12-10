@@ -103,7 +103,7 @@ export function PlanStep({
                       <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
                         <Icon className="size-4.5" />
                       </span>
-                      <FieldContent className="min-w-0">
+                      <FieldContent>
                         <FieldTitle>{plan.name}</FieldTitle>
                         <FieldDescription className="line-clamp-2">
                           {plan.description}

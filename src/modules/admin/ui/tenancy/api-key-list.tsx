@@ -61,7 +61,7 @@ function buildColumns(onRevoke: (row: Row) => void) {
     }),
     columnHelper.display({
       cell: ({ row }) => (
-        <div className="min-w-0 text-sm">
+        <div className="text-sm">
           {row.original.organization ? (
             <Link
               className="hover:underline"

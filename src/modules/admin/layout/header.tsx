@@ -53,7 +53,7 @@ export function AdminHeader() {
     <header className="bg-card flex h-(--header-height) shrink-0 items-center gap-2 border-b px-4">
       <SidebarTrigger className="-ml-1" />
       <Separator className="mr-2 my-4" orientation="vertical" />
-      <Breadcrumb className="min-w-0 flex-1">
+      <Breadcrumb className="flex-1">
         <BreadcrumbList>
           <BreadcrumbItem>
             {segments.length === 0 ? (

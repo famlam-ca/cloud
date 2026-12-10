@@ -58,7 +58,7 @@ export function AccountShell({
           },
         ]}
       />
-      <div className="min-w-0">{children}</div>
+      <div>{children}</div>
     </PageBody>
   )
 }

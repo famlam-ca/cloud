@@ -16,7 +16,7 @@ export function RoadmapSection({
   return (
     <section aria-labelledby={`${id}-title`} className="scroll-mt-8" id={id}>
       <div className="mb-6 flex items-end justify-between gap-4 border-b pb-3">
-        <div className="min-w-0">
+        <div>
           <h2 className="text-xl font-semibold" id={`${id}-title`}>
             {title}
           </h2>

@@ -22,7 +22,7 @@ export function AdminPageHeader({
   return (
     <Card className={children ? "gap-6 pb-0" : "gap-0"}>
       <header className="flex flex-wrap items-end justify-between gap-4 px-(--card-spacing)">
-        <div className="min-w-0 space-y-1">
+        <div className="space-y-1">
           <h1 className="font-heading text-2xl font-semibold tracking-wider uppercase">
             {title}
           </h1>
@@ -47,7 +47,7 @@ export function AdminPage({
   return (
     <div className="flex flex-col gap-4">
       {header}
-      <div className="min-w-0">{children}</div>
+      <div>{children}</div>
     </div>
   )
 }

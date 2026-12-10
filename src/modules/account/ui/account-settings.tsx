@@ -71,7 +71,7 @@ function DefaultOrganizationSetting() {
         <SelectTrigger className="w-full sm:w-64" id="default-organization">
           <SelectValue>
             {current ? (
-              <span className="flex min-w-0 items-center gap-2">
+              <span className="flex items-center gap-2">
                 <IconStarFilled className="size-3.5 shrink-0 text-yellow-500 dark:text-yellow-400" />
                 <span className="truncate">{current.name}</span>
               </span>
@@ -104,7 +104,7 @@ function ThemeSetting() {
     >
       <fieldset
         aria-label="Theme"
-        className="bg-muted/80 ring-foreground/5 m-0 grid min-w-0 grid-cols-3 gap-1 rounded-xl border-0 p-1 ring-1"
+        className="bg-muted/80 ring-foreground/5 m-0 grid grid-cols-3 gap-1 rounded-xl border-0 p-1 ring-1"
       >
         {THEMES.map(({ icon: Icon, label, value }) => {
           const active = isHydrated && theme === value

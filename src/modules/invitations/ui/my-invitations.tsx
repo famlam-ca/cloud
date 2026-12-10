@@ -71,7 +71,7 @@ export function MyInvitations() {
                 className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0"
                 key={invitation.id}
               >
-                <div className="flex-1 min-w-0">
+                <div className="flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate font-medium">
                       {invitation.organizationName}

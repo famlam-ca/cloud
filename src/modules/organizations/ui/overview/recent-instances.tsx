@@ -57,7 +57,7 @@ function InstanceRow({ instance, slug }: { instance: Instance; slug: string }) {
           )}
         />
       </span>
-      <div className="min-w-0 flex-1">
+      <div className="flex-1">
         <p className="truncate font-medium">{instance.hostname}</p>
         <p className="text-muted-foreground truncate text-xs">
           {formatInstanceStatus(instance.status)} · {instance.cores} vCPU ·{" "}

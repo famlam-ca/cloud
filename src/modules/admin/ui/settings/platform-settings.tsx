@@ -111,7 +111,7 @@ function SettingRow({ setting }: { setting: Setting }) {
 
   return (
     <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0 space-y-1">
+      <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="font-medium">{config.label}</p>
           {setting.isDefault ? (

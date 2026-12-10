@@ -109,7 +109,7 @@ export function InstanceIdentity({
   slug: string
 }) {
   return (
-    <div className="flex min-w-0 items-center gap-3">
+    <div className="flex items-center gap-3">
       <span className="bg-muted relative flex size-10 shrink-0 items-center justify-center rounded-lg">
         <IconSlot
           className="size-5"
@@ -122,7 +122,7 @@ export function InstanceIdentity({
           status={instance.status}
         />
       </span>
-      <div className="min-w-0">
+      <div>
         <Link
           className="group-hover/row:text-primary focus-visible:ring-ring/50 block truncate rounded-sm font-medium transition-colors outline-none after:absolute after:inset-0 focus-visible:ring-[3px]"
           href={instanceHref(slug, instance.id)}

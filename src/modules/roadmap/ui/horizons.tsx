@@ -56,7 +56,7 @@ export function RoadmapHorizons({ horizons }: { horizons: RoadmapHorizon[] }) {
                   className="flex scroll-mt-8 items-baseline justify-between gap-4"
                   id={horizon.id}
                 >
-                  <h3 className="min-w-0 text-base leading-snug font-semibold">
+                  <h3 className="text-base leading-snug font-semibold">
                     <span className="text-muted-foreground mr-2 font-mono text-xs font-normal tabular-nums">
                       {String(index + 1).padStart(2, "0")}
                     </span>
@@ -74,7 +74,7 @@ export function RoadmapHorizons({ horizons }: { horizons: RoadmapHorizon[] }) {
                         aria-hidden="true"
                         className="text-muted-foreground mt-0.5 size-4 shrink-0"
                       />
-                      <div className="min-w-0">
+                      <div>
                         <p className="text-sm leading-relaxed font-medium">
                           <RichTitle title={item.title} />
                         </p>

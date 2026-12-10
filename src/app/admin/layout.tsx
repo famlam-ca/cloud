@@ -35,7 +35,7 @@ export default async function Layout({ children }: LayoutProps<"/admin">) {
         <HydrateClient>
           <AdminSidebar user={session.user} />
         </HydrateClient>
-        <SidebarInset className="min-w-0 bg-transparent">
+        <SidebarInset className="bg-transparent">
           <AdminHeader />
           <main className="flex-1 p-4 md:p-6">{children}</main>
         </SidebarInset>

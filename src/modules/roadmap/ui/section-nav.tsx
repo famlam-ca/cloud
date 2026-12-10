@@ -55,7 +55,7 @@ export function RoadmapSectionNav({
               href={link.href}
             >
               {link.icon}
-              <span className="min-w-0 flex-1 truncate">{link.label}</span>
+              <span className="flex-1 truncate">{link.label}</span>
               <span className="font-mono text-xs tabular-nums">
                 {link.count}
               </span>

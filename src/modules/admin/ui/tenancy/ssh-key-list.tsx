@@ -27,7 +27,7 @@ function buildColumns(onDelete: (row: Row) => void) {
   return columnHelper.columns([
     columnHelper.accessor("name", {
       cell: ({ row }) => (
-        <div className="min-w-0">
+        <div>
           <p className="font-medium">{row.original.name}</p>
           <p className="text-muted-foreground max-w-72 truncate font-mono text-xs">
             {row.original.fingerprint}
@@ -45,7 +45,7 @@ function buildColumns(onDelete: (row: Row) => void) {
     }),
     columnHelper.display({
       cell: ({ row }) => (
-        <div className="min-w-0 text-sm">
+        <div className="text-sm">
           <Link
             className="hover:underline"
             href={`/admin/orgs/${row.original.organization.id}` as Route}

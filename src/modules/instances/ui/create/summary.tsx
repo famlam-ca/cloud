@@ -42,7 +42,7 @@ function SummaryRow({
       >
         <RowIcon className="size-4" />
       </span>
-      <div className="flex min-w-0 flex-col">
+      <div className="flex flex-col">
         <dt className="text-muted-foreground text-xs">{label}</dt>
         <dd
           className={cn(

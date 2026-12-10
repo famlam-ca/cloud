@@ -143,7 +143,7 @@ export function AccountOverview() {
                         {org.name.charAt(0)}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="min-w-0 flex-1">
+                    <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate font-medium">{org.name}</span>
                         {org.isDefault && (

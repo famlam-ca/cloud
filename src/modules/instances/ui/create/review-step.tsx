@@ -44,7 +44,7 @@ function ReviewRow({
       <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
         <RowIcon className="size-5" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex flex-1 flex-col">
         <span className="text-muted-foreground text-xs">{label}</span>
         <span className="truncate font-medium">{value ?? "—"}</span>
         {detail && (

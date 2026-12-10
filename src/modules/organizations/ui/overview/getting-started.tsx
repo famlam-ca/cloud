@@ -161,7 +161,7 @@ export function GettingStarted({
                   >
                     <StepIcon className="size-4" />
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span className="flex-1">
                     <span
                       className={cn(
                         "block font-medium",

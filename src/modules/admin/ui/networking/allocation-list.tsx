@@ -47,7 +47,7 @@ export function buildAllocationColumns(
       cell: ({ row }) => {
         const instance = row.original.instance
         return instance ? (
-          <div className="min-w-0">
+          <div>
             <Link
               className="font-medium hover:underline"
               href={`/admin/instances/${instance.id}` as Route}

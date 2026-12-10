@@ -56,8 +56,8 @@ export function ActivityLogItem({
       <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
         {Icon ? <Icon className="size-4.5" /> : null}
       </span>
-      <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="flex-1 space-y-1">
+        <div className="flex items-center gap-2">
           <p className="truncate text-sm font-medium">{activityText(item)}</p>
           {isFailedActivity(item) && (
             <Badge className="shrink-0" variant="destructive">
@@ -65,8 +65,8 @@ export function ActivityLogItem({
             </Badge>
           )}
         </div>
-        <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-          <span className="flex min-w-0 items-center gap-1.5">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span className="flex items-center gap-1.5">
             {actor && (
               <Avatar className="size-4">
                 <AvatarImage alt="" src={actor.image ?? undefined} />

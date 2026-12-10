@@ -102,7 +102,7 @@ function Section({
   return (
     <section className="space-y-4">
       <div className="flex items-start justify-between gap-4 border-b pb-3">
-        <div className="min-w-0 space-y-1">
+        <div className="space-y-1">
           <h3 className="text-base font-semibold">{title}</h3>
           <p className="text-muted-foreground text-sm leading-relaxed">
             {description}
@@ -277,7 +277,7 @@ function AddRoleForm({
       }}
     >
       <FieldGroup className="grid grid-cols-1 gap-4 @lg/role-form:grid-cols-2">
-        <div className="min-w-0 space-y-2">
+        <div className="space-y-2">
           <FieldTitle id={roleLabelId}>Role</FieldTitle>
           <Combobox items={roleCollection} onValueChange={setRole} value={role}>
             <ComboboxInput
@@ -298,7 +298,7 @@ function AddRoleForm({
           </Combobox>
         </div>
 
-        <div className="min-w-0 space-y-2">
+        <div className="space-y-2">
           <FieldTitle id={scopeLabelId}>Scope</FieldTitle>
           <ScopeSelect
             instances={instances}
@@ -434,7 +434,7 @@ function AddOverrideForm({
           </RadioGroup>
         </FieldSet>
 
-        <div className="min-w-0 space-y-2">
+        <div className="space-y-2">
           <FieldTitle id={permissionLabelId}>Permission</FieldTitle>
           <Combobox
             items={permissionCollection}
@@ -459,7 +459,7 @@ function AddOverrideForm({
           </Combobox>
         </div>
 
-        <div className="min-w-0 space-y-2">
+        <div className="space-y-2">
           <FieldTitle id={scopeLabelId}>Scope</FieldTitle>
           <ScopeSelect
             instances={instances}
@@ -725,7 +725,7 @@ function MemberAccess({
                 title="Roles"
               >
                 <Row>
-                  <div className="min-w-0 flex-1">
+                  <div className="flex-1">
                     <span className="font-medium">
                       {memberRoleLabel(member.role)}
                     </span>
@@ -746,7 +746,7 @@ function MemberAccess({
 
                 {data.bindings.map((binding) => (
                   <Row key={binding.id}>
-                    <div className="min-w-0 flex-1">
+                    <div className="flex-1">
                       <span className="font-medium">
                         {labelFor(binding.role)}
                       </span>
@@ -792,7 +792,7 @@ function MemberAccess({
 
                 {data.overrides.map((override) => (
                   <Row key={override.id}>
-                    <div className="min-w-0 flex-1">
+                    <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <Badge
                           variant={

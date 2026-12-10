@@ -14,7 +14,7 @@ export function SettingRow({
 }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1">
+      <div className="space-y-1">
         <label className="font-medium" htmlFor={htmlFor}>
           {label}
         </label>

@@ -54,7 +54,7 @@ export function OverviewHelpLinks() {
             <span className="bg-primary/10 text-primary hidden @3xs:flex size-9 shrink-0 items-center justify-center rounded-lg">
               <LinkIcon className="size-4.5" />
             </span>
-            <span className="min-w-0 flex-1">
+            <span className="flex-1">
               <span className="block font-medium">{title}</span>
               <span className="text-muted-foreground block text-xs">
                 {description}

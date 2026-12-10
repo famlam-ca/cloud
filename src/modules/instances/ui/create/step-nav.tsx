@@ -28,7 +28,7 @@ export function StepNav({
           return (
             <li
               className={cn(
-                "flex min-w-0 items-center gap-2 sm:gap-3",
+                "flex items-center gap-2 sm:gap-3",
                 !isLast && "flex-1",
               )}
               key={step.id}
@@ -36,7 +36,7 @@ export function StepNav({
               <button
                 aria-current={isCurrent ? "step" : undefined}
                 className={cn(
-                  "group/step focus-visible:ring-ring/50 flex min-w-0 shrink-0 items-center gap-3 rounded-lg p-1 text-left outline-none focus-visible:ring-[3px]",
+                  "group/step focus-visible:ring-ring/50 flex shrink-0 items-center gap-3 rounded-lg p-1 text-left outline-none focus-visible:ring-[3px]",
                   reachable ? "cursor-pointer" : "cursor-default",
                 )}
                 disabled={!reachable}
@@ -59,7 +59,7 @@ export function StepNav({
                 </span>
                 <span
                   className={cn(
-                    "flex min-w-0 flex-col leading-tight",
+                    "flex flex-col leading-tight",
                     // On phones only the current step keeps its label.
                     !isCurrent && "max-md:sr-only",
                   )}

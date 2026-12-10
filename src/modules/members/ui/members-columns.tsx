@@ -125,7 +125,7 @@ export function memberColumns({ onOpen }: { onOpen: (id: string) => void }) {
         const member = row.original
         return (
           <button
-            className="group/member flex min-w-0 items-center gap-3 text-left outline-none"
+            className="group/member flex items-center gap-3 text-left outline-none"
             onClick={() => onOpen(member.id)}
             type="button"
           >
@@ -133,7 +133,7 @@ export function memberColumns({ onOpen }: { onOpen: (id: string) => void }) {
               <AvatarImage alt={member.name} src={member.image ?? undefined} />
               <AvatarFallback>{initials(member.name)}</AvatarFallback>
             </Avatar>
-            <div className="min-w-0">
+            <div>
               <div className="truncate font-medium group-hover/member:underline group-focus-visible/member:underline">
                 {member.name}
               </div>

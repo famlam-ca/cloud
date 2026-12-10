@@ -23,7 +23,7 @@ const columnHelper = createColumnHelper<DataTableFeatures, Row>()
 const columns = columnHelper.columns([
   columnHelper.accessor("name", {
     cell: ({ row }) => (
-      <div className="min-w-0">
+      <div>
         <Link
           className="font-medium hover:underline"
           href={`/admin/orgs/${row.original.id}` as Route}

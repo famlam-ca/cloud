@@ -174,7 +174,7 @@ export function BasicsStep({
                       <ComboboxCollection>
                         {(key: SSHKey) => (
                           <ComboboxItem key={key.id} value={key}>
-                            <span className="flex min-w-0 flex-col">
+                            <span className="flex flex-col">
                               <span className="truncate">{key.name}</span>
                               <span className="text-muted-foreground truncate font-mono text-xs">
                                 {key.fingerprint}

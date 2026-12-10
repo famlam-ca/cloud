@@ -91,12 +91,12 @@ export function AdminUserDetail({
     <div className="flex flex-col gap-4">
       <Card>
         <header className="flex flex-wrap items-center justify-between gap-4 px-(--card-spacing)">
-          <div className="flex min-w-0 items-center gap-4">
+          <div className="flex items-center gap-4">
             <Avatar className="size-14">
               <AvatarImage alt={user.name} src={user.image ?? undefined} />
               <AvatarFallback>{initials(user.name)}</AvatarFallback>
             </Avatar>
-            <div className="min-w-0 space-y-1">
+            <div className="space-y-1">
               <h1 className="font-heading truncate text-2xl font-semibold tracking-wider uppercase">
                 {user.name}
               </h1>

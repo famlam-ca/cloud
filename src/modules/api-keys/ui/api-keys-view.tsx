@@ -178,7 +178,7 @@ function RevealKeyDialog({
         </ResponsiveDialogHeader>
         <ResponsiveDialogBody>
           <div className="bg-muted/40 flex items-center gap-2 rounded-lg border p-3">
-            <code className="min-w-0 flex-1 text-sm break-all">{secret}</code>
+            <code className="flex-1 text-sm break-all">{secret}</code>
             <Button
               aria-label="Copy key"
               onClick={() => secret && void copyToClipboard(secret)}
@@ -266,7 +266,7 @@ export function ApiKeysView() {
                     <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
                       <IconApiApp className="size-4" />
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <div className="flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="truncate font-medium">
                           {key.name ?? "Unnamed key"}

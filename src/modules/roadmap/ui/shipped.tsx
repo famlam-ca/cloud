@@ -23,7 +23,7 @@ export function RoadmapShipped({ items }: { items: RoadmapItem[] }) {
                 aria-hidden="true"
                 className="mt-0.5 size-4 shrink-0 text-green-600 dark:text-green-500"
               />
-              <div className="min-w-0">
+              <div>
                 <p className="text-sm leading-relaxed">
                   <RichTitle title={item.title} />
                 </p>

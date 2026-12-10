@@ -43,7 +43,7 @@ const columns = columnHelper.columns([
   columnHelper.accessor("name", {
     cell: ({ row }) => (
       <Link
-        className="group/user flex min-w-0 items-center gap-3"
+        className="group/user flex items-center gap-3"
         href={`/admin/users/${row.original.id}` as Route}
       >
         <Avatar className="size-9">
@@ -53,7 +53,7 @@ const columns = columnHelper.columns([
           />
           <AvatarFallback>{initials(row.original.name)}</AvatarFallback>
         </Avatar>
-        <div className="min-w-0">
+        <div>
           <p className="truncate font-medium group-hover/user:underline">
             {row.original.name}
           </p>

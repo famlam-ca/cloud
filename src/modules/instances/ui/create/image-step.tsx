@@ -138,7 +138,7 @@ export function ImageStep({
                           <FieldLabel htmlFor={id} key={os.id}>
                             <Field orientation="horizontal">
                               <FamilyIcon className="size-9 shrink-0" />
-                              <FieldContent className="min-w-0">
+                              <FieldContent>
                                 <FieldTitle className="flex-wrap">
                                   {os.name}
                                   {os.release?.isLts && (

@@ -148,7 +148,7 @@ export function AdminOrgDetail({ id }: { id: string }) {
                   <AvatarImage alt={m.name} src={m.image ?? undefined} />
                   <AvatarFallback>{initials(m.name)}</AvatarFallback>
                 </Avatar>
-                <div className="min-w-0 flex-1">
+                <div className="flex-1">
                   <p className="truncate text-sm">{m.name}</p>
                   <p className="text-muted-foreground truncate text-xs">
                     {m.email}
@@ -184,7 +184,7 @@ export function AdminOrgDetail({ id }: { id: string }) {
                   href={`/admin/instances/${i.id}` as Route}
                   key={i.id}
                 >
-                  <div className="min-w-0">
+                  <div>
                     <p className="truncate text-sm">{i.hostname}</p>
                     <p className="text-muted-foreground text-xs">
                       {timeAgo(i.createdAt)}

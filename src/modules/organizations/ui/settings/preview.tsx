@@ -47,7 +47,7 @@ export function OrgPreview({
               {shownName.charAt(0)}
             </AvatarFallback>
           </Avatar>
-          <div className="flex min-w-0 flex-1 flex-col gap-1 leading-none">
+          <div className="flex flex-1 flex-col gap-1 leading-none">
             <span className="truncate text-sm font-medium">{shownName}</span>
             <span className="text-muted-foreground truncate text-xs">
               {org.slug}

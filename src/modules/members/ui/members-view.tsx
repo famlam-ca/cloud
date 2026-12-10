@@ -15,7 +15,7 @@ export function MembersView({ children }: { children: React.ReactNode }) {
         title="Members"
       />
       <MembersNav />
-      <div className="min-w-0">{children}</div>
+      <div>{children}</div>
     </PageBody>
   )
 }

@@ -268,7 +268,7 @@ function RoleEditor({
                           id={`${formId}-${key}`}
                           onCheckedChange={(next) => toggle(key, next)}
                         />
-                        <span className="min-w-0">
+                        <span>
                           <span className="block font-medium">
                             {permissionLabel(key)}
                           </span>

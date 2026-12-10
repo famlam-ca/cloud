@@ -113,7 +113,7 @@ export function DashboardHeader({ org, session }: DashboardHeaderProps) {
     <header className="sticky top-0 -mt-2 z-20 flex h-(--header-height) shrink-0 items-center gap-2 px-4 backdrop-blur-md md:px-6 2xl:px-8">
       <SidebarTrigger className="-ml-2" />
       <Separator className="mr-1 my-4 max-sm:hidden" orientation="vertical" />
-      <Breadcrumb className="min-w-0 flex-1">
+      <Breadcrumb className="flex-1">
         <BreadcrumbList className="flex-nowrap">
           {crumbs.map((crumb, index) => {
             const isLast = index === crumbs.length - 1

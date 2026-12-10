@@ -16,9 +16,7 @@ export function DetailRows({
           <dt className="text-muted-foreground text-sm sm:w-40 sm:shrink-0">
             {item.label}
           </dt>
-          <dd className="min-w-0 text-sm font-medium break-words">
-            {item.value}
-          </dd>
+          <dd className="text-sm font-medium wrap-break-word">{item.value}</dd>
         </div>
       ))}
     </dl>

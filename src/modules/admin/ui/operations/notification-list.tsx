@@ -61,9 +61,9 @@ function buildColumns(actions: {
           notificationRegistry[row.original.type as NotificationType]?.icon ??
           IconBell
         return (
-          <div className="flex min-w-0 items-start gap-3">
+          <div className="flex items-start gap-3">
             <TypeIcon className="stroke-primary mt-0.5 size-5 shrink-0" />
-            <div className="min-w-0">
+            <div>
               <p className="truncate font-medium">{row.original.title}</p>
               <p className="text-muted-foreground truncate max-w-sm text-xs">
                 {row.original.body ?? row.original.type}

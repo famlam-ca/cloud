@@ -47,7 +47,7 @@ export function ActivityRow({
           {ActivityIcon ? <ActivityIcon className="size-4" /> : "?"}
         </AvatarFallback>
       </Avatar>
-      <div className="min-w-0 flex-1">
+      <div className="flex-1">
         <p className="truncate text-sm">{activityText(item)}</p>
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
           <span>{actor?.name ?? item.actorType}</span>

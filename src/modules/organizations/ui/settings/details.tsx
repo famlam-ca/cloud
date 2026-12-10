@@ -16,7 +16,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
       <dt className="text-muted-foreground shrink-0 text-sm">{label}</dt>
-      <dd className="min-w-0 text-right text-sm font-medium">{value}</dd>
+      <dd className="text-right text-sm font-medium">{value}</dd>
     </div>
   )
 }
@@ -50,7 +50,7 @@ export function OrgDetails() {
           <Row
             label="ID"
             value={
-              <span className="flex min-w-0 items-center justify-end gap-1">
+              <span className="flex items-center justify-end gap-1">
                 <span className="truncate font-mono text-xs" title={org.id}>
                   {org.id}
                 </span>

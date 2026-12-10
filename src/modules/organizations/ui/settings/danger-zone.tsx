@@ -53,7 +53,7 @@ function ChecklistItem({ check }: { check: Check }) {
           check.done ? "text-muted-foreground" : "text-destructive",
         )}
       />
-      <div className="min-w-0">
+      <div>
         {check.done ? (
           <span className="text-muted-foreground">{check.label}</span>
         ) : (
@@ -131,7 +131,7 @@ export function OrgDangerZone() {
         <CardDescription>Actions here can not be undone.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-1">
+        <div className="space-y-1">
           <p className="font-medium">Delete this organization</p>
           <p className="text-muted-foreground max-w-prose text-sm">
             API keys, SSH keys, roles and activity are removed with it.
