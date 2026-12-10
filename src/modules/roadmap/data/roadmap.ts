@@ -1,119 +1,106 @@
-import * as z from "zod"
+export type RoadmapStage =
+  | "building"
+  | "next"
+  | "later"
+  | "wishlist"
+  | "shipped"
 
-const roadmapItemSchema = z.object({
-  note: z.string().optional(),
-  status: z.enum(["completed", "in-progress", "todo"]),
-  title: z.string(),
-})
+export type RoadmapItem = {
+  note?: string
+  stage: RoadmapStage
+  title: string
+}
 
-const roadmapCategorySchema = z.object({
-  category: z.string(),
-  items: z.array(roadmapItemSchema),
-})
-
-export type RoadmapCategory = z.infer<typeof roadmapCategorySchema>
-
-export const roadmap = [
+export const roadmap: RoadmapItem[] = [
   {
-    category: "Shipped & shipping",
-    items: [
-      {
-        note: "Scheduled vzdump per instance through a queue/worker; restore comes later",
-        status: "in-progress",
-        title: "Snapshots/backups per instance",
-      },
-      {
-        note: "Additional pages are planned",
-        status: "in-progress",
-        title: "Instance details",
-      },
-      {
-        note: "Bell in the header for system announcements, ahead of backups",
-        status: "in-progress",
-        title: "Notification system",
-      },
-      {
-        note: "DB-backed permission matrix with editable roles and per-member overrides",
-        status: "completed",
-        title: "Per-org permissions / access control",
-      },
-      {
-        status: "completed",
-        title: "Activity log noise",
-      },
-      {
-        status: "completed",
-        title: "Firewall rule editing",
-      },
-      {
-        status: "completed",
-        title: "SSH key management",
-      },
-      {
-        status: "completed",
-        title: "`ciuser` standardized to `cloud-user`",
-      },
-      {
-        note: "Flat 90-day purge, built as a queue/worker",
-        status: "completed",
-        title: "Activity log retention",
-      },
-    ],
+    note: "Scheduled vzdump per instance through a queue/worker; restore comes later",
+    stage: "building",
+    title: "Snapshots/backups per instance",
   },
   {
-    category: "Stuff coming up",
-    items: [
-      {
-        status: "todo",
-        title: "`qemu-guest-agent` missing from VM template",
-      },
-      {
-        status: "todo",
-        title: "Resource quotas/limits per user or org",
-      },
-      {
-        status: "todo",
-        title: "Usage tracking",
-      },
-      {
-        status: "todo",
-        title: "Additional instance templates/images",
-      },
-      {
-        status: "todo",
-        title: "SSE upgrade (tRPC v11 + Redis pub/sub)",
-      },
-      {
-        note: "Ties into the audit log read permission",
-        status: "todo",
-        title: "Audit/admin dashboard",
-      },
-    ],
+    note: "Additional pages are planned",
+    stage: "building",
+    title: "Instance details",
   },
   {
-    category: "Someday, maybe",
-    items: [
-      {
-        status: "todo",
-        title: "Multi-node Proxmox support",
-      },
-      {
-        status: "todo",
-        title: "Polish/document `apiKey` plugin for API access",
-      },
-      {
-        status: "todo",
-        title: "Console access (noVNC)",
-      },
-    ],
+    note: "Ties into the audit log read permission",
+    stage: "building",
+    title: "Audit/admin dashboard",
   },
   {
-    category: "Long-term wishlist",
-    items: [
-      {
-        status: "todo",
-        title: "VM migration between nodes (cold + live)",
-      },
-    ],
+    note: "Bell in the header for system announcements, ahead of backups",
+    stage: "shipped",
+    title: "Notification system",
   },
-] satisfies RoadmapCategory[]
+  {
+    note: "DB-backed permission matrix with editable roles and per-member overrides",
+    stage: "shipped",
+    title: "Per-org permissions / access control",
+  },
+  {
+    stage: "shipped",
+    title: "Activity log noise",
+  },
+  {
+    stage: "shipped",
+    title: "Firewall rule editing",
+  },
+  {
+    stage: "shipped",
+    title: "SSH key management",
+  },
+  {
+    stage: "shipped",
+    title: "`ciuser` standardized to `cloud-user`",
+  },
+  {
+    note: "Flat 90-day purge, built as a queue/worker",
+    stage: "shipped",
+    title: "Activity log retention",
+  },
+  {
+    stage: "next",
+    title: "`qemu-guest-agent` missing from VM template",
+  },
+  {
+    stage: "next",
+    title: "Multi-network support (VLANs, multiple NICs, etc.)",
+  },
+  {
+    stage: "next",
+    title: "Resource quotas/limits per user or org",
+  },
+  {
+    stage: "next",
+    title: "Usage tracking",
+  },
+  {
+    stage: "next",
+    title: "Additional instance templates/images",
+  },
+  {
+    stage: "next",
+    title: "SSE upgrade (tRPC v11 + Redis pub/sub)",
+  },
+  {
+    stage: "later",
+    title: "Multi-node Proxmox support",
+  },
+  {
+    stage: "later",
+    title: "Polish/document `apiKey` plugin for API access",
+  },
+  {
+    stage: "later",
+    title: "Console access (noVNC)",
+  },
+  {
+    note: "Requires physical locations across multiple regions",
+    stage: "wishlist",
+    title: "Compute location selection (multi-region)",
+  },
+  {
+    stage: "wishlist",
+    title: "VM migration between nodes (cold + live)",
+  },
+]
