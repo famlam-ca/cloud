@@ -11,7 +11,6 @@ type Filters = Omit<
   "cursor" | "limit"
 >
 
-/** Paged platform activity for one filter set; used on detail pages. */
 export function ActivityFeed({
   filters,
   limit = 20,

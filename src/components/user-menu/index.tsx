@@ -1,7 +1,6 @@
 "use client"
 
 import {
-  IconCirclePlus,
   IconDeviceLaptop,
   IconLogout,
   IconMoon,
@@ -10,7 +9,6 @@ import {
   IconSun,
   IconSunMoon,
   IconUser,
-  IconUsers,
 } from "@tabler/icons-react"
 import { useTheme } from "next-themes"
 import Link from "next/link"
@@ -60,6 +58,7 @@ export function UserMenuContent({ user }: { user: User }) {
             <Avatar size="lg">
               <AvatarImage alt={user.name} src={user.image || ""} />
               <AvatarFallback>{initials(user.name)}</AvatarFallback>
+              {/* TODO: Add user status */}
               <AvatarBadge className="bg-green-600" />
             </Avatar>
           </div>
@@ -101,7 +100,7 @@ export function UserMenuContent({ user }: { user: User }) {
                   value={item.value}
                 >
                   <div
-                    className="text-foreground **:data-[slot=active-toggle-group-item]:bg-background flex h-full w-full items-center justify-center **:data-[slot=active-toggle-group-item]:rounded-none"
+                    className="text-foreground **:data-[slot=active-toggle-group-item]:bg-background flex size-full items-center justify-center **:data-[slot=active-toggle-group-item]:rounded-md"
                     data-slot="toggle-group-item-motion"
                   >
                     <span className="z-1">
@@ -118,17 +117,6 @@ export function UserMenuContent({ user }: { user: User }) {
             })}
           </ToggleGroup>
         </div>
-      </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuItem render={<Link href="/" />}>
-          <IconUsers />
-          <span>Organization</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem>
-          <IconCirclePlus />
-          <span>Add member</span>
-        </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       {user.role === "admin" && (

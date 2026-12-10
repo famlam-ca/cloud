@@ -90,7 +90,7 @@ export function Schedules() {
             No schedulers registered.
           </p>
         ) : (
-          <div className="rounded-md border">
+          <div className="rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>

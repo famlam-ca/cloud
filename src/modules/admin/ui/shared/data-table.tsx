@@ -239,7 +239,7 @@ export function AdminDataTable<T extends RowData>({
         </div>
       </div>
 
-      <div className="bg-card border">
+      <div className="bg-card rounded-lg border">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

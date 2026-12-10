@@ -130,7 +130,7 @@ export function NodeOverview() {
         </CardHeader>
         <CardContent>
           {query.data ? (
-            <div className="border">
+            <div className="rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow>

@@ -80,7 +80,7 @@ export function Drift() {
         {orphanVms.length === 0 ? (
           <AllClear text="Every VM in the pool belongs to an instance." />
         ) : (
-          <div className="border">
+          <div className="rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -112,7 +112,7 @@ export function Drift() {
         {missingVms.length === 0 ? (
           <AllClear text="Every tracked instance has a VM." />
         ) : (
-          <div className="border">
+          <div className="rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -153,7 +153,7 @@ export function Drift() {
         {statusMismatches.length === 0 ? (
           <AllClear text="Power states agree." />
         ) : (
-          <div className="border">
+          <div className="rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>

@@ -1,6 +1,5 @@
 import { cn } from "cn"
 
-/** Two-column label/value list used on admin detail pages. */
 export function DetailList({
   className,
   items,
@@ -9,18 +8,20 @@ export function DetailList({
   items: { label: string; value: React.ReactNode }[]
 }) {
   return (
-    <dl
-      className={cn(
-        "grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-sm",
-        className,
-      )}
-    >
-      {items.map((item) => (
-        <div className="contents" key={item.label}>
-          <dt className="text-muted-foreground">{item.label}</dt>
-          <dd className="min-w-0 wrap-break-word">{item.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className={cn("@container/detail-list", className)}>
+      <dl className="flex flex-col gap-3 text-sm @lg/detail-list:grid @lg/detail-list:grid-cols-[auto_1fr] @lg/detail-list:gap-x-6 @lg/detail-list:gap-y-2.5">
+        {items.map((item) => (
+          <div
+            className="flex flex-col gap-0.5 @lg/detail-list:contents"
+            key={item.label}
+          >
+            <dt className="wrap-break-word text-muted-foreground">
+              {item.label}
+            </dt>
+            <dd className="wrap-break-word">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   )
 }

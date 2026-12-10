@@ -80,7 +80,7 @@ export function AllocationReconcile() {
           {orphanedAllocations.length === 0 ? (
             <AllClear text="Every allocation belongs to an instance." />
           ) : (
-            <div className="rounded-md border">
+            <div className="rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -131,7 +131,7 @@ export function AllocationReconcile() {
           ) : strayReservations.length === 0 ? (
             <AllClear text="Kea and the database agree." />
           ) : (
-            <div className="rounded-md border">
+            <div className="rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow>

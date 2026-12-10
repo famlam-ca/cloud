@@ -6,6 +6,7 @@ import {
   IconApi,
   IconBell,
   IconBox,
+  IconChevronDown,
   IconCloudComputing,
   IconDatabase,
   IconKey,
@@ -20,12 +21,10 @@ import {
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { Hint } from "@/components/hint"
 import { Icons } from "@/components/icons"
 import { MainNav } from "@/components/sidebar/main-nav"
 import type { NavItem } from "@/components/sidebar/types"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { buttonVariants } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,7 +43,6 @@ import {
 } from "@/components/ui/sidebar"
 import { Skeleton } from "@/components/ui/skeleton"
 import { UserMenuContent } from "@/components/user-menu"
-import { APP_NAME } from "@/constants/app"
 import { api } from "@/lib/api/client"
 import type { User } from "@/server/auth/utils"
 
@@ -73,12 +71,13 @@ function UserNav({ user }: { user: User }) {
           <DropdownMenuTrigger
             render={
               <SidebarMenuButton
-                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
                 size="lg"
               />
             }
           >
             <UserInfo user={user} />
+            <IconChevronDown className="size-4 shrink-0 transition-transform duration-200 group-data-popup-open/menu-button:rotate-180" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
@@ -262,36 +261,25 @@ export function AdminSidebar({ user }: { user: User }) {
         <SidebarMenu>
           <SidebarMenuItem className="flex items-center">
             <SidebarMenuButton
-              className="gap-2.5 bg-transparent! p-2 group-data-[collapsible=icon]:p-0! [&_svg]:size-4 [&>svg]:size-8"
-              render={<Link href="/admin" />}
+              className="gap-3 bg-transparent! px-2 group-data-[collapsible=icon]:p-0!"
+              render={<Link href="/" />}
               size="lg"
+              tooltip="Exit Admin Area"
             >
-              <Icons.logo />
+              {/* TODO: get proper square logo */}
+              <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black shadow-sm [&_svg]:size-8!">
+                <Icons.logo />
+              </span>
               <div className="flex flex-col items-start">
-                <span className="text-lg font-semibold text-nowrap">
-                  {APP_NAME}
+                <span className="text-base font-semibold text-nowrap">
+                  Back to App
                 </span>
                 <span className="text-xs font-light text-nowrap">
-                  Admin Panel
+                  Exit admin area
                 </span>
               </div>
+              <IconLogout2 className="size-5! ml-auto" />
             </SidebarMenuButton>
-            <Hint
-              label="Exit Admin Panel"
-              render={
-                <Link
-                  className={buttonVariants({
-                    className: "ml-auto cursor-pointer",
-                    size: "icon-sm",
-                    variant: "ghost",
-                  })}
-                  href="/"
-                >
-                  <IconLogout2 className="size-5" />
-                </Link>
-              }
-              side="right"
-            />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>

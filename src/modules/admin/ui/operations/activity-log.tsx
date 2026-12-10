@@ -74,10 +74,10 @@ function ActivityDetailSheet({
 
   return (
     <Sheet onOpenChange={onOpenChange} open={!!item}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-lg!">
+      <SheetContent className="overflow-y-auto">
         {item ? (
           <>
-            <SheetHeader>
+            <SheetHeader className="px-4 pt-4">
               <SheetTitle>{activityText(item)}</SheetTitle>
               <SheetDescription>
                 {formatDate(item.timestamp, "PPpp")}

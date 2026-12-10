@@ -20,8 +20,8 @@ export function EnvironmentConfig() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-muted-foreground flex items-center gap-2 text-sm">
-        <IconLock className="size-4" />
+      <p className="text-muted-foreground flex items-start md:items-center gap-2 text-sm">
+        <IconLock className="size-4 shrink-0 mt-0.5 md:mt-0" />
         Read-only. These come from the deployment&apos;s environment (Dokploy);
         secrets are never shown.
       </p>

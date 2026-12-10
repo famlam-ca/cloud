@@ -230,7 +230,7 @@ export function AdminUserDetail({
           ) : user.sessions.length === 0 ? (
             <p className="text-muted-foreground text-sm">No active sessions.</p>
           ) : (
-            <div className="border">
+            <div className="rounded-lg border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -268,7 +268,7 @@ export function AdminUserDetail({
         </CardContent>
       </Card>
 
-      <Card className="pb-0">
+      <Card>
         <CardHeader>
           <CardTitle>Activity</CardTitle>
           <CardDescription>
@@ -354,7 +354,7 @@ export function AdminUserDetail({
               type="number"
               value={banDays}
             />
-            <FieldDescription>1–365 days.</FieldDescription>
+            <FieldDescription>1-365 days.</FieldDescription>
           </Field>
         </div>
       </ConfirmDialog>

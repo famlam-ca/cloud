@@ -27,22 +27,24 @@ export function StatCard({
   value: React.ReactNode
 }) {
   const body = (
-    <>
-      <StatIcon
-        className={cn("size-7 shrink-0 stroke-[1.5]", TONE_CLASS[tone])}
-      />
-      <div className="flex min-w-0 flex-col">
+    <div className="flex flex-col gap-2 w-full">
+      <div className="flex items-center justify-between gap-4">
         <p className="text-2xl font-medium tabular-nums">{value}</p>
+        <StatIcon
+          className={cn("size-7 shrink-0 stroke-[1.5]", TONE_CLASS[tone])}
+        />
+      </div>
+      <div className="flex flex-col">
         <p className="text-muted-foreground text-sm">{label}</p>
         {hint ? (
           <p className="text-muted-foreground mt-1 text-xs">{hint}</p>
         ) : null}
       </div>
-    </>
+    </div>
   )
 
   const className =
-    "bg-card flex items-start gap-4 px-6 py-5 ring-1 ring-foreground/10"
+    "bg-card rounded-xl flex items-start gap-4 px-6 py-5 ring-1 ring-foreground/10"
 
   return href ? (
     <Link

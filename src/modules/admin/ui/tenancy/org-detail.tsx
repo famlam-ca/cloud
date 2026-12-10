@@ -198,7 +198,7 @@ export function AdminOrgDetail({ id }: { id: string }) {
         </Card>
       </div>
 
-      <Card className="pb-0">
+      <Card>
         <CardHeader>
           <CardTitle>Activity</CardTitle>
           <CardDescription>

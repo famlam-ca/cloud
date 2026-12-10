@@ -10,7 +10,7 @@ export function JsonBlock({
   return (
     <pre
       className={cn(
-        "bg-muted max-h-80 overflow-auto p-3 font-mono text-xs leading-relaxed",
+        "bg-muted max-h-80 rounded-xl overflow-auto p-3 font-mono text-xs leading-relaxed",
         className,
       )}
     >

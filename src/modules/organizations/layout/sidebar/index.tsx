@@ -279,7 +279,7 @@ export function DashboardSidebar({
               tooltip={APP_NAME}
             >
               {/* TODO: get proper square logo */}
-              <span className="ring-foreground/10 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black shadow-sm ring-1 [&_svg]:size-8!">
+              <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-black shadow-sm [&_svg]:size-8!">
                 <Icons.logo />
               </span>
               <span className="flex min-w-0 flex-col items-start">

@@ -63,7 +63,7 @@ export function ProxmoxTemplates() {
             No templates found in that range.
           </p>
         ) : (
-          <div className="border">
+          <div className="rounded-lg border">
             <Table>
               <TableHeader>
                 <TableRow>
