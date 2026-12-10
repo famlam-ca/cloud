@@ -5,13 +5,7 @@ import { IconKey, IconServer2 } from "@tabler/icons-react"
 import { cn } from "cn"
 import type * as React from "react"
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   getOperatingSystemFamilyIcon,
   getResourcePlanIcon,
@@ -71,7 +65,6 @@ export function CreateInstanceSummary({
     <Card className={className} size="sm">
       <CardHeader>
         <CardTitle>Summary</CardTitle>
-        <CardDescription>Updates as you make your choices.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <dl className="flex flex-col gap-4">
