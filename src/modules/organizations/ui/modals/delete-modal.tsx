@@ -13,9 +13,11 @@ import type * as z from "zod"
 import { Button } from "@/components/ui/button"
 import {
   ResponsiveDialog,
-  ResponsiveDialogClose,
+  ResponsiveDialogCancel,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogForm,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
@@ -66,10 +68,7 @@ export function DeleteOrgForm({ onOpenChange, org }: DeleteOrgFormProps) {
   }
 
   return (
-    <form
-      className="mt-4 space-y-4 md:mt-0"
-      onSubmit={form.handleSubmit(onSubmit)}
-    >
+    <ResponsiveDialogForm onSubmit={form.handleSubmit(onSubmit)}>
       <Controller
         control={form.control}
         name="id"
@@ -78,20 +77,16 @@ export function DeleteOrgForm({ onOpenChange, org }: DeleteOrgFormProps) {
         )}
       />
 
-      <div className="flex items-center justify-end gap-2">
-        <ResponsiveDialogClose
-          render={
-            <Button disabled={isDisabled} type="button" variant="outline">
-              Cancel
-            </Button>
-          }
-        />
+      <ResponsiveDialogFooter>
+        <ResponsiveDialogCancel disabled={isDisabled} type="button">
+          Cancel
+        </ResponsiveDialogCancel>
         <Button disabled={isDisabled} type="submit" variant="destructive">
           {deleteOrganization.isPending && <Spinner />}
           Delete <span className="hidden md:inline">Organization</span>
         </Button>
-      </div>
-    </form>
+      </ResponsiveDialogFooter>
+    </ResponsiveDialogForm>
   )
 }
 
@@ -140,16 +135,14 @@ export function DeleteOrgModal({
           )}
         </ResponsiveDialogTrigger>
       )}
-      <ResponsiveDialogContent className="max-md:h-1/2 mb-8 md:mb-0" size="xl">
+      <ResponsiveDialogContent>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Delete Organization</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             Are you sure you want to delete this organization?
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <div className="px-4 pb-8 md:p-0">
-          <DeleteOrgForm onOpenChange={onOpenChange} org={org} />
-        </div>
+        <DeleteOrgForm onOpenChange={onOpenChange} org={org} />
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

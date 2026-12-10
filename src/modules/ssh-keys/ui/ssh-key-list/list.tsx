@@ -14,17 +14,6 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { PageBody, PageHeader } from "@/components/page-header"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -41,6 +30,17 @@ import {
   ItemDescription,
   ItemTitle,
 } from "@/components/ui/item"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogAction,
+  ResponsiveDialogCancel,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogMedia,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { api } from "@/lib/api/client"
@@ -237,36 +237,36 @@ function SshKeyRow({ sshKey }: { sshKey: SSHKey }) {
           <IconTrash />
         </Button>
 
-        <AlertDialog onOpenChange={setOpen} open={open}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+        <ResponsiveDialog onOpenChange={setOpen} open={open} variant="alert">
+          <ResponsiveDialogContent>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogMedia variant="destructive">
                 <IconTrash />
-              </AlertDialogMedia>
-              <AlertDialogTitle>
+              </ResponsiveDialogMedia>
+              <ResponsiveDialogTitle>
                 Delete &quot;{sshKey.name}&quot;?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
                 Any instance using this key for authentication will need a
                 different key configured, or it may become inaccessible. This
                 cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteKey.isPending}>
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <ResponsiveDialogFooter>
+              <ResponsiveDialogCancel disabled={deleteKey.isPending}>
                 Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
+              </ResponsiveDialogCancel>
+              <ResponsiveDialogAction
                 disabled={deleteKey.isPending}
                 onClick={() => deleteKey.mutate({ id: sshKey.id })}
                 variant="destructive"
               >
                 {deleteKey.isPending && <Spinner />}
                 Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+              </ResponsiveDialogAction>
+            </ResponsiveDialogFooter>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
       </div>
     </div>
   )

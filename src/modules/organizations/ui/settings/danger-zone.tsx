@@ -7,16 +7,6 @@ import Link from "next/link"
 import * as React from "react"
 import { toast } from "sonner"
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -27,6 +17,18 @@ import {
 } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogCancel,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogMedia,
+  ResponsiveDialogTitle,
+  ResponsiveDialogTrigger,
+} from "@/components/ui/responsive-dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { plural } from "@/helpers/plural"
 import { api } from "@/lib/api/client"
@@ -140,15 +142,16 @@ export function OrgDangerZone() {
             ))}
           </ul>
         </div>
-        <AlertDialog
+        <ResponsiveDialog
           onOpenChange={(next) => {
             if (remove.isPending) return
             setOpen(next)
             if (!next) setConfirmation("")
           }}
           open={open}
+          variant="alert"
         >
-          <AlertDialogTrigger
+          <ResponsiveDialogTrigger
             render={
               <Button
                 className="shrink-0"
@@ -159,30 +162,35 @@ export function OrgDangerZone() {
           >
             <IconTrash />
             Delete organization
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete {org.name}?</AlertDialogTitle>
-              <AlertDialogDescription>
+          </ResponsiveDialogTrigger>
+          <ResponsiveDialogContent>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogMedia variant="destructive">
+                <IconTrash />
+              </ResponsiveDialogMedia>
+              <ResponsiveDialogTitle>Delete {org.name}?</ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
                 This permanently removes the organization for every member.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <Field>
-              <FieldLabel htmlFor="confirm-org-name">
-                Type <span className="font-mono">{org.name}</span> to confirm
-              </FieldLabel>
-              <Input
-                autoComplete="off"
-                disabled={remove.isPending}
-                id="confirm-org-name"
-                onChange={(e) => setConfirmation(e.target.value)}
-                value={confirmation}
-              />
-            </Field>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={remove.isPending}>
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <ResponsiveDialogBody>
+              <Field>
+                <FieldLabel htmlFor="confirm-org-name">
+                  Type <span className="font-mono">{org.name}</span> to confirm
+                </FieldLabel>
+                <Input
+                  autoComplete="off"
+                  disabled={remove.isPending}
+                  id="confirm-org-name"
+                  onChange={(e) => setConfirmation(e.target.value)}
+                  value={confirmation}
+                />
+              </Field>
+            </ResponsiveDialogBody>
+            <ResponsiveDialogFooter>
+              <ResponsiveDialogCancel disabled={remove.isPending}>
                 Cancel
-              </AlertDialogCancel>
+              </ResponsiveDialogCancel>
               <Button
                 disabled={!matches || remove.isPending}
                 onClick={() => remove.mutate({ id: org.id })}
@@ -191,9 +199,9 @@ export function OrgDangerZone() {
                 {remove.isPending && <Spinner />}
                 Delete organization
               </Button>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+            </ResponsiveDialogFooter>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
       </CardContent>
     </Card>
   )

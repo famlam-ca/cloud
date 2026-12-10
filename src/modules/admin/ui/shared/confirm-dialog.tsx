@@ -2,18 +2,19 @@
 
 import * as React from "react"
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogCancel,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Spinner } from "@/components/ui/spinner"
 
 /**
@@ -48,36 +49,46 @@ export function ConfirmDialog({
   const matches = !confirmText || typed === confirmText
 
   return (
-    <AlertDialog
+    <ResponsiveDialog
       onOpenChange={(next) => {
         if (pending) return
         if (next) setTyped("")
         onOpenChange(next)
       }}
       open={open}
+      variant="alert"
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
-        </AlertDialogHeader>
-        {children}
-        {confirmText ? (
-          <Field>
-            <FieldLabel htmlFor={inputId}>
-              Type <span className="font-mono">{confirmText}</span> to confirm
-            </FieldLabel>
-            <Input
-              autoComplete="off"
-              id={inputId}
-              onChange={(e) => setTyped(e.target.value)}
-              value={typed}
-            />
-            <FieldDescription>This can&apos;t be undone.</FieldDescription>
-          </Field>
+      <ResponsiveDialogContent>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>{title}</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
+            {description}
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
+        {children || confirmText ? (
+          <ResponsiveDialogBody className="flex flex-col gap-6">
+            {children}
+            {confirmText ? (
+              <Field>
+                <FieldLabel htmlFor={inputId}>
+                  Type <span className="font-mono">{confirmText}</span> to
+                  confirm
+                </FieldLabel>
+                <Input
+                  autoComplete="off"
+                  id={inputId}
+                  onChange={(e) => setTyped(e.target.value)}
+                  value={typed}
+                />
+                <FieldDescription>This can&apos;t be undone.</FieldDescription>
+              </Field>
+            ) : null}
+          </ResponsiveDialogBody>
         ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+        <ResponsiveDialogFooter>
+          <ResponsiveDialogCancel disabled={pending}>
+            Cancel
+          </ResponsiveDialogCancel>
           <Button
             disabled={!matches || pending}
             onClick={onConfirm}
@@ -86,8 +97,8 @@ export function ConfirmDialog({
             {pending ? <Spinner /> : null}
             {confirmLabel}
           </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

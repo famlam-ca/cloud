@@ -14,21 +14,10 @@ import {
 import { cn } from "cn"
 import type { Route } from "next"
 import { useRouter } from "next/navigation"
+import * as React from "react"
 import { toast } from "sonner"
 
 import { PageHeader } from "@/components/page-header"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -39,6 +28,17 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogAction,
+  ResponsiveDialogCancel,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogMedia,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
@@ -69,6 +69,7 @@ function InstanceActions({ instance }: { instance: Instance }) {
   const router = useRouter()
   const utils = api.useUtils()
   const { copyToClipboard } = useCopyToClipboard()
+  const [confirmDelete, setConfirmDelete] = React.useState(false)
 
   const startMutation = api.instance.start.useMutation({
     onError(error) {
@@ -171,7 +172,7 @@ function InstanceActions({ instance }: { instance: Instance }) {
     instance.status !== "deleted"
 
   return (
-    <AlertDialog>
+    <>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="outline" />}>
           Actions <IconChevronDown />
@@ -211,58 +212,52 @@ function InstanceActions({ instance }: { instance: Instance }) {
             <DropdownMenuItem onClick={() => copyToClipboard(instance.id)}>
               <IconCopy /> Copy ID
             </DropdownMenuItem>
-            <AlertDialogTrigger
-              nativeButton={false}
-              render={
-                <DropdownMenuItem
-                  className="text-destructive focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/20 *:[svg]:text-destructive"
-                  disabled={!isDeletable}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                  }}
-                  onSelect={(e) => {
-                    e.preventDefault()
-                    e.stopPropagation()
-                  }}
-                >
-                  <IconTrash /> Delete
-                </DropdownMenuItem>
-              }
-            />
+            <DropdownMenuItem
+              className="text-destructive focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/20 *:[svg]:text-destructive"
+              disabled={!isDeletable}
+              onClick={() => setConfirmDelete(true)}
+            >
+              <IconTrash /> Delete
+            </DropdownMenuItem>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <AlertDialogContent size="sm">
-        <AlertDialogHeader>
-          <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
-            <IconTrash />
-          </AlertDialogMedia>
-          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This action cannot be undone. Confirming will permanently delete the
-            instance <strong>{instance.hostname}</strong> and all of its data.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel
-            disabled={deleteMutation.isPending}
-            variant="outline"
-          >
-            Keep instance
-          </AlertDialogCancel>
-          <AlertDialogAction
-            disabled={!isDeletable || deleteMutation.isPending}
-            onClick={() => deleteMutation.mutate({ id: instance.id })}
-            variant="destructive"
-          >
-            {deleteMutation.isPending && <Spinner />}
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      <ResponsiveDialog
+        onOpenChange={(open) => {
+          if (!deleteMutation.isPending) setConfirmDelete(open)
+        }}
+        open={confirmDelete}
+        variant="alert"
+      >
+        <ResponsiveDialogContent size="sm">
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogMedia variant="destructive">
+              <IconTrash />
+            </ResponsiveDialogMedia>
+            <ResponsiveDialogTitle>Are you sure?</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
+              This action cannot be undone. Confirming will permanently delete
+              the instance <strong>{instance.hostname}</strong> and all of its
+              data.
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter>
+            <ResponsiveDialogCancel disabled={deleteMutation.isPending}>
+              Keep instance
+            </ResponsiveDialogCancel>
+            <ResponsiveDialogAction
+              disabled={!isDeletable || deleteMutation.isPending}
+              onClick={() => deleteMutation.mutate({ id: instance.id })}
+              variant="destructive"
+            >
+              {deleteMutation.isPending && <Spinner />}
+              Delete
+            </ResponsiveDialogAction>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    </>
   )
 }
 

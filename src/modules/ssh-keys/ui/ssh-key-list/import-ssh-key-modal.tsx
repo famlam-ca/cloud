@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input"
 import {
   ResponsiveDialog,
+  ResponsiveDialogBody,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
@@ -77,7 +78,15 @@ export function ImportSSHKeyModal({
   }
 
   return (
-    <ResponsiveDialog onOpenChange={handleOpenChange} open={open}>
+    <ResponsiveDialog
+      onOpenChange={handleOpenChange}
+      open={open}
+      // I am adding alert variant here to align it with
+      // generate-ssh-key-modal.tsx.
+      // It was weird that generate would not allow closing via blur
+      // but import would.
+      variant="alert"
+    >
       <ResponsiveDialogTrigger
         className={cn(className)}
         onClick={() => onOpenChange(true)}
@@ -101,20 +110,17 @@ export function ImportSSHKeyModal({
           </>
         )}
       </ResponsiveDialogTrigger>
-      <ResponsiveDialogContent
-        className="max-h-[calc(100dvh-1rem)] max-md:h-full"
-        size="lg"
-      >
-        <ResponsiveDialogHeader className="px-0 pb-4 text-left!">
+      <ResponsiveDialogContent size="lg">
+        <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Import SSH key</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             Paste an existing public key. Ed25519 and RSA (2048-bit minimum) are
             supported.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <div className="no-scrollbar overflow-y-auto md:max-h-[50dvh]">
+        <ResponsiveDialogBody>
           <form
-            className="mt-4 space-y-4 md:mt-0"
+            className="space-y-4"
             id="import-ssh-key-form"
             onSubmit={form.handleSubmit(onSubmit)}
           >
@@ -215,8 +221,8 @@ export function ImportSSHKeyModal({
               </p>
             )}
           </form>
-        </div>
-        <ResponsiveDialogFooter className="flex-row justify-end max-md:pt-4">
+        </ResponsiveDialogBody>
+        <ResponsiveDialogFooter>
           <Button
             disabled={importKey.isPending}
             onClick={() => handleOpenChange(false)}

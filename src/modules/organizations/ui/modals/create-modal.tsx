@@ -20,9 +20,12 @@ import {
 } from "@/components/ui/input-group"
 import {
   ResponsiveDialog,
-  ResponsiveDialogClose,
+  ResponsiveDialogBody,
+  ResponsiveDialogCancel,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogForm,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
@@ -87,73 +90,67 @@ export function CreateOrgForm({ onOpenChange }: CreateOrgFormProps) {
   }
 
   return (
-    <form
-      className="mt-4 space-y-4 md:mt-0"
-      onSubmit={form.handleSubmit(onSubmit)}
-    >
-      <Controller
-        control={form.control}
-        name="name"
-        render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>Name</FieldLabel>
-            <Input
-              {...field}
-              aria-invalid={fieldState.invalid}
-              id={field.name}
-              placeholder="Organization Name"
-            />
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-          </Field>
-        )}
-      />
-      <Controller
-        control={form.control}
-        name="logo"
-        render={({ field, fieldState }) => (
-          <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor={field.name}>Logo URL</FieldLabel>
-            <InputGroup>
-              <InputGroupAddon>
-                {field.value ? (
-                  <img
-                    alt="Logo preview"
-                    className="size-8 rounded object-cover"
-                    src={field.value}
-                  />
-                ) : (
-                  <span className="size-8 flex items-center justify-center rounded bg-muted">
-                    <Icons.logo className="size-6" />
-                  </span>
-                )}
-              </InputGroupAddon>
-              <InputGroupInput
+    <ResponsiveDialogForm onSubmit={form.handleSubmit(onSubmit)}>
+      <ResponsiveDialogBody className="space-y-4">
+        <Controller
+          control={form.control}
+          name="name"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>Name</FieldLabel>
+              <Input
                 {...field}
                 aria-invalid={fieldState.invalid}
                 id={field.name}
-                placeholder="https://example.com/logo.png"
-                value={field.value ?? ""}
+                placeholder="Organization Name"
               />
-            </InputGroup>
-            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-          </Field>
-        )}
-      />
-
-      <div className="flex items-center justify-end gap-2">
-        <ResponsiveDialogClose
-          render={
-            <Button disabled={isDisabled} type="button" variant="outline">
-              Cancel
-            </Button>
-          }
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
         />
+        <Controller
+          control={form.control}
+          name="logo"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={field.name}>Logo URL</FieldLabel>
+              <InputGroup>
+                <InputGroupAddon>
+                  {field.value ? (
+                    <img
+                      alt="Logo preview"
+                      className="size-8 rounded object-cover"
+                      src={field.value}
+                    />
+                  ) : (
+                    <span className="size-8 flex items-center justify-center rounded bg-muted">
+                      <Icons.logo className="size-6" />
+                    </span>
+                  )}
+                </InputGroupAddon>
+                <InputGroupInput
+                  {...field}
+                  aria-invalid={fieldState.invalid}
+                  id={field.name}
+                  placeholder="https://example.com/logo.png"
+                  value={field.value ?? ""}
+                />
+              </InputGroup>
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+      </ResponsiveDialogBody>
+      <ResponsiveDialogFooter>
+        <ResponsiveDialogCancel disabled={isDisabled} type="button">
+          Cancel
+        </ResponsiveDialogCancel>
         <Button disabled={isDisabled} type="submit">
           {createOrganization.isPending && <Spinner />}
           Create <span className="hidden md:inline">Organization</span>
         </Button>
-      </div>
-    </form>
+      </ResponsiveDialogFooter>
+    </ResponsiveDialogForm>
   )
 }
 
@@ -200,16 +197,14 @@ export function CreateOrgModal({
           )}
         </ResponsiveDialogTrigger>
       )}
-      <ResponsiveDialogContent className="max-md:h-1/2 mb-8 md:mb-0" size="xl">
+      <ResponsiveDialogContent size="lg">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Create Organization</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
             Create a new organization to manage your projects and resources.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <div className="px-4 pb-8 md:p-0">
-          <CreateOrgForm onOpenChange={onOpenChange} />
-        </div>
+        <CreateOrgForm onOpenChange={onOpenChange} />
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

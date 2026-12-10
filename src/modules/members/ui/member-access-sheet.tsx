@@ -10,16 +10,6 @@ import {
 import * as React from "react"
 import { toast } from "sonner"
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -46,6 +36,16 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogAction,
+  ResponsiveDialogCancel,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Select,
@@ -575,29 +575,30 @@ function BaseRoleControl({
         </SelectContent>
       </Select>
 
-      <AlertDialog
+      <ResponsiveDialog
         onOpenChange={(open) => {
           if (!open && !setMemberRole.isPending) setNext(null)
         }}
         open={next !== null}
+        variant="alert"
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>
               Make {member.name} {next ? label(next) : ""}?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
+            </ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               {next ? BASE_ROLE_HINTS[next] : ""}
               {current === "owner" && next === "owner"
                 ? "Owners have unrestricted access to this organization."
                 : ""}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={setMemberRole.isPending}>
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter>
+            <ResponsiveDialogCancel disabled={setMemberRole.isPending}>
               Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
+            </ResponsiveDialogCancel>
+            <ResponsiveDialogAction
               disabled={setMemberRole.isPending}
               onClick={() => {
                 if (next) {
@@ -610,10 +611,10 @@ function BaseRoleControl({
             >
               {setMemberRole.isPending && <Spinner />}
               Change role
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </ResponsiveDialogAction>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </>
   )
 }
@@ -903,36 +904,37 @@ function MemberAccess({
         </SheetFooter>
       ) : null}
 
-      <AlertDialog
+      <ResponsiveDialog
         onOpenChange={(open) => {
           if (!removeMember.isPending) setConfirmRemove(open)
         }}
         open={confirmRemove}
+        variant="alert"
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove {member.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
+        <ResponsiveDialogContent>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Remove {member.name}?</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               They lose access to this organization and all instances
               immediately. Their extra roles and overrides here are deleted. You
               can invite them back later.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removeMember.isPending}>
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogFooter>
+            <ResponsiveDialogCancel disabled={removeMember.isPending}>
               Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
+            </ResponsiveDialogCancel>
+            <ResponsiveDialogAction
               disabled={removeMember.isPending}
               onClick={() => removeMember.mutate({ memberId: member.id })}
               variant="destructive"
             >
               {removeMember.isPending && <Spinner />}
               Remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            </ResponsiveDialogAction>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
     </>
   )
 }
@@ -946,7 +948,7 @@ export function MemberAccessSheet({
 }) {
   return (
     <Sheet onOpenChange={onOpenChange} open={member !== null}>
-      <SheetContent className="data-[side=right]:w-full data-[side=right]:sm:max-w-3xl">
+      <SheetContent>
         {member ? (
           <MemberAccess member={member} onClose={() => onOpenChange(false)} />
         ) : null}

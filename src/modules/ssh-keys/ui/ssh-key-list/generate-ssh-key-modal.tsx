@@ -38,6 +38,7 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   ResponsiveDialog,
+  ResponsiveDialogBody,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
@@ -171,13 +172,10 @@ export function GenerateSSHKeyModal({
           </>
         )}
       </ResponsiveDialogTrigger>
-      <ResponsiveDialogContent
-        className="max-h-[calc(100dvh-1rem)] max-md:h-full"
-        size="xl"
-      >
+      <ResponsiveDialogContent size="xl">
         {sshKey ? (
           <>
-            <ResponsiveDialogHeader className="px-0 pb-4 text-left!">
+            <ResponsiveDialogHeader>
               <ResponsiveDialogTitle>
                 SSH Key Pair generated Successfully
               </ResponsiveDialogTitle>
@@ -186,17 +184,17 @@ export function GenerateSSHKeyModal({
               </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
 
-            <Alert variant="warning">
-              <IconAlertCircleFilled />
-              <AlertTitle className="font-semibold">Important:</AlertTitle>
-              <AlertDescription>
-                For security reasons, this is the <strong>only</strong> time you
-                will be able to view or download your private key. Make sure to
-                store it safely.
-              </AlertDescription>
-            </Alert>
+            <ResponsiveDialogBody className="flex flex-col gap-4">
+              <Alert variant="warning">
+                <IconAlertCircleFilled />
+                <AlertTitle className="font-semibold">Important:</AlertTitle>
+                <AlertDescription>
+                  For security reasons, this is the <strong>only</strong> time
+                  you will be able to view or download your private key. Make
+                  sure to store it safely.
+                </AlertDescription>
+              </Alert>
 
-            <div className="mt-4 flex flex-col gap-4">
               <div>
                 <Label className="mb-2 block font-medium">Private Key:</Label>
                 <InputGroup>
@@ -222,27 +220,27 @@ export function GenerateSSHKeyModal({
                   </InputGroupAddon>
                 </InputGroup>
               </div>
-              <ResponsiveDialogFooter className="flex-row justify-end">
-                <Button
-                  onClick={() => {
-                    handleDownloadKey(
-                      sshKey.privateKey,
-                      sshKey.publicKey,
-                      sshKey.name,
-                    )
-                    handleonOpenChange(false)
-                  }}
-                  type="button"
-                >
-                  <IconDownload />
-                  Download Key
-                </Button>
-              </ResponsiveDialogFooter>
-            </div>
+            </ResponsiveDialogBody>
+            <ResponsiveDialogFooter>
+              <Button
+                onClick={() => {
+                  handleDownloadKey(
+                    sshKey.privateKey,
+                    sshKey.publicKey,
+                    sshKey.name,
+                  )
+                  handleonOpenChange(false)
+                }}
+                type="button"
+              >
+                <IconDownload />
+                Download Key
+              </Button>
+            </ResponsiveDialogFooter>
           </>
         ) : (
           <>
-            <ResponsiveDialogHeader className="px-0 pb-4 text-left!">
+            <ResponsiveDialogHeader>
               <ResponsiveDialogTitle>
                 Generate New SSH Key Pair
               </ResponsiveDialogTitle>
@@ -250,9 +248,9 @@ export function GenerateSSHKeyModal({
                 Generate a new SSH key pair for secure access to your computes.
               </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
-            <div className="no-scrollbar overflow-y-auto md:max-h-[50dvh]">
+            <ResponsiveDialogBody>
               <form
-                className="mt-4 space-y-4 md:mt-0"
+                className="space-y-4"
                 id="generate-ssh-key-form"
                 onSubmit={(e) => {
                   e.stopPropagation()
@@ -374,8 +372,8 @@ export function GenerateSSHKeyModal({
                   )}
                 />
               </form>
-            </div>
-            <ResponsiveDialogFooter className="flex-row justify-end max-md:pt-4">
+            </ResponsiveDialogBody>
+            <ResponsiveDialogFooter>
               <Button
                 disabled={isDisabled}
                 onClick={() => onOpenChange?.(false)}

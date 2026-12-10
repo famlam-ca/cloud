@@ -4,22 +4,22 @@ import { IconRotate, IconTrash } from "@tabler/icons-react"
 import * as React from "react"
 import { toast } from "sonner"
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogAction,
+  ResponsiveDialogCancel,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogHeader,
+  ResponsiveDialogMedia,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import {
   Sheet,
@@ -337,37 +337,41 @@ function RoleEditor({
       </SheetFooter>
 
       {role?.kind === "custom" ? (
-        <AlertDialog onOpenChange={setConfirmDelete} open={confirmDelete}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+        <ResponsiveDialog
+          onOpenChange={setConfirmDelete}
+          open={confirmDelete}
+          variant="alert"
+        >
+          <ResponsiveDialogContent>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogMedia variant="destructive">
                 <IconTrash />
-              </AlertDialogMedia>
-              <AlertDialogTitle>
+              </ResponsiveDialogMedia>
+              <ResponsiveDialogTitle>
                 Delete &quot;{role.label}&quot;?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
                 {role.bindingCount > 0
                   ? `It will be removed from ${plural(role.bindingCount, "assignment")}, and those members lose what it granted.`
                   : "Nobody has this role right now."}{" "}
                 This cannot be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteRole.isPending}>
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <ResponsiveDialogFooter>
+              <ResponsiveDialogCancel disabled={deleteRole.isPending}>
                 Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
+              </ResponsiveDialogCancel>
+              <ResponsiveDialogAction
                 disabled={deleteRole.isPending}
                 onClick={() => deleteRole.mutate({ key: role.name })}
                 variant="destructive"
               >
                 {deleteRole.isPending && <Spinner />}
                 Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+              </ResponsiveDialogAction>
+            </ResponsiveDialogFooter>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
       ) : null}
     </form>
   )

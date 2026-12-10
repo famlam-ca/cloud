@@ -5,17 +5,19 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogForm,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+  ResponsiveDialogTrigger,
+} from "@/components/ui/responsive-dialog"
 import {
   Select,
   SelectContent,
@@ -66,7 +68,7 @@ export function InviteMemberDialog({
   }
 
   return (
-    <Dialog
+    <ResponsiveDialog
       onOpenChange={(next) => {
         setOpen(next)
         if (next) {
@@ -76,7 +78,7 @@ export function InviteMemberDialog({
       }}
       open={open}
     >
-      <DialogTrigger
+      <ResponsiveDialogTrigger
         render={
           <Button variant={triggerVariant}>
             <IconUserPlus />
@@ -84,16 +86,16 @@ export function InviteMemberDialog({
           </Button>
         }
       />
-      <DialogContent>
-        <form className="space-y-6" onSubmit={submit}>
-          <DialogHeader>
-            <DialogTitle>Invite member</DialogTitle>
-            <DialogDescription>
+      <ResponsiveDialogContent>
+        <ResponsiveDialogForm onSubmit={submit}>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Invite member</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               Invite someone who has already signed in to HHN Cloud. They will
               see the invitation in their account and can accept or decline it.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogBody className="space-y-4">
             <Field>
               <FieldLabel htmlFor={`${formId}-email`}>Email</FieldLabel>
               <Input
@@ -131,9 +133,9 @@ export function InviteMemberDialog({
                 added after they join.
               </FieldDescription>
             </Field>
-          </div>
+          </ResponsiveDialogBody>
 
-          <DialogFooter>
+          <ResponsiveDialogFooter>
             <Button
               disabled={invite.isPending}
               onClick={() => setOpen(false)}
@@ -152,9 +154,9 @@ export function InviteMemberDialog({
               {invite.isPending ? <Spinner /> : null}
               Send invitation
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogForm>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }

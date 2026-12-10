@@ -3,15 +3,17 @@
 import * as React from "react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogBody,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogForm,
+  ResponsiveDialogHeader,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import { Spinner } from "@/components/ui/spinner"
 
 /** Create/edit dialog shell: fields go in `children`. */
@@ -37,26 +39,29 @@ export function FormDialog({
   title: string
 }) {
   return (
-    <Dialog
+    <ResponsiveDialog
       onOpenChange={(next) => {
         if (!pending) onOpenChange(next)
       }}
       open={open}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-        <form
-          className="space-y-6"
+      <ResponsiveDialogContent size="lg">
+        <ResponsiveDialogForm
           onSubmit={(e) => {
             e.preventDefault()
             if (canSubmit && !pending) onSubmit()
           }}
         >
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{description}</DialogDescription>
-          </DialogHeader>
-          <FieldGroup>{children}</FieldGroup>
-          <DialogFooter>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>{title}</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
+              {description}
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogBody>
+            <FieldGroup>{children}</FieldGroup>
+          </ResponsiveDialogBody>
+          <ResponsiveDialogFooter>
             <Button
               disabled={pending}
               onClick={() => onOpenChange(false)}
@@ -69,10 +74,10 @@ export function FormDialog({
               {pending ? <Spinner /> : null}
               {submitLabel}
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogForm>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 

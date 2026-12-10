@@ -11,28 +11,9 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { PageBody, PageHeader } from "@/components/page-header"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import {
   Empty,
   EmptyDescription,
@@ -42,6 +23,19 @@ import {
 } from "@/components/ui/empty"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  ResponsiveDialog,
+  ResponsiveDialogAction,
+  ResponsiveDialogBody,
+  ResponsiveDialogCancel,
+  ResponsiveDialogContent,
+  ResponsiveDialogDescription,
+  ResponsiveDialogFooter,
+  ResponsiveDialogForm,
+  ResponsiveDialogHeader,
+  ResponsiveDialogMedia,
+  ResponsiveDialogTitle,
+} from "@/components/ui/responsive-dialog"
 import {
   Select,
   SelectContent,
@@ -88,9 +82,9 @@ function CreateKeyDialog({
   })
 
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <DialogContent>
-        <form
+    <ResponsiveDialog onOpenChange={onOpenChange} open={open}>
+      <ResponsiveDialogContent>
+        <ResponsiveDialogForm
           onSubmit={(e) => {
             e.preventDefault()
             create.mutate({
@@ -99,13 +93,13 @@ function CreateKeyDialog({
             })
           }}
         >
-          <DialogHeader>
-            <DialogTitle>Create API key</DialogTitle>
-            <DialogDescription>
+          <ResponsiveDialogHeader>
+            <ResponsiveDialogTitle>Create API key</ResponsiveDialogTitle>
+            <ResponsiveDialogDescription>
               The key acts as you, with your permissions in this organization.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
+            </ResponsiveDialogDescription>
+          </ResponsiveDialogHeader>
+          <ResponsiveDialogBody className="space-y-4">
             <Field>
               <FieldLabel htmlFor={`${formId}-name`}>Name</FieldLabel>
               <Input
@@ -137,8 +131,8 @@ function CreateKeyDialog({
                 </SelectContent>
               </Select>
             </Field>
-          </div>
-          <DialogFooter>
+          </ResponsiveDialogBody>
+          <ResponsiveDialogFooter>
             <Button
               disabled={create.isPending}
               onClick={() => onOpenChange(false)}
@@ -151,10 +145,10 @@ function CreateKeyDialog({
               {create.isPending && <Spinner />}
               Create key
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </ResponsiveDialogFooter>
+        </ResponsiveDialogForm>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -168,39 +162,41 @@ function RevealKeyDialog({
   const { copyToClipboard, isCopied } = useCopyToClipboard()
 
   return (
-    <Dialog
+    <ResponsiveDialog
       onOpenChange={(open) => {
         if (!open) onClose()
       }}
       open={secret !== null}
     >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Copy your API key</DialogTitle>
-          <DialogDescription>
+      <ResponsiveDialogContent>
+        <ResponsiveDialogHeader>
+          <ResponsiveDialogTitle>Copy your API key</ResponsiveDialogTitle>
+          <ResponsiveDialogDescription>
             This is the only time the full key is shown. Store it somewhere
             safe.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="bg-muted/40 flex items-center gap-2 rounded-lg border p-3">
-          <code className="min-w-0 flex-1 text-sm break-all">{secret}</code>
-          <Button
-            aria-label="Copy key"
-            onClick={() => secret && void copyToClipboard(secret)}
-            size="icon"
-            type="button"
-            variant="outline"
-          >
-            {isCopied ? <IconCheck /> : <IconCopy />}
-          </Button>
-        </div>
-        <DialogFooter>
+          </ResponsiveDialogDescription>
+        </ResponsiveDialogHeader>
+        <ResponsiveDialogBody>
+          <div className="bg-muted/40 flex items-center gap-2 rounded-lg border p-3">
+            <code className="min-w-0 flex-1 text-sm break-all">{secret}</code>
+            <Button
+              aria-label="Copy key"
+              onClick={() => secret && void copyToClipboard(secret)}
+              size="icon"
+              type="button"
+              variant="outline"
+            >
+              {isCopied ? <IconCheck /> : <IconCopy />}
+            </Button>
+          </div>
+        </ResponsiveDialogBody>
+        <ResponsiveDialogFooter>
           <Button onClick={onClose} type="button">
             Done
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </ResponsiveDialogFooter>
+      </ResponsiveDialogContent>
+    </ResponsiveDialog>
   )
 }
 
@@ -331,40 +327,41 @@ export function ApiKeysView() {
 
         <RevealKeyDialog onClose={() => setRevealed(null)} secret={revealed} />
 
-        <AlertDialog
+        <ResponsiveDialog
           onOpenChange={(open) => {
             if (!open && !revoke.isPending) setToRevoke(null)
           }}
           open={toRevoke !== null}
+          variant="alert"
         >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
+          <ResponsiveDialogContent>
+            <ResponsiveDialogHeader>
+              <ResponsiveDialogMedia variant="destructive">
                 <IconTrash />
-              </AlertDialogMedia>
-              <AlertDialogTitle>
+              </ResponsiveDialogMedia>
+              <ResponsiveDialogTitle>
                 Revoke &quot;{toRevoke?.name ?? "this key"}&quot;?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
+              </ResponsiveDialogTitle>
+              <ResponsiveDialogDescription>
                 Anything using this key stops working immediately. This cannot
                 be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={revoke.isPending}>
+              </ResponsiveDialogDescription>
+            </ResponsiveDialogHeader>
+            <ResponsiveDialogFooter>
+              <ResponsiveDialogCancel disabled={revoke.isPending}>
                 Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
+              </ResponsiveDialogCancel>
+              <ResponsiveDialogAction
                 disabled={revoke.isPending}
                 onClick={() => toRevoke && revoke.mutate({ id: toRevoke.id })}
                 variant="destructive"
               >
                 {revoke.isPending && <Spinner />}
                 Revoke
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+              </ResponsiveDialogAction>
+            </ResponsiveDialogFooter>
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
       </Card>
     </PageBody>
   )
