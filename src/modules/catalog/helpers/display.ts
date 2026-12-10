@@ -16,6 +16,13 @@ import type {
 } from "@/modules/catalog/schemas/operating-system"
 import type { ResourcePlan } from "@/modules/catalog/schemas/resource-plan"
 
+/** Plan and instance memory is stored in MiB; show it the way people configure it. */
+export function formatMemory(mib: number) {
+  if (mib < 1024) return `${mib} MB`
+  const gib = mib / 1024
+  return `${Number.isInteger(gib) ? gib : gib.toFixed(1)} GB`
+}
+
 export function getResourcePlanIcon(
   planSlug: ResourcePlan["slug"] | undefined,
 ) {

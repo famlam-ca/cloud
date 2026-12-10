@@ -11,7 +11,11 @@ export const metadata: Metadata = {
   title: "Create Instance",
 }
 
-export default async function Page() {
+export default async function Page({
+  params,
+}: PageProps<"/orgs/[slug]/instances/create">) {
+  const { slug } = await params
+
   await requireSession()
 
   await requireAllOrgPermissions(["instance:create", "sshKey:read"])
@@ -26,7 +30,7 @@ export default async function Page() {
 
   return (
     <HydrateClient>
-      <CreateInstanceForm />
+      <CreateInstanceForm slug={slug} />
     </HydrateClient>
   )
 }
