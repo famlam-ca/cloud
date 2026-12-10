@@ -57,6 +57,39 @@ export async function removeBackupScheduler(instanceId: string): Promise<void> {
   await getBackupQueue().removeJobScheduler(backupSchedulerId(instanceId))
 }
 
+/** When the instance's scheduler fires next, or `null` without a scheduler. */
+export async function getNextScheduledBackupAt(
+  instanceId: string,
+): Promise<Date | null> {
+  const scheduler = await getBackupQueue().getJobScheduler(
+    backupSchedulerId(instanceId),
+  )
+  return scheduler?.next ? new Date(scheduler.next) : null
+}
+
+export type PendingBackupState = "queued" | "running"
+
+/**
+ * Whether a backup of the instance is currently running or waiting for the
+ * worker. The scheduler's next run sits in `delayed` and is not counted.
+ */
+export async function getPendingBackupState(
+  instanceId: string,
+): Promise<PendingBackupState | null> {
+  const queue = getBackupQueue()
+  const [active, waiting] = await Promise.all([
+    queue.getActive(),
+    queue.getJobs(["waiting", "prioritized", "waiting-children"]),
+  ])
+
+  const isForInstance = (job: { data?: unknown } | undefined) =>
+    backupJobSchema.safeParse(job?.data).data?.instanceId === instanceId
+
+  if (active.some(isForInstance)) return "running"
+  if (waiting.some(isForInstance)) return "queued"
+  return null
+}
+
 /**
  * Queues a one-off backup outside the schedule. No static job id: a repeat
  * request while one is still waiting simply runs twice, which is harmless and

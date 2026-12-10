@@ -671,7 +671,7 @@ export const instanceRouter = createTRPCRouter({
         input.id,
         ctx.organizationId,
         ctx.session.session.userId,
-        "instance:update",
+        "instance:backup",
       )
 
       if (instance.deletedAt) {

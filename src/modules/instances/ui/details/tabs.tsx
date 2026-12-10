@@ -2,6 +2,7 @@
 
 import type { Icon } from "@tabler/icons-react"
 import {
+  IconDatabaseExport,
   IconLayoutDashboard,
   IconTerminal2,
   IconWall,
@@ -23,7 +24,12 @@ const INSTANCE_DETAILS_TABS: {
   { icon: IconLayoutDashboard, label: "Overview", value: "overview" },
   { icon: IconTerminal2, label: "Access", value: "access" },
   // { label: "Graphs", value: "graphs" },
-  // { label: "Backups", value: "backups" },
+  {
+    icon: IconDatabaseExport,
+    label: "Backups",
+    permission: "instance:backup",
+    value: "backups",
+  },
   // { label: "Snapshots", value: "snapshots" },
   // { label: "Networking", value: "networking" },
   {

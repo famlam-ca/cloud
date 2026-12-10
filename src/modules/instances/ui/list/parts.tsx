@@ -2,6 +2,7 @@
 
 import {
   IconCopy,
+  IconDatabaseExport,
   IconDots,
   IconExternalLink,
   IconShieldLock,
@@ -239,6 +240,15 @@ export function InstanceRowActions({
           >
             <IconTerminal2 /> Access
           </DropdownMenuItem>
+          {has("instance:backup") && (
+            <DropdownMenuItem
+              render={
+                <Link href={instanceHref(slug, instance.id, "/backups")} />
+              }
+            >
+              <IconDatabaseExport /> Backups
+            </DropdownMenuItem>
+          )}
           {has("firewall:read") && (
             <DropdownMenuItem
               render={

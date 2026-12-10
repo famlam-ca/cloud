@@ -67,7 +67,8 @@ export const PERMISSIONS = {
     scopes: ["instance", "org"],
   },
   "instance:backup": {
-    description: "Enabled and disable scheduled backups of an instance",
+    description:
+      "Turn scheduled backups on or off, run a backup now and delete backups",
     label: "Manage backups",
     requires: ["instance:read"],
     scopes: ["instance", "org"],

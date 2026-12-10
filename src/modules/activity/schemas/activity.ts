@@ -246,6 +246,14 @@ export const activityRegistry = {
     metadataSchema: z.object({}),
     render: () => "Retrying firewall sync",
   },
+  instance_backup_deleted: activityType({
+    icon: IconDatabaseExport,
+    metadataSchema: z.object({
+      instance: activityInstanceSchema,
+      volid: z.string(),
+    }),
+    render: () => "Deleted a backup",
+  }),
   instance_backup_failed: {
     icon: IconDatabaseExport,
     metadataSchema: z.object({

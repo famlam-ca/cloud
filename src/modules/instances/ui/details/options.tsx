@@ -7,12 +7,18 @@ import {
   IconWorld,
 } from "@tabler/icons-react"
 import { formatDistanceToNow } from "date-fns"
+import type { Route } from "next"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import type * as React from "react"
 import { toast } from "sonner"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
 import { Switch } from "@/components/ui/switch"
 import { api } from "@/lib/api/client"
+import { organizationSlugFromPath } from "@/lib/organization-path"
+import { useSetBackupEnabled } from "@/modules/instances/hooks/use-set-backup-enabled"
 
 function backupSummary(instance: {
   backupLastError: string | null
@@ -35,6 +41,15 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
   const utils = api.useUtils()
 
   const [instance] = api.instance.get.useSuspenseQuery({ id: instanceId })
+  const { data: access } = api.access.forInstance.useQuery({ instanceId })
+  const canManageBackups = !!access?.permissions.includes("instance:backup")
+  const canUpdate = !!access?.permissions.includes("instance:update")
+
+  const pathname = usePathname()
+  const slug = pathname ? organizationSlugFromPath(pathname) : undefined
+  const backupsHref = slug
+    ? (`/orgs/${slug}/instances/${instanceId}/backups` as Route)
+    : null
 
   const toggleInternetAccessMutation =
     api.instance.toggleInternetAccess.useMutation({
@@ -55,23 +70,7 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
       },
     })
 
-  const setBackupEnabledMutation = api.instance.setBackupEnabled.useMutation({
-    onError(error) {
-      console.error("Error toggling backup:", error)
-      toast.error("Failed to toggle backup", {
-        description: error.message,
-      })
-    },
-    onSuccess(data) {
-      utils.instance.get.setData({ id: data.id }, (old) =>
-        old ? { ...old, backupEnabled: data.backupEnabled } : old,
-      )
-      void utils.activity.list.invalidate({
-        instanceId: data.id,
-        scope: "instance",
-      })
-    },
-  })
+  const setBackupEnabledMutation = useSetBackupEnabled()
 
   return (
     <Card>
@@ -85,10 +84,24 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
         <OptionRow
           checked={instance.backupEnabled}
           description={
-            instance.backupEnabled
-              ? backupSummary(instance)
-              : "Nightly backups of the whole disk."
+            <>
+              {instance.backupEnabled
+                ? backupSummary(instance)
+                : "Nightly backups of the whole disk."}
+              {canManageBackups && backupsHref && (
+                <>
+                  {" · "}
+                  <Link
+                    className="text-primary underline-offset-4 hover:underline"
+                    href={backupsHref}
+                  >
+                    Manage backups
+                  </Link>
+                </>
+              )}
+            </>
           }
+          disabled={!canManageBackups}
           icon={IconDatabaseExport}
           id={`${instance.id}-backups`}
           onCheckedChange={(enabled) =>
@@ -104,6 +117,7 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
               ? "The instance can reach the internet."
               : "Outbound traffic to the internet is blocked."
           }
+          disabled={!canUpdate}
           icon={IconWorld}
           id={`${instance.id}-internet`}
           onCheckedChange={() =>
@@ -120,6 +134,7 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
 function OptionRow({
   checked,
   description,
+  disabled = false,
   icon: OptionIcon,
   id,
   onCheckedChange,
@@ -127,7 +142,8 @@ function OptionRow({
   title,
 }: {
   checked: boolean
-  description: string
+  description: React.ReactNode
+  disabled?: boolean
   icon: Icon
   id: string
   onCheckedChange: (checked: boolean) => void
@@ -139,7 +155,7 @@ function OptionRow({
       <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
         <OptionIcon className="size-4" />
       </span>
-      <label className="min-w-0 flex-1 cursor-pointer" htmlFor={id}>
+      <label className="flex-1 cursor-pointer" htmlFor={id}>
         <span className="block font-medium">{title}</span>
         <span className="text-muted-foreground block text-xs">
           {description}
@@ -148,7 +164,7 @@ function OptionRow({
       {pending && <Spinner />}
       <Switch
         checked={checked}
-        disabled={pending}
+        disabled={pending || disabled}
         id={id}
         onCheckedChange={onCheckedChange}
       />

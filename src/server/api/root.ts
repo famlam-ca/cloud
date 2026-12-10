@@ -19,6 +19,7 @@ import { adminUserRouter } from "@/modules/admin/api/routers/user"
 import { apiKeyRouter } from "@/modules/api-keys/api/routers/api-key"
 import { operatingSystemRouter } from "@/modules/catalog/api/routers/operating-system"
 import { resourcePlanRouter } from "@/modules/catalog/api/routers/resource-plan"
+import { instanceBackupRouter } from "@/modules/instances/api/routers/backup"
 import { firewallRuleRouter } from "@/modules/instances/api/routers/firewall-rule"
 import { instanceRouter } from "@/modules/instances/api/routers/instance"
 import { invitationRouter } from "@/modules/invitations/api/routers/invitation"
@@ -54,6 +55,7 @@ export const appRouter = createTRPCRouter({
   apiKey: apiKeyRouter,
   firewallRule: firewallRuleRouter,
   instance: instanceRouter,
+  instanceBackup: instanceBackupRouter,
   invitation: invitationRouter,
   ipAllocation: ipAllocationRouter,
   network: networkRouter,
