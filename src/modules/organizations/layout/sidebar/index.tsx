@@ -287,7 +287,7 @@ export function DashboardSidebar({
                   {APP_NAME}
                 </span>
                 <span className="text-muted-foreground truncate text-xs">
-                  Cloud console
+                  Client Area
                 </span>
               </span>
             </SidebarMenuButton>
