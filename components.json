@@ -15,7 +15,7 @@
   },
   "rsc": true,
   "rtl": false,
-  "style": "base-sera",
+  "style": "base-vega",
   "tailwind": {
     "baseColor": "neutral",
     "config": "",
