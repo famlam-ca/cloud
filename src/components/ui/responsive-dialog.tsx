@@ -237,7 +237,7 @@ function ResponsiveDialogContent({
   if (isMobile) {
     return (
       <DrawerContent
-        className={className}
+        className={cn("px-6", CONTENT_SIZE_CLASSNAME[size], className)}
         data-slot="responsive-dialog-content"
         {...drawerProps}
       >
