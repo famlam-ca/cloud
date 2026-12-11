@@ -69,7 +69,7 @@ export function NotificationItem({ item, onSelect }: NotificationItemProps) {
   return (
     <Item
       className={cn(
-        "cursor-pointer items-start text-left",
+        "rounded-none items-start text-left",
         styles.row,
         unread && "bg-primary/5",
       )}
@@ -83,14 +83,14 @@ export function NotificationItem({ item, onSelect }: NotificationItemProps) {
       <ItemContent>
         <ItemTitle
           className={cn(
-            "line-clamp-2 text-sm font-semibold whitespace-normal normal-case",
+            "line-clamp-none text-sm font-semibold wrap-break-word whitespace-normal normal-case",
             !unread && "text-muted-foreground font-medium",
           )}
         >
           {item.title}
         </ItemTitle>
         {item.body && (
-          <ItemDescription className="whitespace-pre-line">
+          <ItemDescription className="line-clamp-none wrap-break-word whitespace-pre-line">
             {item.body}
           </ItemDescription>
         )}
