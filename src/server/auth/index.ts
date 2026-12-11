@@ -34,7 +34,11 @@ export const auth = betterAuth({
   account: { encryptOAuthTokens: true },
   advanced: {
     ipAddress: {
-      trustedProxies: env.TRUSTED_PROXIES?.split(",") ?? [],
+      ipAddressHeaders: ["cf-connecting-ip", "x-forwarded-for"],
+      trustedProxies:
+        env.TRUSTED_PROXIES?.split(",")
+          .map((s) => s.trim())
+          .filter(Boolean) ?? [],
     },
   },
   appName: APP_NAME,
