@@ -2,32 +2,27 @@
 
 import { IconActivity, IconChevronRight } from "@tabler/icons-react"
 import { cn } from "cn"
-import { formatDate, formatDistanceToNowStrict } from "date-fns"
-import { CircleQuestionMarkIcon } from "lucide-react"
-import type { Route } from "next"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { Hint } from "@/components/hint"
 import { InfiniteScroll } from "@/components/infinite-scroll"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card"
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
 import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from "@/components/ui/item"
-import { ScrollArea } from "@/components/ui/scroll-area"
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { DEFAULT_PAGE_SIZE } from "@/constants/app"
+import { useHydrated } from "@/hooks/use-hydrated"
 import type { RouterInputs } from "@/lib/api/client"
 import { api } from "@/lib/api/client"
 import {
@@ -35,18 +30,21 @@ import {
   organizationSlugFromPath,
 } from "@/lib/organization-path"
 import {
-  activityRegistry,
-  renderActivity,
-} from "@/modules/activity/schemas/activity"
+  activityDayLabel,
+  groupActivityByDay,
+} from "@/modules/activity/helpers/log"
+import { ActivityFeedItem } from "@/modules/activity/ui/activity-feed-item"
 
 interface ActivityCardProps {
   className?: string
+  currentUserId?: string
   instanceId?: string
   scope: RouterInputs["activity"]["list"]["scope"]
 }
 
 export function ActivityCard({
   className,
+  currentUserId,
   instanceId,
   scope,
 }: ActivityCardProps) {
@@ -65,15 +63,21 @@ export function ActivityCard({
       refetchInterval: 60000,
     },
   )
+  const hydrated = useHydrated()
+
+  const items = activity.pages.flatMap((page) => page.items)
+  const groups = hydrated
+    ? groupActivityByDay(items)
+    : [{ day: null, items, key: "all" }]
 
   return (
-    <Card className={cn("@container pb-2 pt-6", className)}>
-      <CardContent className="flex px-2 flex-1 flex-col overflow-hidden">
-        <CardHeader className="mb-4 flex items-center justify-between gap-2 px-2.5">
-          <CardTitle className="flex items-center gap-2">
-            <IconActivity className="stroke-primary size-5" />
-            <p>Activity</p>
-          </CardTitle>
+    <Card className={cn("@container gap-3 pb-0 pt-6", className)}>
+      <CardHeader className="items-center px-4">
+        <CardTitle className="flex items-center gap-2">
+          <IconActivity className="stroke-primary size-5" />
+          <p>Activity</p>
+        </CardTitle>
+        <CardAction className="self-center">
           <Button
             className="px-0"
             nativeButton={false}
@@ -83,140 +87,53 @@ export function ActivityCard({
           >
             View all <IconChevronRight />
           </Button>
-        </CardHeader>
-        <ScrollArea className="min-h-0 flex-1">
-          <ItemGroup className="gap-y-0!">
-            {activity.pages.flatMap((page) => page.items).length ? (
-              activity.pages
-                .flatMap((page) => page.items)
-                .map((item) => {
-                  const Icon =
-                    activityRegistry[item.type as keyof typeof activityRegistry]
-                      ?.icon
-
-                  return (
-                    <Item
-                      className="group/activity flex-row items-start px-1 @lg:px-4"
+        </CardAction>
+      </CardHeader>
+      <CardContent className="flex flex-1 flex-col px-0 overflow-y-scroll">
+        <div className="px-1 pb-[calc(var(--card-spacing)-0.625rem)]">
+          {items.length ? (
+            groups.map((group) => (
+              <section className="not-first:mt-2" key={group.key}>
+                {group.day && (
+                  <h3 className="bg-card text-muted-foreground sticky top-0 z-10 px-2.5 py-1.5 text-xs font-medium">
+                    {activityDayLabel(group.day)}
+                  </h3>
+                )}
+                <ol className="flex flex-col">
+                  {group.items.map((item) => (
+                    <ActivityFeedItem
+                      currentUserId={currentUserId}
+                      item={item}
                       key={item.id}
-                      render={
-                        <Link
-                          href={
-                            (slug
-                              ? organizationPath(slug, `activity/${item.id}`)
-                              : "/") as Route
-                          }
-                        />
-                      }
-                    >
-                      <ItemMedia>
-                        <Avatar>
-                          <AvatarFallback>
-                            <Icon className="size-4" />
-                          </AvatarFallback>
-                        </Avatar>
-                      </ItemMedia>
-                      <ItemContent className="min-w-0">
-                        <Hint label={item.type} side="top" sideOffset={8}>
-                          <ItemTitle className="w-full text-left text-base font-normal">
-                            <span className="block truncate">
-                              {renderActivity(item)}
-                            </span>
-                          </ItemTitle>
-                        </Hint>
-                        <ItemDescription className="line-clamp-2 text-xs capitalize">
-                          {item.referenceType}
-                        </ItemDescription>
-                      </ItemContent>
-                      <ItemContent className="flex-none shrink-0">
-                        <Hint
-                          label={formatDate(new Date(item.timestamp), "PPpp")}
-                          side="top"
-                          sideOffset={8}
-                        >
-                          <ItemDescription
-                            className="truncate text-right"
-                            suppressHydrationWarning
-                          >
-                            {formatDistanceToNowStrict(
-                              new Date(item.timestamp),
-                              { addSuffix: true },
-                            )}
-                          </ItemDescription>
-                        </Hint>
-                        <ItemDescription className="text-foreground/70 text-right">
-                          {item.actorType === "user" ? (
-                            <HoverCard>
-                              <HoverCardTrigger
-                                className="-my-2.5"
-                                closeDelay={100}
-                                delay={10}
-                                onClick={(e) => {
-                                  e.preventDefault()
-                                  e.stopPropagation()
-                                }}
-                                render={
-                                  <Button className="px-0" variant="link" />
-                                }
-                              >
-                                {item.actorType}
-                              </HoverCardTrigger>
-                              {item.actorSnapshot && (
-                                <HoverCardContent
-                                  className="flex flex-row items-center gap-3"
-                                  onClick={(e) => {
-                                    e.preventDefault()
-                                    e.stopPropagation()
-                                  }}
-                                >
-                                  <Avatar>
-                                    <AvatarImage
-                                      alt={item.actorSnapshot.name}
-                                      src={item.actorSnapshot.image ?? ""}
-                                    />
-                                    <AvatarFallback>
-                                      {item.actorSnapshot.name}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                  <div className="flex w-full flex-col">
-                                    <span className="text-sm">
-                                      {item.actorSnapshot.name}
-                                    </span>
-                                    <span className="text-muted-foreground text-sm">
-                                      {item.actorSnapshot.email}
-                                    </span>
-                                  </div>
-                                </HoverCardContent>
-                              )}
-                            </HoverCard>
-                          ) : (
-                            item.actorType
-                          )}
-                        </ItemDescription>
-                      </ItemContent>
-                    </Item>
-                  )
-                })
-            ) : (
-              <Item className="px-0 @lg:px-4">
-                <ItemMedia variant="icon">
-                  <CircleQuestionMarkIcon />
-                </ItemMedia>
-                <ItemContent>
-                  <ItemTitle>No activity found.</ItemTitle>
-                  <ItemDescription>
-                    There is no activity to display for this instance.
-                  </ItemDescription>
-                </ItemContent>
-              </Item>
-            )}
-          </ItemGroup>
+                      showContext={scope !== "instance"}
+                      slug={slug}
+                    />
+                  ))}
+                </ol>
+              </section>
+            ))
+          ) : (
+            <Empty className="py-10">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <IconActivity />
+                </EmptyMedia>
+                <EmptyTitle>No activity yet</EmptyTitle>
+                <EmptyDescription>
+                  {scope === "instance"
+                    ? "Changes to this instance will show up here."
+                    : "Changes made in this organization will show up here."}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
           <InfiniteScroll
             className={cn(query.hasNextPage ? "flex" : "hidden")}
             fetchNextPage={query.fetchNextPage}
             hasNextPage={query.hasNextPage}
             isFetchingNextPage={query.isFetchingNextPage}
           />
-        </ScrollArea>
+        </div>
       </CardContent>
     </Card>
   )

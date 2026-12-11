@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test"
 import {
   activityActorName,
   activityDayLabel,
+  activityInstanceHostname,
   activityLogInput,
   activityLogSearch,
   activityText,
@@ -123,5 +124,18 @@ describe("activity log display", () => {
     expect(activityDayLabel(new Date("2025-12-31T10:00:00"), now)).toBe(
       "December 31, 2025",
     )
+  })
+
+  it("reads the instance hostname from metadata when present", () => {
+    expect(
+      activityInstanceHostname({
+        metadata: { instance: { hostname: "web-01", id: "i1" } },
+      }),
+    ).toBe("web-01")
+    expect(activityInstanceHostname({ metadata: {} })).toBeNull()
+    expect(activityInstanceHostname({ metadata: null })).toBeNull()
+    expect(
+      activityInstanceHostname({ metadata: { instance: "web-01" } }),
+    ).toBeNull()
   })
 })

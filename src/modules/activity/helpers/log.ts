@@ -93,6 +93,20 @@ export function activityActorName(
   return item.actorType === "system" ? "System" : "External service"
 }
 
+/** The hostname of the instance an entry is about, when its metadata names one. */
+export function activityInstanceHostname(item: Pick<Activity, "metadata">) {
+  const instance = item.metadata?.instance
+  if (
+    instance &&
+    typeof instance === "object" &&
+    "hostname" in instance &&
+    typeof instance.hostname === "string"
+  ) {
+    return instance.hostname
+  }
+  return null
+}
+
 export function isFailedActivity(item: Pick<Activity, "type">) {
   return item.type.endsWith("_failed")
 }

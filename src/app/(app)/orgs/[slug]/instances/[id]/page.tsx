@@ -29,7 +29,10 @@ export default async function Page({
 
   if (!instanceId) return redirect("/404")
 
-  const { permissions } = await api.access.forOrg()
+  const [session, { permissions }] = await Promise.all([
+    requireSession(),
+    api.access.forOrg(),
+  ])
   const canViewActivity = permissions.includes("activity:read")
 
   await Promise.all([
@@ -59,6 +62,7 @@ export default async function Page({
           {canViewActivity && (
             <ActivityCard
               className="h-128 xl:h-auto xl:contain-[size]"
+              currentUserId={session.user.id}
               instanceId={instanceId}
               scope="instance"
             />
