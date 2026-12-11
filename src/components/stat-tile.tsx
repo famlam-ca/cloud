@@ -44,11 +44,11 @@ export function StatTile({
   )
 
   const className =
-    "group/tile bg-card ring-foreground/5 flex flex-col rounded-xl p-4 shadow-sm ring-1 transition-shadow"
+    "group/tile bg-card ring-foreground/5 flex flex-col rounded-xl p-4 shadow-lg ring-1 transition-shadow"
 
   return href ? (
     <Link
-      className={cn(className, "hover:ring-primary/30 hover:shadow-md")}
+      className={cn(className, "hover:ring-primary/30 hover:shadow-xl")}
       href={href}
     >
       {body}

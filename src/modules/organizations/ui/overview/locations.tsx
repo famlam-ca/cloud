@@ -12,7 +12,7 @@ import { CloudMap } from "@/modules/organizations/ui/overview/cloud-map"
 
 export function OverviewLocations() {
   return (
-    <Card className="gap-0 pb-0">
+    <Card className="gap-0 pb-0 shadow-lg">
       <CardHeader className="pb-4">
         <CardTitle>Where your cloud lives</CardTitle>
         <CardDescription>

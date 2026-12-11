@@ -53,6 +53,7 @@ export function OverviewWelcome({
           <InviteMemberDialog triggerVariant="outline" />
           {canCreateInstance && (
             <Button
+              className="shadow-lg"
               nativeButton={false}
               render={
                 <Link href={organizationPath(slug, "instances/create")} />

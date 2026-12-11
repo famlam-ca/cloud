@@ -255,7 +255,7 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
               <DropdownMenuTrigger
                 render={
                   <SidebarMenuButton
-                    className="bg-card ring-foreground/5 hover:ring-primary/30 data-popup-open:ring-primary/30 h-13 rounded-xl px-2.5 shadow-sm ring-1 transition-shadow hover:bg-card hover:shadow-md data-popup-open:bg-card group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:ring-0"
+                    className="bg-card ring-foreground/5 hover:ring-primary/30 data-popup-open:ring-primary/30 h-13 rounded-xl px-2.5 shadow-lg ring-1 transition-shadow hover:bg-card hover:shadow-md data-popup-open:bg-card group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:ring-0"
                     size="lg"
                     tooltip={activeOrg.name}
                   />

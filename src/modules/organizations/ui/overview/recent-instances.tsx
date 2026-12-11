@@ -92,7 +92,7 @@ export function RecentInstances({ slug }: { slug: string }) {
     .slice(0, RECENT_LIMIT)
 
   return (
-    <Card>
+    <Card className="shadow-lg">
       <CardHeader>
         <CardTitle>Recent instances</CardTitle>
         <CardDescription>The machines you launched last.</CardDescription>

@@ -45,7 +45,7 @@ export function OverviewHelpLinks() {
       <div className="grid gap-3 md:grid-cols-3">
         {HELP_LINKS.map(({ description, href, icon: LinkIcon, title }) => (
           <a
-            className="group/help bg-card @container ring-foreground/5 hover:ring-primary/30 flex items-start gap-3 rounded-xl p-4 shadow-sm ring-1 transition-shadow hover:shadow-md"
+            className="group/help bg-card @container ring-foreground/5 hover:ring-primary/30 flex items-start gap-3 rounded-xl p-4 shadow-lg ring-1 transition-shadow hover:shadow-xl"
             href={href}
             key={title}
             rel="noopener noreferrer"

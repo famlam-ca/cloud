@@ -106,7 +106,7 @@ export function GettingStarted({
   const progress = Math.round((doneCount / steps.length) * 100)
 
   return (
-    <Card className="from-primary/8 bg-linear-to-br to-transparent to-60%">
+    <Card className="from-primary/8 bg-linear-to-br to-transparent to-60% shadow-lg">
       <CardHeader>
         <CardTitle>Get started</CardTitle>
         <CardDescription>
