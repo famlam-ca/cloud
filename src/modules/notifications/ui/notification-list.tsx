@@ -35,7 +35,7 @@ interface NotificationListViewProps {
 
 function EmptyNotifications() {
   return (
-    <Empty className="bg-muted/40 border border-dashed p-8">
+    <Empty className="bg-muted/40 rounded-none border border-dashed p-8">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <IconBellCheck />
