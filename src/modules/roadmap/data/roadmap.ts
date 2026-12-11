@@ -14,8 +14,8 @@ export type RoadmapItem = {
 export const roadmap: RoadmapItem[] = [
   {
     note: "Scheduled vzdump per instance through a queue/worker; restore comes later",
-    stage: "building",
-    title: "Snapshots/backups per instance",
+    stage: "shipped",
+    title: "Backups per instance",
   },
   {
     note: "Additional pages are planned",
