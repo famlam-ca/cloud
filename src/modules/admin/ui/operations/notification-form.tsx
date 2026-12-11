@@ -141,7 +141,7 @@ export function NotificationFormDialog({
   return (
     <FormDialog
       canSubmit={values.title.trim() !== ""}
-      description="Shows up in the bell for everyone, or for one person. Critical ones also get a banner until read."
+      description="Shows up in the bell for everyone, or for one person. Critical ones also get a banner until they expire."
       onOpenChange={onOpenChange}
       onSubmit={submit}
       open={open}

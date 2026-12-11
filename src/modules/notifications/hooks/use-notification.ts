@@ -19,14 +19,12 @@ function useNotificationCache() {
   async function cancelAll() {
     await Promise.all([
       utils.notification.list.cancel(),
-      utils.notification.banner.cancel(),
       utils.notification.unreadCount.cancel(),
     ])
   }
 
   function snapshot() {
     return {
-      banner: utils.notification.banner.getData(),
       count: utils.notification.unreadCount.getData(),
       list: {
         all: utils.notification.list.getInfiniteData(NOTIFICATION_LIST_INPUT),
@@ -42,7 +40,6 @@ function useNotificationCache() {
 
   function restore(prev: ReturnType<typeof snapshot> | undefined) {
     if (!prev) return
-    utils.notification.banner.setData(undefined, prev.banner)
     utils.notification.unreadCount.setData(undefined, prev.count)
     utils.notification.list.setInfiniteData(
       NOTIFICATION_LIST_INPUT,
@@ -60,7 +57,6 @@ function useNotificationCache() {
 
   function invalidateAll() {
     void utils.notification.list.invalidate()
-    void utils.notification.banner.invalidate()
     void utils.notification.unreadCount.invalidate()
   }
 
@@ -131,9 +127,6 @@ export function useMarkNotificationRead() {
           },
         )
       }
-      utils.notification.banner.setData(undefined, (old) =>
-        old?.id === id ? null : old,
-      )
 
       return prev
     },
@@ -194,7 +187,6 @@ export function useMarkAllNotificationsRead() {
           return { ...old, pages: [{ ...first, items }, ...rest] }
         },
       )
-      utils.notification.banner.setData(undefined, null)
 
       return prev
     },

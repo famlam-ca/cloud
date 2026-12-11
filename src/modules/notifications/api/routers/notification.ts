@@ -29,7 +29,7 @@ export const notificationRouter = createTRPCRouter({
         openapi({
           method: "GET",
           path: "/notification/banner",
-          summary: "Get the newest unread critical notification",
+          summary: "Get the newest active critical notification",
           tags: ["Notification"],
         }),
       ),
@@ -49,7 +49,6 @@ export const notificationRouter = createTRPCRouter({
           and(
             visibleNotificationsFor(user),
             eq(notificationTable.severity, "critical"),
-            isNull(notificationReadTable.readAt),
           ),
         )
         .orderBy(
