@@ -4,19 +4,19 @@ import { cn } from "cn"
 import type * as React from "react"
 
 const alertVariants = cva(
-  "group/alert bg-background relative grid w-full gap-1 rounded-lg border px-4 py-3 text-left text-sm after:absolute after:-inset-y-px after:-left-px after:w-0.5 has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert bg-background relative grid w-full gap-1 rounded-lg  border-l-4 px-4 py-3 text-left text-sm after:absolute after:-inset-y-px after:-left-px after:w-0.5 has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-6",
   {
     defaultVariants: {
       variant: "default",
     },
     variants: {
       variant: {
-        default: "bg-card text-card-foreground after:bg-foreground",
+        default: "border-l-border text-card-foreground",
         destructive:
-          "border-destructive/20 bg-destructive/10 text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
-        info: "border-sky-500/20 bg-sky-500/10 text-sky-500 *:data-[slot=alert-description]:text-sky-500/90 *:[svg]:text-current",
+          "border-l-destructive *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-destructive",
+        info: "border-l-sky-500 *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-sky-500",
         warning:
-          "border-yellow-500/20 bg-yellow-500/10 text-yellow-500 *:data-[slot=alert-description]:text-yellow-500/90 *:[svg]:text-current",
+          "border-l-yellow-500 *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-yellow-500",
       },
     },
   },
@@ -57,7 +57,7 @@ function AlertDescription({
   return (
     <div
       className={cn(
-        "text-muted-foreground [&_a]:hover:text-foreground text-sm text-balance md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
+        "text-muted-foreground [&_a]:hover:text-foreground text-sm text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
         className,
       )}
       data-slot="alert-description"
