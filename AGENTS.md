@@ -85,6 +85,27 @@ Rules for agents:
 - Destructive actions confirm with `<ResponsiveDialog variant="alert">` (with `ResponsiveDialogMedia variant="destructive"` for the icon). Every list needs a loading skeleton and an empty state. Layouts must work down to phone width.
 - Prefetch server-side with `HydrateClient` + `api.<proc>.prefetch()` and read with `useSuspenseQuery` where the page prefetches.
 
+### User feedback: no toasts by default
+
+Do not call `toast.*` (sonner) for feedback. A toast shows up far from what the user clicked, disappears before it is read, is easy to miss on phones and tells the user nothing the UI couldn't show itself. Show the outcome where the user's attention already is, and let the changed UI be the confirmation.
+
+- **In progress:** the control that started the action shows it. The button is disabled, shows a `Spinner` and a present-tense label ("Saving…", "Deleting…"); a row or card being changed shows its pending state in place. Don't block the whole page for one action.
+- **Success:** the result is the feedback, so don't announce it again.
+  - Create: navigate to the new item, or close the dialog and let the new row appear in the list.
+  - Update in a form: the form returns to a clean state (Save disabled until something changes again), and the Save button can briefly show a check icon and "Saved" for about 2s before going back to normal.
+  - Toggle, switch, select: the control itself shows the new state. Update optimistically where it is safe, and roll back with an inline error if the mutation fails.
+  - Delete: the confirm dialog closes and the item is gone from the list, or the user lands on the parent page.
+  - Copy to clipboard: the copy button swaps its icon to a check for about 2s.
+- **Errors:** show them next to what failed and keep the user's input.
+  - Field validation and server errors that belong to a field: `FieldError` under that field (map server errors onto fields with the form's `setError`).
+  - Other errors in a form or dialog: an `Alert variant="destructive"` inside the form, above the footer. The form or dialog stays open so the user can fix it and retry without retyping.
+  - Errors from a row or card action: show them inline on that row or card, or as an `Alert` at the top of the section. Clear the error on the next attempt.
+  - A query that fails to load: an error state in place of the content (`Empty` or `Alert` with a retry button), never a blank area plus a toast.
+- **Long-running or background work** (BullMQ jobs, power actions, backups, provisioning): show the live status where the resource is displayed (status `Badge`, progress, "Started 2 min ago"), and leave completion to notifications and the activity log.
+- **Information the user must keep** (a new API key secret, a generated private key): show it in the dialog with a copy button and a warning that it will not be shown again; never in a toast.
+
+A toast is allowed only when the outcome has no place on screen: the action finishes after the user has left the view that started it and the new view cannot show the result, or an event arrives that no visible part of the page reflects. Every remaining `toast.*` call needs a comment directly above it saying why the UI cannot show it (`// toast: <reason>`). `toast.success` is almost never justified. When you touch a file that still uses toasts for ordinary feedback, replace them with the patterns above.
+
 ## Code style gotchas
 
 - Oxlint `perfectionist` is on: object keys (including tRPC router keys) are naturally sorted, and imports are ordered. Run `bunx vp lint src` and fix instead of disabling rules.
