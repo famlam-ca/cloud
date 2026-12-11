@@ -115,7 +115,7 @@ export default function Page() {
           <ThemeToggle />
         </header>
         <main className="relative z-10 flex flex-1 items-center justify-center px-4 pt-2 pb-14 sm:px-6">
-          <div className="from-primary/10 to-card/50 dark:from-primary/15 w-full max-w-md border bg-linear-to-b to-50% bg-size-[100%_101%] shadow-2xl backdrop-blur-2xl lg:max-w-lg">
+          <div className="from-primary/10 to-card/50 dark:from-primary/15 w-full max-w-md border bg-linear-to-b to-50% bg-size-[100%_101%] shadow-2xl backdrop-blur-2xl lg:max-w-lg rounded-xl">
             <div className="[&_input]:bg-background/80 dark:[&_input]:bg-input/60 flex flex-col gap-6 p-6 sm:p-8">
               <div className="mb-4 flex flex-col items-center gap-2">
                 <div className="bg-primary/10 mb-4 flex size-12 items-center justify-center rounded-full sm:mx-0">
