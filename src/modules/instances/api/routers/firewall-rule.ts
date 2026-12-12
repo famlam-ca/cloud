@@ -53,18 +53,16 @@ export const firewallRuleRouter = createTRPCRouter({
           .set({ firewallSyncStatus: "pending" })
           .where(eq(instanceTable.id, input.instanceId))
 
-        const priority =
-          input.priority ??
-          (await tx
+        let priority = input.priority
+        if (priority === undefined) {
+          const [row] = await tx
             .select({
               maxPriority: sql<number>`coalesce(max(${instanceFirewallRuleTable.priority}), 0)`,
             })
             .from(instanceFirewallRuleTable)
             .where(eq(instanceFirewallRuleTable.instanceId, input.instanceId))
-            .then(
-              (rows) =>
-                (rows[0]?.maxPriority ?? 0) + FIREWALL_RULE_PRIORITY_STEP,
-            ))
+          priority = (row?.maxPriority ?? 0) + FIREWALL_RULE_PRIORITY_STEP
+        }
 
         const [ruleRow] = await tx
           .insert(instanceFirewallRuleTable)
