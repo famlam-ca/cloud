@@ -47,7 +47,7 @@ bunx vp test run
 Integration tests run against a real Postgres and need `TEST_DATABASE_URL`. Without it they are skipped.
 
 ```bash
-TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/hhn_test bunx vp test run
+SKIP_ENV_VALIDATION=1 TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/hhn_test bunx vp test run
 ```
 
 ## Deployment
