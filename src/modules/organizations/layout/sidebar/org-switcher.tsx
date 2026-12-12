@@ -63,10 +63,18 @@ function getSwitchPath(pathname: string, targetSlug: string) {
 
 interface OrgSwitcherProps {
   org: OrganizationSummary
+}
+
+interface OrgInfoProps extends OrgSwitcherProps {
+  isActive?: boolean
   showControls?: boolean
 }
 
-function OrgInfo({ org, showControls = false }: OrgSwitcherProps) {
+function OrgInfo({
+  isActive = false,
+  org,
+  showControls = false,
+}: OrgInfoProps) {
   const utils = api.useUtils()
   const isMobile = useIsMobile()
 
@@ -101,18 +109,21 @@ function OrgInfo({ org, showControls = false }: OrgSwitcherProps) {
   })
 
   return (
-    <div className="relative flex w-full items-center gap-3">
-      <Avatar className="after:border-foreground/5">
+    <div className="relative flex w-full min-w-0 items-center gap-3">
+      <Avatar className="shrink-0 after:border-foreground/5">
         <AvatarImage alt={org.name} src={org.logo || undefined} />
         <AvatarFallback className="bg-primary/10 text-primary font-heading font-semibold uppercase">
           {org.name.charAt(0)}
         </AvatarFallback>
       </Avatar>
-      <div className="flex flex-1 flex-col gap-1 leading-none normal-case tracking-normal">
-        <span className="text-foreground block truncate text-sm font-medium">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 leading-none normal-case tracking-normal">
+        <span
+          className="text-foreground truncate text-sm font-medium"
+          title={org.name}
+        >
           {org.name}
         </span>
-        <span className="text-muted-foreground block truncate text-xs font-normal">
+        <span className="text-muted-foreground truncate text-xs font-normal">
           {org.slug}
         </span>
       </div>
@@ -120,7 +131,13 @@ function OrgInfo({ org, showControls = false }: OrgSwitcherProps) {
         <>
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-y-2 -right-3 z-10 hidden w-35 bg-linear-to-l from-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-popover))] via-[color-mix(in_oklab,var(--color-foreground)_10%,var(--color-popover))] via-75% to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 md:block rounded-md"
+            className={cn(
+              "pointer-events-none absolute -inset-y-2 -right-3 z-10 w-35 rounded-md bg-linear-to-l from-(--row-bg) via-(--row-bg) via-75% to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+              isActive
+                ? "[--row-bg:color-mix(in_oklab,var(--color-primary)_5%,var(--color-popover))] group-data-highlighted:[--row-bg:color-mix(in_oklab,var(--color-primary)_10%,var(--color-popover))]"
+                : "[--row-bg:var(--color-popover)] group-data-highlighted:[--row-bg:color-mix(in_oklab,var(--color-foreground)_10%,var(--color-popover))]",
+              isMobile && "opacity-100",
+            )}
           />
           <span
             className={cn(
@@ -293,12 +310,16 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
                         className={cn(
                           "group normal-case",
                           org.slug === activeOrg?.slug &&
-                            "bg-primary/5 ring-primary/20 ring-1 ring-inset",
+                            "bg-primary/5 ring-primary/20 ring-1 ring-inset data-highlighted:bg-primary/10! data-highlighted:ring-primary/30",
                         )}
                         key={org.slug}
                         onClick={() => void switchOrganization(org.slug)}
                       >
-                        <OrgInfo org={org} showControls={true} />
+                        <OrgInfo
+                          isActive={org.slug === activeOrg?.slug}
+                          org={org}
+                          showControls={true}
+                        />
                       </DropdownMenuItem>
                     ))}
                 </div>
