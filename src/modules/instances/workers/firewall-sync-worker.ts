@@ -6,10 +6,13 @@ import { env } from "@/env"
 import { getProxmoxClient } from "@/lib/proxmox"
 import { getRedisClient } from "@/lib/redis"
 import { logActivity } from "@/modules/activity/services/activity"
+import { composeInstanceRules } from "@/modules/instances/helpers/firewall-order"
 import { validateSourcePair } from "@/modules/instances/helpers/firewall-source"
+import { listAttachedSecurityGroupRefs } from "@/modules/instances/queries/firewall"
 import {
   FIREWALL_SYNC_QUEUE_KEY,
   firewallSyncJobSchema,
+  hasFollowUpFirewallSync,
 } from "@/modules/instances/queues/firewall-sync-queue"
 import {
   buildPlatformRules,
@@ -63,7 +66,11 @@ const firewallSyncWorker = new Worker(
       )
 
       await replaceProxmoxRules(proxmox, {
-        rules: [...userRules, ...platformRules],
+        rules: composeInstanceRules({
+          groups: await listAttachedSecurityGroupRefs(instanceId),
+          instanceRules: userRules,
+          platformRules,
+        }),
         vmid: instance.pveVmid,
       })
     } catch (error) {
@@ -88,6 +95,9 @@ firewallSyncWorker.on("completed", async (job) => {
   console.info("Firewall sync job completed:", job.id, job.returnvalue)
 
   if (!job?.data.instanceId) return
+
+  // A follow-up job carries newer edits; the instance stays pending until it ran.
+  if (await hasFollowUpFirewallSync(job.data.instanceId, job.id)) return
 
   const [instance] = await db
     .update(instanceTable)
