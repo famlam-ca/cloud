@@ -42,7 +42,7 @@ export const adminOrganizationRouter = createTRPCRouter({
       toTRPCMeta(
         openapi({
           method: "DELETE",
-          path: "/admin/orgs/{id}/delete",
+          path: "/admin/orgs/{id}",
           summary: "Delete an organization that has no active resources",
           tags: ["Admin"],
         }),
@@ -212,8 +212,8 @@ export const adminOrganizationRouter = createTRPCRouter({
     .meta(
       toTRPCMeta(
         openapi({
-          method: "POST",
-          path: "/admin/orgs/{id}/rename",
+          method: "PUT",
+          path: "/admin/orgs/{id}",
           summary: "Rename an organization (the slug stays the same)",
           tags: ["Admin"],
         }),

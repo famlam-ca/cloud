@@ -345,7 +345,7 @@ export const instanceRouter = createTRPCRouter({
       toTRPCMeta(
         openapi({
           method: "DELETE",
-          path: "/instance/{id}/delete",
+          path: "/instance/{id}",
           summary: "Delete an instance",
           tags: ["Instances"],
         }),
@@ -478,7 +478,7 @@ export const instanceRouter = createTRPCRouter({
       toTRPCMeta(
         openapi({
           method: "GET",
-          path: "/instance/{id}/get",
+          path: "/instance/{id}",
           summary: "Get an instance by ID",
           tags: ["Instances"],
         }),

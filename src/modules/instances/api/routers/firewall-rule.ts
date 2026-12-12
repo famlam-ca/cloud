@@ -126,7 +126,7 @@ export const firewallRuleRouter = createTRPCRouter({
       toTRPCMeta(
         openapi({
           method: "DELETE",
-          path: "/firewall-rule/{id}/delete",
+          path: "/firewall-rule/{id}",
           summary: "Delete a firewall rule by ID",
           tags: ["Firewall Rules"],
         }),
@@ -392,7 +392,7 @@ export const firewallRuleRouter = createTRPCRouter({
       toTRPCMeta(
         openapi({
           method: "PUT",
-          path: "/firewall-rule/{id}/update",
+          path: "/firewall-rule/{id}",
           summary: "Update a firewall rule by ID",
           tags: ["Firewall Rules"],
         }),

@@ -209,7 +209,7 @@ export const adminInstanceRouter = createTRPCRouter({
       toTRPCMeta(
         openapi({
           method: "DELETE",
-          path: "/admin/instance/{id}/delete",
+          path: "/admin/instance/{id}",
           summary: "Delete any instance (same grace period as members)",
           tags: ["Admin"],
         }),
