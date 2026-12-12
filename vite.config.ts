@@ -32,7 +32,7 @@ export default defineConfig({
     sortTailwindcss: {
       attributes: ["class", "className", "tw"],
       functions: ["clsx", "cva", "cn"],
-      stylesheet: "./styles/globals.css",
+      stylesheet: "./src/styles/globals.css",
     },
     tabWidth: 2,
     trailingComma: "all",
