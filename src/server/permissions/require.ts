@@ -7,8 +7,8 @@ import { api } from "@/lib/api/server"
 import type { PermissionKey } from "./registry"
 
 /**
- * The API answers NOT_FOUND for instances the user can not see at all (no
- * `instance:read`), so the page renders the 404 instead of an error.
+ * The API answers NOT_FOUND for resources the user can not see at all,
+ * so the page renders the 404 instead of an error.
  */
 async function orNotFound<T>(promise: Promise<T>): Promise<T> {
   try {
@@ -25,6 +25,14 @@ async function orNotFound<T>(promise: Promise<T>): Promise<T> {
  */
 export async function getInstanceOrNotFound(instanceId: string) {
   return orNotFound(api.instance.get({ id: instanceId }))
+}
+
+/**
+ * Loads a security group of the active organization for the page, or renders
+ * the 404 if it does not exist or belongs to another organization.
+ */
+export async function getSecurityGroupOrNotFound(securityGroupId: string) {
+  return orNotFound(api.securityGroup.get({ id: securityGroupId }))
 }
 
 /**

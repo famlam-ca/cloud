@@ -25,7 +25,12 @@ export const SYSTEM_ROLE_PERMISSIONS = {
     "firewall:read",
     "firewall:write",
   ],
-  member: ["instance:read", "activity:read", "sshKey:read"],
+  member: [
+    "instance:read",
+    "activity:read",
+    "sshKey:read",
+    "securityGroup:read",
+  ],
   owner: PERMISSION_KEYS,
 } as const satisfies Record<string, readonly PermissionKey[]>
 

@@ -125,6 +125,31 @@ export const PERMISSIONS = {
     label: "Edit organization settings",
     scopes: ["org"],
   },
+  "securityGroup:create": {
+    description: "Create security groups",
+    label: "Create security groups",
+    requires: ["securityGroup:read"],
+    scopes: ["org"],
+  },
+  "securityGroup:delete": {
+    description: "Delete security groups that are not attached to any instance",
+    label: "Delete security groups",
+    requires: ["securityGroup:read"],
+    scopes: ["org"],
+  },
+  "securityGroup:read": {
+    description:
+      "View the organization's security groups and their rules (attaching one to an instance also needs Manage firewall rules on that instance)",
+    label: "View security groups",
+    scopes: ["org"],
+  },
+  "securityGroup:update": {
+    description:
+      "Rename security groups and edit their rules (changes apply to every instance they are attached to)",
+    label: "Edit security groups",
+    requires: ["securityGroup:read"],
+    scopes: ["org"],
+  },
   "sshKey:create": {
     description: "Add SSH keys to the organization",
     label: "Add SSH keys",
