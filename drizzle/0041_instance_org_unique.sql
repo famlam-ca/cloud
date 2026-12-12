@@ -1,0 +1,2 @@
+ALTER TYPE "public"."activity_reference_type" ADD VALUE 'security_group' BEFORE 'ssh_key';--> statement-breakpoint
+ALTER TABLE "instance" ADD CONSTRAINT "instance_id_organizationId_unique" UNIQUE("id","organization_id");

@@ -1,4 +1,5 @@
 import { isNotNull, isNull, relations, sql } from "drizzle-orm"
+import type { AnyPgColumn } from "drizzle-orm/pg-core"
 import {
   check,
   foreignKey,
@@ -9,6 +10,7 @@ import {
   unique,
   uniqueIndex,
 } from "drizzle-orm/pg-core"
+import type { PgColumnsBuilders } from "drizzle-orm/pg-core/columns/all"
 import type * as z from "zod"
 
 import type {
@@ -95,6 +97,7 @@ export const activityChannelEnum = pgEnum("activity_channel", ["api", "worker"])
 export const activityReferenceTypeEnum = pgEnum("activity_reference_type", [
   "activity",
   "instance",
+  "security_group",
   "ssh_key",
   "user",
   "organization",
@@ -291,18 +294,13 @@ export const firewallRuleSourceTypeEnum = pgEnum("firewall_rule_source_type", [
   "any", // unrestricted, 0.0.0.0/0; sourceCidr must be null
 ])
 
-export const instanceFirewallRuleTable = createTable(
-  "instance_firewall_rule",
-  (d) => ({
+function firewallRuleColumns(d: PgColumnsBuilders) {
+  return {
     action: firewallRuleActionEnum("action").notNull(),
     comment: d.text("comment"),
     createdAt: d.timestamp("created_at").defaultNow().notNull(),
     enabled: d.boolean("enabled").default(true).notNull(),
     id: d.text("id").primaryKey(),
-    instanceId: d
-      .text("instance_id")
-      .notNull()
-      .references(() => instanceTable.id, { onDelete: "cascade" }),
     portRange: d.text("port_range"),
     priority: d.integer("priority").notNull(),
     protocol: firewallRuleProtocolEnum("protocol").notNull(),
@@ -313,6 +311,27 @@ export const instanceFirewallRuleTable = createTable(
       .defaultNow()
       .$onUpdate(() => new Date())
       .notNull(),
+  }
+}
+
+function sourceCidrMatchesSourceType(t: {
+  sourceCidr: AnyPgColumn
+  sourceType: AnyPgColumn
+}) {
+  return check(
+    "source_cidr_matches_source_type",
+    sql`(${t.sourceType} = 'cidr' AND ${t.sourceCidr} IS NOT NULL) OR (${t.sourceType} != 'cidr' AND ${t.sourceCidr} IS NULL)`,
+  )
+}
+
+export const instanceFirewallRuleTable = createTable(
+  "instance_firewall_rule",
+  (d) => ({
+    ...firewallRuleColumns(d),
+    instanceId: d
+      .text("instance_id")
+      .notNull()
+      .references(() => instanceTable.id, { onDelete: "cascade" }),
   }),
   (t) => [
     index("instance_firewall_rule_instanceId_idx").on(t.instanceId),
@@ -320,10 +339,7 @@ export const instanceFirewallRuleTable = createTable(
       t.instanceId,
       t.priority,
     ),
-    check(
-      "source_cidr_matches_source_type",
-      sql`(${t.sourceType} = 'cidr' AND ${t.sourceCidr} IS NOT NULL) OR (${t.sourceType} != 'cidr' AND ${t.sourceCidr} IS NULL)`,
-    ),
+    sourceCidrMatchesSourceType(t),
   ],
 )
 
@@ -406,6 +422,87 @@ export const instanceTable = createTable(
     index("instance_pveNode_idx").on(t.pveNode),
     index("instance_pveVmid_idx").on(t.pveVmid),
     index("instance_resourcePlanId_idx").on(t.resourcePlanId),
+    unique("instance_id_organizationId_unique").on(t.id, t.organizationId),
+  ],
+)
+
+export const securityGroupTable = createTable(
+  "security_group",
+  (d) => ({
+    createdAt: d.timestamp("created_at").defaultNow().notNull(),
+    description: d.text("description"),
+    id: d.text("id").primaryKey(),
+    name: d.text("name").notNull(),
+    organizationId: d
+      .text("organization_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    pveName: d.text("pve_name").notNull(),
+    syncedAt: d.timestamp("synced_at"),
+    syncError: d.text("sync_error"),
+    syncStatus: firewallSyncStatusEnum("sync_status")
+      .default("pending")
+      .notNull(),
+    updatedAt: d
+      .timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  }),
+  (t) => [
+    index("security_group_organizationId_idx").on(t.organizationId),
+    uniqueIndex("security_group_pveName_idx").on(t.pveName),
+    uniqueIndex("security_group_name_idx").on(t.organizationId, t.name),
+    unique("security_group_id_organizationId_unique").on(
+      t.id,
+      t.organizationId,
+    ),
+  ],
+)
+
+export const securityGroupRuleTable = createTable(
+  "security_group_rule",
+  (d) => ({
+    ...firewallRuleColumns(d),
+    securityGroupId: d
+      .text("security_group_id")
+      .notNull()
+      .references(() => securityGroupTable.id, { onDelete: "cascade" }),
+  }),
+  (t) => [
+    index("security_group_rule_securityGroupId_idx").on(t.securityGroupId),
+    uniqueIndex("security_group_rule_securityGroupId_priority_idx").on(
+      t.securityGroupId,
+      t.priority,
+    ),
+    sourceCidrMatchesSourceType(t),
+  ],
+)
+
+export const instanceSecurityGroupTable = createTable(
+  "instance_security_group",
+  (d) => ({
+    createdAt: d.timestamp("created_at").defaultNow().notNull(),
+    instanceId: d.text("instance_id").notNull(),
+    organizationId: d.text("organization_id").notNull(),
+    securityGroupId: d.text("security_group_id").notNull(),
+  }),
+  (t) => [
+    primaryKey({ columns: [t.instanceId, t.securityGroupId] }),
+    index("instance_security_group_securityGroupId_idx").on(t.securityGroupId),
+    foreignKey({
+      columns: [t.instanceId, t.organizationId],
+      foreignColumns: [instanceTable.id, instanceTable.organizationId],
+      name: "instance_security_group_instance_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [t.securityGroupId, t.organizationId],
+      foreignColumns: [
+        securityGroupTable.id,
+        securityGroupTable.organizationId,
+      ],
+      name: "instance_security_group_security_group_fk",
+    }),
   ],
 )
 
@@ -818,6 +915,7 @@ export const instanceRelations = relations(instanceTable, ({ many, one }) => ({
     fields: [instanceTable.resourcePlanId],
     references: [resourcePlanTable.id],
   }),
+  securityGroups: many(instanceSecurityGroupTable),
   sshKeys: many(instanceSSHKeyTable),
 }))
 
@@ -888,3 +986,39 @@ export const networkRelations = relations(networkTable, ({ many }) => ({
   instances: many(instanceTable),
   ipAllocations: many(ipAllocationTable),
 }))
+
+export const securityGroupRelations = relations(
+  securityGroupTable,
+  ({ many, one }) => ({
+    attachments: many(instanceSecurityGroupTable),
+    organization: one(organization, {
+      fields: [securityGroupTable.organizationId],
+      references: [organization.id],
+    }),
+    rules: many(securityGroupRuleTable),
+  }),
+)
+
+export const securityGroupRuleRelations = relations(
+  securityGroupRuleTable,
+  ({ one }) => ({
+    securityGroup: one(securityGroupTable, {
+      fields: [securityGroupRuleTable.securityGroupId],
+      references: [securityGroupTable.id],
+    }),
+  }),
+)
+
+export const instanceSecurityGroupRelations = relations(
+  instanceSecurityGroupTable,
+  ({ one }) => ({
+    instance: one(instanceTable, {
+      fields: [instanceSecurityGroupTable.instanceId],
+      references: [instanceTable.id],
+    }),
+    securityGroup: one(securityGroupTable, {
+      fields: [instanceSecurityGroupTable.securityGroupId],
+      references: [securityGroupTable.id],
+    }),
+  }),
+)
