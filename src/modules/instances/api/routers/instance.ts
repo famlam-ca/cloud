@@ -19,6 +19,7 @@ import {
   upsertBackupScheduler,
 } from "@/modules/instances/queues/backup-queue"
 import { addDeleteInstanceJob } from "@/modules/instances/queues/delete-instance-queue"
+import { addFirewallSyncJob } from "@/modules/instances/queues/firewall-sync-queue"
 import { addProvisionJob } from "@/modules/instances/queues/provision-queue"
 import type { InstancePowerActionEnum } from "@/modules/instances/schemas/instance"
 import {
@@ -27,7 +28,6 @@ import {
   refinedUpdateInstanceSchema,
   selectInstanceSchema,
 } from "@/modules/instances/schemas/instance"
-import { syncPlatformFirewallRules } from "@/modules/instances/services/firewall"
 import { requestPowerAction } from "@/modules/instances/services/power-action"
 import { getCloudNetwork } from "@/modules/networking/queries/network"
 import { createDhcpReservation } from "@/modules/networking/services/network"
@@ -832,33 +832,27 @@ export const instanceRouter = createTRPCRouter({
 
       const [updated] = await ctx.db
         .update(instanceTable)
-        .set({ internetAccess: sql`NOT ${instanceTable.internetAccess}` })
+        .set({
+          firewallSyncStatus: "pending",
+          internetAccess: sql`NOT ${instanceTable.internetAccess}`,
+        })
         .where(eq(instanceTable.id, instance.id))
         .returning()
 
       if (!updated) {
-        // log failed activity
-
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Failed to update instance",
         })
       }
 
-      try {
-        await syncPlatformFirewallRules(proxmox, {
-          adminCidr: env.PLATFORM_ADMIN_CIDR,
-          internetAccess: updated.internetAccess,
-          organizationId: instance.organizationId,
-          subnetCidr: env.CLOUD_NETWORK_CIDR,
-          vmid: instance.pveVmid,
+      const { jobId } = await addFirewallSyncJob({ instanceId: instance.id })
+
+      if (!jobId) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Firewall sync job could not be created",
         })
-      } catch (err) {
-        await ctx.db
-          .update(instanceTable)
-          .set({ internetAccess: instance.internetAccess })
-          .where(eq(instanceTable.id, instance.id))
-        throw err
       }
 
       await logActivity(ctx.db, "instance_internet_access_toggled", {
