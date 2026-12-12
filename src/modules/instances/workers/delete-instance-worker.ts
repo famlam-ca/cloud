@@ -12,7 +12,11 @@ import {
 } from "@/modules/instances/services/instance"
 import { releaseIpAddress } from "@/modules/networking/services/network"
 import { db } from "@/server/db"
-import { instanceTable, ipAllocationTable } from "@/server/db/schema"
+import {
+  instanceSecurityGroupTable,
+  instanceTable,
+  ipAllocationTable,
+} from "@/server/db/schema"
 
 const redis = getRedisClient()
 const connection = createNodeRedisClient(redis)
@@ -44,6 +48,10 @@ const deleteInstanceWorker = new Worker(
         .delete(ipAllocationTable)
         .where(eq(ipAllocationTable.id, ipAllocation.id))
     }
+
+    await db
+      .delete(instanceSecurityGroupTable)
+      .where(eq(instanceSecurityGroupTable.instanceId, instanceId))
 
     return {
       instanceId,
