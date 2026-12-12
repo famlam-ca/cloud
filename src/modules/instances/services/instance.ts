@@ -4,7 +4,11 @@ import type { Proxmox } from "proxmox-api"
 import { env } from "@/env"
 import { isProxmoxAlreadyExistsError } from "@/lib/proxmox"
 import type { ResourcePlan } from "@/modules/catalog/schemas/resource-plan"
-import { syncPlatformFirewallRules } from "@/modules/instances/services/firewall"
+import {
+  ensureOrgIpset,
+  orgIpsetName,
+  syncPlatformFirewallRules,
+} from "@/modules/instances/services/firewall"
 import { db } from "@/server/db"
 import { sshKeyTable } from "@/server/db/schema"
 
@@ -105,16 +109,9 @@ export async function configureInstanceFirewall(
     vmid: number
   },
 ) {
-  const ipsetName = `org_${data.organizationId.toLowerCase()}`
+  const ipsetName = orgIpsetName(data.organizationId)
 
-  try {
-    await proxmox.cluster.firewall.ipset.$post({
-      comment: data.organizationId.toLowerCase(),
-      name: ipsetName,
-    })
-  } catch (error) {
-    if (!isProxmoxAlreadyExistsError(error)) throw error
-  }
+  await ensureOrgIpset(proxmox, data.organizationId)
 
   try {
     await proxmox.cluster.firewall.ipset.$(ipsetName).$post({
