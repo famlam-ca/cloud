@@ -2,10 +2,12 @@ import { TRPCError } from "@trpc/server"
 import { and, eq, isNotNull, isNull } from "drizzle-orm"
 
 import { purgeApiKeys } from "@/modules/api-keys/services/api-key-storage"
+import { addSecurityGroupSyncJob } from "@/modules/security-groups/queues/security-group-sync-queue"
 import {
   apikey as apikeyTable,
   instanceTable,
   organization as organizationTable,
+  securityGroupTable,
   user as userTable,
 } from "@/server/db/schema"
 import type { DB } from "@/server/db/utils"
@@ -110,6 +112,16 @@ export async function deleteOrganization(
 
   await purgeApiKeys(db, keys)
 
+  // Their rows go with the organization; the worker then removes each group
+  // from Proxmox (it deletes groups whose row is gone).
+  const securityGroups = await db
+    .select({
+      id: securityGroupTable.id,
+      pveName: securityGroupTable.pveName,
+    })
+    .from(securityGroupTable)
+    .where(eq(securityGroupTable.organizationId, org.id))
+
   await db.transaction(async (tx) => {
     // Point anyone who defaults to this org at one they are still in.
     for (const m of members) {
@@ -132,6 +144,14 @@ export async function deleteOrganization(
       )
     await tx.delete(organizationTable).where(eq(organizationTable.id, org.id))
   })
+
+  for (const group of securityGroups) {
+    await addSecurityGroupSyncJob({
+      organizationId: org.id,
+      pveName: group.pveName,
+      securityGroupId: group.id,
+    })
+  }
 
   return org
 }
