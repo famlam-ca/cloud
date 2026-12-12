@@ -23,7 +23,7 @@ src/modules/<feature>/
 
 Only create the folders a feature actually needs. Other features import from a module through its files, not through its internals' internals. Sub-features stay inside their parent module as folders under `ui/` (e.g. `instances/ui/firewall`, `admin/ui/catalog`) and as extra files in `api/routers/`, `services/`, etc.; they do not get their own module.
 
-Current modules: `account` (the signed-in user's `/u/*` pages: read-only profile, memberships, personal settings), `activity`, `admin`, `api-keys`, `catalog` (operating systems, resource plans), `instances` (incl. firewall, backups, power actions), `invitations`, `members` (incl. the `access` router), `networking`, `notifications`, `organizations` (incl. the org app shell in `layout/`, the overview page and org settings), `platform-settings`, `roadmap`, `ssh-keys`.
+Current modules: `account` (the signed-in user's `/u/*` pages: read-only profile, memberships, personal settings), `activity`, `admin`, `api-keys`, `catalog` (operating systems, resource plans), `instances` (incl. firewall, backups, power actions), `invitations`, `members` (incl. the `access` router), `networking`, `notifications`, `organizations` (incl. the org app shell in `layout/`, the overview page and org settings), `platform-settings`, `roadmap`, `security-groups` (org-wide firewall rule sets and their attachments to instances), `ssh-keys`.
 
 ### Shared feature modules
 
