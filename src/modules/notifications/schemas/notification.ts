@@ -12,21 +12,26 @@ import * as z from "zod"
 
 import { notificationTable } from "@/server/db/schema"
 
+export type NotificationSource = "platform" | "user"
+
 type NotificationTypeConfig<T extends z.ZodType> = {
   icon: TablerIcon | LucideIcon
   metadataSchema: T
+  source: NotificationSource
 }
 
 export const notificationRegistry = {
   announcement: {
     icon: IconSpeakerphone,
     metadataSchema: z.object({}),
+    source: "platform",
   },
   invitation: {
     icon: IconMailOpened,
     metadataSchema: z.object({
       invitationId: z.string(),
     }),
+    source: "user",
   },
   maintenance: {
     icon: IconTool,
@@ -34,18 +39,21 @@ export const notificationRegistry = {
       endsAt: z.coerce.date().optional(),
       startsAt: z.coerce.date().optional(),
     }),
+    source: "platform",
   },
   release: {
     icon: IconCubeSend,
     metadataSchema: z.object({
       title: z.string(),
     }),
+    source: "platform",
   },
   security: {
     icon: IconShieldLock,
     metadataSchema: z.object({
       title: z.string(),
     }),
+    source: "platform",
   },
 } satisfies Record<string, NotificationTypeConfig<z.ZodType>>
 

@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
 import { logActivity } from "@/modules/activity/services/activity"
+import { notificationRegistry } from "@/modules/notifications/schemas/notification"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   notificationReadTable,
@@ -16,7 +17,7 @@ import {
 
 import { adminActor, notFound } from "../../helpers"
 
-/** Invitations are created by the system, so they are not composable here. */
+/** User notifications (e.g. invitations) are created by the system, so they are not composable here. */
 export const composableNotificationTypes = [
   "announcement",
   "maintenance",
@@ -244,10 +245,10 @@ export const adminNotificationRouter = createTRPCRouter({
         where: (n, { eq }) => eq(n.id, input.id),
       })
       if (!existing) notFound("Notification")
-      if (existing.type === "invitation") {
+      if (notificationRegistry[existing.type]?.source !== "platform") {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Invitation notifications are managed by the system",
+          message: "User notifications are managed by the system",
         })
       }
 

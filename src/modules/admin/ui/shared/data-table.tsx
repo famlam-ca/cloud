@@ -53,17 +53,13 @@ import {
 const ALL = "__all__"
 
 export type AdminTableFilter<T extends RowData> = {
+  defaultValue?: string
   id: string
   label: string
   options: { label: string; value: string }[]
   predicate: (row: T, value: string) => boolean
 }
 
-/**
- * Client-side table for admin lists: search, select filters, sorting and
- * paging. Platform data is small (friends and family), so every list is
- * loaded once and filtered here.
- */
 export function AdminDataTable<T extends RowData>({
   columnClassName = {},
   columns,
@@ -94,7 +90,13 @@ export function AdminDataTable<T extends RowData>({
   const [query, setQuery] = React.useState("")
   const [filterValues, setFilterValues] = React.useState<
     Record<string, string>
-  >({})
+  >(() =>
+    Object.fromEntries(
+      filters.flatMap((filter) =>
+        filter.defaultValue ? [[filter.id, filter.defaultValue]] : [],
+      ),
+    ),
+  )
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [pagination, setPagination] = React.useState<PaginationState>({
     pageIndex: 0,

@@ -13,10 +13,10 @@ import type { inferRouterOutputs } from "@trpc/server"
 import type { Route } from "next"
 import Link from "next/link"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
 import type { DataTableFeatures } from "@/components/data-table/features"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -27,7 +27,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { api } from "@/lib/api/client"
-import type { NotificationType } from "@/modules/notifications/schemas/notification"
+import type {
+  NotificationSource,
+  NotificationType,
+} from "@/modules/notifications/schemas/notification"
 import { notificationRegistry } from "@/modules/notifications/schemas/notification"
 import type { AppRouter } from "@/server/api/root"
 
@@ -45,6 +48,11 @@ function stateOf(row: Row): "scheduled" | "live" | "expired" {
   if (row.expiresAt && row.expiresAt.getTime() <= now) return "expired"
   if (row.publishedAt.getTime() > now) return "scheduled"
   return "live"
+}
+
+/** Unknown types (e.g. removed from the registry) count as user notifications. */
+function sourceOf(row: Row): NotificationSource {
+  return notificationRegistry[row.type as NotificationType]?.source ?? "user"
 }
 
 const columnHelper = createColumnHelper<DataTableFeatures, Row>()
@@ -150,7 +158,7 @@ function buildColumns(actions: {
     }),
     columnHelper.display({
       cell: ({ row }) => {
-        const system = row.original.type === "invitation"
+        const system = sourceOf(row.original) === "user"
         return (
           <div className="flex justify-end">
             <DropdownMenu>
@@ -244,17 +252,13 @@ export function AdminNotificationList() {
     ])
 
   const expire = api.admin.notification.expire.useMutation({
-    onError: (error) => toast.error(error.message),
     async onSuccess() {
-      toast.success("Notification expired")
       setExpiring(null)
       await refresh()
     },
   })
   const remove = api.admin.notification.delete.useMutation({
-    onError: (error) => toast.error(error.message),
     async onSuccess() {
-      toast.success("Notification deleted")
       setDeleting(null)
       await refresh()
     },
@@ -294,6 +298,16 @@ export function AdminNotificationList() {
         }}
         filters={[
           {
+            defaultValue: "platform",
+            id: "source",
+            label: "Sources",
+            options: [
+              { label: "Platform", value: "platform" },
+              { label: "User", value: "user" },
+            ],
+            predicate: (row, value) => sourceOf(row) === value,
+          },
+          {
             id: "state",
             label: "States",
             options: [
@@ -329,21 +343,41 @@ export function AdminNotificationList() {
         confirmLabel="Expire now"
         description="It disappears from everyone's bell and banner. You can still edit it later to bring it back."
         onConfirm={() => expiring && expire.mutate({ id: expiring.id })}
-        onOpenChange={(open) => !open && setExpiring(null)}
+        onOpenChange={(open) => {
+          if (open) return
+          setExpiring(null)
+          expire.reset()
+        }}
         open={!!expiring}
         pending={expire.isPending}
         title={`Expire "${expiring?.title ?? ""}"?`}
-      />
+      >
+        {expire.error ? (
+          <Alert variant="destructive">
+            <AlertDescription>{expire.error.message}</AlertDescription>
+          </Alert>
+        ) : null}
+      </ConfirmDialog>
       <ConfirmDialog
         confirmLabel="Delete"
         description="The notification and every read receipt are removed."
         destructive
         onConfirm={() => deleting && remove.mutate({ id: deleting.id })}
-        onOpenChange={(open) => !open && setDeleting(null)}
+        onOpenChange={(open) => {
+          if (open) return
+          setDeleting(null)
+          remove.reset()
+        }}
         open={!!deleting}
         pending={remove.isPending}
         title={`Delete "${deleting?.title ?? ""}"?`}
-      />
+      >
+        {remove.error ? (
+          <Alert variant="destructive">
+            <AlertDescription>{remove.error.message}</AlertDescription>
+          </Alert>
+        ) : null}
+      </ConfirmDialog>
     </>
   )
 }
