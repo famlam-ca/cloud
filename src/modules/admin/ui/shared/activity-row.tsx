@@ -4,6 +4,7 @@ import { formatDate } from "date-fns"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { useHydrated } from "@/hooks/use-hydrated"
 import type { Activity } from "@/modules/activity/schemas/activity"
 import {
   activityRegistry,
@@ -29,6 +30,8 @@ export function ActivityRow({
   onClick?: () => void
   organizationName?: string | null
 }) {
+  const hydrated = useHydrated()
+
   const ActivityIcon = activityRegistry[item.type]?.icon
   const actor = item.actorSnapshot
 
@@ -52,9 +55,13 @@ export function ActivityRow({
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
           <span>{actor?.name ?? item.actorType}</span>
           <span aria-hidden>·</span>
-          <span title={formatDate(item.timestamp, "PPpp")}>
+          <time
+            dateTime={item.timestamp.toISOString()}
+            suppressHydrationWarning
+            title={hydrated ? formatDate(item.timestamp, "PPpp") : undefined}
+          >
             {timeAgo(item.timestamp)}
-          </span>
+          </time>
           {organizationName !== undefined ? (
             <>
               <span aria-hidden>·</span>
