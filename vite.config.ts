@@ -74,4 +74,7 @@ export default defineConfig({
     "*": "vp check --fix",
     "src/**/*.{ts,tsx}": "vp test related --run",
   },
+  test: {
+    fileParallelism: false,
+  },
 })
