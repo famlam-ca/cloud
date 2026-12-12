@@ -13,6 +13,7 @@ import {
   IconNetwork,
   IconServer2,
   IconSettings,
+  IconShield,
   IconShieldLock,
   IconSitemap,
   IconUser,
@@ -77,6 +78,8 @@ function powerActionActivityLabel(action: InstancePowerActionEnum) {
 }
 
 const adminNamedSchema = z.object({ name: z.string() })
+
+const securityGroupNamedSchema = z.object({ name: z.string() })
 
 const adminQueueJobSchema = z.object({
   jobId: z.string(),
@@ -481,6 +484,85 @@ export const activityRegistry = {
     metadataSchema: adminNamedSchema,
     render: (m) => `Updated resource plan ${m.name}`,
   }),
+  security_group_attached: activityType({
+    icon: IconShield,
+    metadataSchema: z.object({
+      groupName: z.string(),
+      instance: activityInstanceSchema,
+      securityGroupId: z.string(),
+    }),
+    render: (m) => `Attached security group ${m.groupName}`,
+  }),
+  security_group_created: activityType({
+    icon: IconShield,
+    metadataSchema: securityGroupNamedSchema,
+    render: (m) => `Created security group ${m.name}`,
+  }),
+  security_group_deleted: activityType({
+    icon: IconShield,
+    metadataSchema: securityGroupNamedSchema,
+    render: (m) => `Deleted security group ${m.name}`,
+  }),
+  security_group_detached: activityType({
+    icon: IconShield,
+    metadataSchema: z.object({
+      groupName: z.string(),
+      instance: activityInstanceSchema,
+      securityGroupId: z.string(),
+    }),
+    render: (m) => `Detached security group ${m.groupName}`,
+  }),
+  security_group_rule_created: activityType({
+    icon: IconShield,
+    metadataSchema: securityGroupNamedSchema,
+    render: (m) => `Added a rule to security group ${m.name}`,
+  }),
+  security_group_rule_deleted: activityType({
+    icon: IconShield,
+    metadataSchema: securityGroupNamedSchema,
+    render: (m) => `Removed a rule from security group ${m.name}`,
+  }),
+  security_group_rule_updated: activityType({
+    icon: IconShield,
+    metadataSchema: securityGroupNamedSchema.extend({
+      after: selectInstanceFirewallRuleSchema
+        .omit({ instanceId: true })
+        .partial(),
+      before: selectInstanceFirewallRuleSchema
+        .omit({ instanceId: true })
+        .partial(),
+    }),
+    render: (m) => `Updated a rule in security group ${m.name}`,
+  }),
+  security_group_rules_reordered: activityType({
+    icon: IconShield,
+    metadataSchema: securityGroupNamedSchema.extend({
+      ruleIds: z.array(z.string()),
+    }),
+    render: (m) => `Reordered the rules of security group ${m.name}`,
+  }),
+  security_group_sync_failed: activityType({
+    icon: IconShield,
+    metadataSchema: securityGroupNamedSchema.extend({ error: z.string() }),
+    render: (m) => `Failed to sync security group ${m.name}`,
+  }),
+  security_group_sync_retry_requested: activityType({
+    icon: IconShield,
+    metadataSchema: securityGroupNamedSchema,
+    render: (m) => `Retrying sync of security group ${m.name}`,
+  }),
+  security_group_updated: activityType({
+    icon: IconShield,
+    metadataSchema: z.object({
+      descriptionChanged: z.boolean(),
+      from: z.string(),
+      name: z.string(),
+    }),
+    render: (m) =>
+      m.from !== m.name
+        ? `Renamed security group ${m.from} to ${m.name}`
+        : `Updated security group ${m.name}`,
+  }),
   ssh_key_deleted: {
     icon: IconKey,
     metadataSchema: z.object({}),
@@ -575,6 +657,7 @@ export type ActivityType = keyof typeof activityRegistry
 export const activityCategoryLabels = {
   instance: "Instances",
   organization: "Organization",
+  security_group: "Security groups",
   ssh_key: "SSH keys",
   user: "Members & access",
 } as const
