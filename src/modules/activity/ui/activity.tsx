@@ -71,10 +71,10 @@ export function ActivityCard({
     : [{ day: null, items, key: "all" }]
 
   return (
-    <Card className={cn("@container gap-3 pb-0 pt-6", className)}>
+    <Card className={cn("@container gap-3 pt-6 pb-0", className)}>
       <CardHeader className="items-center px-4">
         <CardTitle className="flex items-center gap-2">
-          <IconActivity className="stroke-primary size-5" />
+          <IconActivity className="size-5 stroke-primary" />
           <p>Activity</p>
         </CardTitle>
         <CardAction className="self-center">
@@ -88,13 +88,13 @@ export function ActivityCard({
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-1 flex-col px-0 overflow-y-scroll">
+      <CardContent className="flex flex-1 flex-col overflow-y-scroll px-0">
         <div className="px-1 pb-[calc(var(--card-spacing)-0.625rem)]">
           {items.length ? (
             groups.map((group) => (
               <section className="not-first:mt-2" key={group.key}>
                 {group.day && (
-                  <h3 className="bg-card text-muted-foreground sticky top-0 z-10 px-2.5 py-1.5 text-xs font-medium">
+                  <h3 className="sticky top-0 z-10 bg-card px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
                     {activityDayLabel(group.day)}
                   </h3>
                 )}

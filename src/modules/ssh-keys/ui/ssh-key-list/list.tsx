@@ -97,7 +97,7 @@ export function SshKeysList({ new: newParam }: { new?: string }) {
       <Card size="sm">
         <CardContent>
           {sshKeys.length === 0 ? (
-            <Empty className="bg-muted/40 border border-dashed py-16">
+            <Empty className="border border-dashed bg-muted/40 py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <IconKeyFilled />
@@ -167,7 +167,7 @@ function SshKeyRow({ sshKey }: { sshKey: SSHKey }) {
             <ItemTitle>{sshKey.name}</ItemTitle>
             <Badge variant="secondary">{sshKey.type}</Badge>
             <span
-              className="text-muted-foreground shrink-0 text-xs whitespace-nowrap"
+              className="shrink-0 text-xs whitespace-nowrap text-muted-foreground"
               suppressHydrationWarning
             >
               Added{" "}
@@ -184,12 +184,12 @@ function SshKeyRow({ sshKey }: { sshKey: SSHKey }) {
         </ItemContent>
       </Item>
 
-      <div className="bg-muted/40 col-span-full row-start-2 grid gap-1 rounded-lg border p-1 xl:col-span-1 xl:row-start-auto xl:grid-cols-2">
-        <div className="bg-background/70 flex items-center gap-2 overflow-hidden rounded-md px-2 py-1">
-          <span className="text-muted-foreground shrink-0 text-xs">
+      <div className="col-span-full row-start-2 grid gap-1 rounded-lg border bg-muted/40 p-1 xl:col-span-1 xl:row-start-auto xl:grid-cols-2">
+        <div className="flex items-center gap-2 overflow-hidden rounded-md bg-background/70 px-2 py-1">
+          <span className="shrink-0 text-xs text-muted-foreground">
             Fingerprint
           </span>
-          <span className="text-muted-foreground flex-1 truncate font-mono text-xs">
+          <span className="flex-1 truncate font-mono text-xs text-muted-foreground">
             {sshKey.fingerprint}
           </span>
           <Button
@@ -203,11 +203,11 @@ function SshKeyRow({ sshKey }: { sshKey: SSHKey }) {
             <IconCopy />
           </Button>
         </div>
-        <div className="bg-background/70 flex items-center gap-2 overflow-hidden rounded-md px-2 py-1">
-          <span className="text-muted-foreground shrink-0 text-xs">
+        <div className="flex items-center gap-2 overflow-hidden rounded-md bg-background/70 px-2 py-1">
+          <span className="shrink-0 text-xs text-muted-foreground">
             Public key
           </span>
-          <span className="text-muted-foreground flex-1 truncate font-mono text-xs">
+          <span className="flex-1 truncate font-mono text-xs text-muted-foreground">
             {sshKey.publicKey}
           </span>
           <Button

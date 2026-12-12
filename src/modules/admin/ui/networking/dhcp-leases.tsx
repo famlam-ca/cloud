@@ -57,7 +57,7 @@ const columns = columnHelper.columns([
   }),
   columnHelper.accessor("expire", {
     cell: ({ row }) => (
-      <span className="text-muted-foreground text-sm">
+      <span className="text-sm text-muted-foreground">
         {row.original.expire
           ? formatDate(new Date(row.original.expire * 1000), "PPp")
           : "—"}

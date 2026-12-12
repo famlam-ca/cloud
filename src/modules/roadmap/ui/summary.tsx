@@ -26,7 +26,7 @@ export function RoadmapSummary({ counts }: Pick<RoadmapView, "counts">) {
   ]
 
   return (
-    <div className="bg-card/80 ring-foreground/10 rounded-xl p-5 shadow-sm ring-1 backdrop-blur-sm">
+    <div className="rounded-xl bg-card/80 p-5 shadow-sm ring-1 ring-foreground/10 backdrop-blur-sm">
       <div className="flex items-baseline justify-between gap-4">
         <p className="text-sm font-medium">
           <span className="font-mono text-2xl font-semibold tabular-nums">
@@ -37,14 +37,14 @@ export function RoadmapSummary({ counts }: Pick<RoadmapView, "counts">) {
             of {counts.total} shipped
           </span>
         </p>
-        <span className="text-muted-foreground font-mono text-sm tabular-nums">
+        <span className="font-mono text-sm text-muted-foreground tabular-nums">
           {percent}%
         </span>
       </div>
 
       <div
         aria-hidden="true"
-        className="bg-muted mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full"
+        className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted"
       >
         {segments.map(
           (segment) =>
@@ -64,7 +64,7 @@ export function RoadmapSummary({ counts }: Pick<RoadmapView, "counts">) {
       <dl className="mt-4 grid grid-cols-3 gap-2">
         {segments.map((segment) => (
           <div key={segment.label}>
-            <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
+            <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span
                 aria-hidden="true"
                 className={cn(

@@ -43,7 +43,7 @@ export function CreateMenu({ items }: { items: CreateMenuItem[] }) {
               <DropdownMenuTrigger
                 render={
                   <SidebarMenuButton
-                    className="border-foreground/15 text-muted-foreground hover:border-primary/40 hover:text-foreground active:text-foreground data-popup-open:border-primary/40 data-popup-open:bg-foreground/5 data-popup-open:text-foreground rounded-lg border border-dashed bg-transparent transition-[color,background-color,border-color,width,height,padding] hover:bg-foreground/5 active:bg-foreground/5 [&>svg]:text-primary"
+                    className="rounded-lg border border-dashed border-foreground/15 bg-transparent text-muted-foreground transition-[color,background-color,border-color,width,height,padding] hover:border-primary/40 hover:bg-foreground/5 hover:text-foreground active:bg-foreground/5 active:text-foreground data-popup-open:border-primary/40 data-popup-open:bg-foreground/5 data-popup-open:text-foreground [&>svg]:text-primary"
                     tooltip="Create"
                   />
                 }
@@ -71,12 +71,12 @@ export function CreateMenu({ items }: { items: CreateMenuItem[] }) {
                         }}
                         render={<Link href={item.href} />}
                       >
-                        <span className="bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                           <Icon className="size-4" />
                         </span>
                         <span className="flex min-w-0 flex-col gap-0.5">
                           <span className="truncate text-sm">{item.label}</span>
-                          <span className="text-muted-foreground truncate text-xs font-normal">
+                          <span className="truncate text-xs font-normal text-muted-foreground">
                             {item.description}
                           </span>
                         </span>

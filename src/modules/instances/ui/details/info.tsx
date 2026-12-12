@@ -200,7 +200,7 @@ export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
           {instance.ipAllocations.map((allocation) => (
             <IPAddress ipAddress={allocation.ipAddress} key={allocation.id} />
           ))}
-          <span className="text-muted-foreground text-sm">
+          <span className="text-sm text-muted-foreground">
             {instance.cores} vCPU · {(instance.memory / 1024).toFixed(1)} GB RAM
             · {instance.disk} GB disk
           </span>
@@ -219,7 +219,7 @@ export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
         </span>
       }
       media={
-        <span className="bg-primary/10 text-primary hidden size-12 shrink-0 items-center justify-center rounded-xl sm:flex">
+        <span className="hidden size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">
           <IconServer2 className="size-6" />
         </span>
       }

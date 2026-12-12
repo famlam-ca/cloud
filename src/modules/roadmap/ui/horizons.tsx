@@ -40,14 +40,14 @@ export function RoadmapHorizons({ horizons }: { horizons: RoadmapHorizon[] }) {
                       "absolute top-6 -bottom-1 left-1.75 border-l-2",
                       index === 0
                         ? "border-foreground/25"
-                        : "border-foreground/15 border-dashed",
+                        : "border-dashed border-foreground/15",
                     )}
                   />
                 )}
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "bg-background absolute top-1 left-0 size-4 rounded-full border-2",
+                    "absolute top-1 left-0 size-4 rounded-full border-2 bg-background",
                     isNext ? "border-foreground/60" : "border-foreground/25",
                   )}
                 />
@@ -57,29 +57,29 @@ export function RoadmapHorizons({ horizons }: { horizons: RoadmapHorizon[] }) {
                   id={horizon.id}
                 >
                   <h3 className="text-base leading-snug font-semibold">
-                    <span className="text-muted-foreground mr-2 font-mono text-xs font-normal tabular-nums">
+                    <span className="mr-2 font-mono text-xs font-normal text-muted-foreground tabular-nums">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     {horizon.title}
                   </h3>
-                  <span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
                     {horizon.items.length}
                   </span>
                 </div>
 
-                <ul className="bg-card/80 ring-foreground/10 mt-3 divide-y overflow-hidden rounded-xl shadow-sm ring-1 backdrop-blur-sm">
+                <ul className="mt-3 divide-y overflow-hidden rounded-xl bg-card/80 shadow-sm ring-1 ring-foreground/10 backdrop-blur-sm">
                   {horizon.items.map((item) => (
                     <li className="flex gap-3 px-4 py-3" key={item.title}>
                       <IconCircleDashed
                         aria-hidden="true"
-                        className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                       />
                       <div>
                         <p className="text-sm leading-relaxed font-medium">
                           <RichTitle title={item.title} />
                         </p>
                         {item.note && (
-                          <p className="text-muted-foreground text-xs leading-relaxed">
+                          <p className="text-xs leading-relaxed text-muted-foreground">
                             {item.note}
                           </p>
                         )}

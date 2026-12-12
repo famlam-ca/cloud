@@ -51,10 +51,10 @@ export function ActivityFeedItem({
     <li className="group/feed relative">
       <span
         aria-hidden
-        className="bg-border absolute top-12 -bottom-1 left-6.5 w-px group-last/feed:hidden"
+        className="absolute top-12 -bottom-1 left-6.5 w-px bg-border group-last/feed:hidden"
       />
       <Link
-        className="hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-ring/50 flex items-start gap-3 rounded-lg px-2.5 py-2.5 outline-none transition-colors focus-visible:ring-[3px]"
+        className="flex items-start gap-3 rounded-lg px-2.5 py-2.5 transition-colors outline-none hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
         href={
           (slug ? organizationPath(slug, `activity/${item.id}`) : "/") as Route
         }
@@ -78,7 +78,7 @@ export function ActivityFeedItem({
               label={formatDate(timestamp, "PPpp")}
               render={
                 <time
-                  className="text-muted-foreground shrink-0 pt-px text-xs tabular-nums"
+                  className="shrink-0 pt-px text-xs text-muted-foreground tabular-nums"
                   dateTime={timestamp.toISOString()}
                   suppressHydrationWarning
                 >
@@ -88,7 +88,7 @@ export function ActivityFeedItem({
               side="top"
             />
           </div>
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs">
+          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               {actor && (
                 <Avatar className="size-4">

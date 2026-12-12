@@ -18,7 +18,7 @@ export function SettingRow({
         <label className="font-medium" htmlFor={htmlFor}>
           {label}
         </label>
-        <p className="text-muted-foreground max-w-prose text-sm">
+        <p className="max-w-prose text-sm text-muted-foreground">
           {description}
         </p>
       </div>

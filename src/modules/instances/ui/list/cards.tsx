@@ -23,7 +23,7 @@ export function InstanceCards({
     <ul className="flex flex-col divide-y">
       {instances.map((instance) => (
         <li
-          className="group/row active:bg-muted/60 relative flex flex-col gap-3 px-4 py-3.5 transition-colors"
+          className="group/row relative flex flex-col gap-3 px-4 py-3.5 transition-colors active:bg-muted/60"
           key={instance.id}
         >
           <div className="flex items-start justify-between gap-2">

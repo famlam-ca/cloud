@@ -51,7 +51,7 @@ function buildColumns(
             <FamilyIcon className="size-5 shrink-0" />
             <div>
               <p className="font-medium">{row.original.name}</p>
-              <p className="text-muted-foreground font-mono text-xs">
+              <p className="font-mono text-xs text-muted-foreground">
                 {row.original.slug}
               </p>
             </div>

@@ -110,7 +110,7 @@ export function AttachedSecurityGroups({
       </CardHeader>
       <CardContent>
         {groups.length === 0 ? (
-          <Empty className="bg-muted/40 border border-dashed py-6">
+          <Empty className="border border-dashed bg-muted/40 py-6">
             <EmptyHeader>
               <EmptyTitle>No security groups attached</EmptyTitle>
               <EmptyDescription>
@@ -158,7 +158,7 @@ function AttachedGroupRow({
 }) {
   return (
     <Item size="sm" variant="outline">
-      <ItemMedia className="text-muted-foreground w-5 justify-center text-sm tabular-nums">
+      <ItemMedia className="w-5 justify-center text-sm text-muted-foreground tabular-nums">
         {position}
       </ItemMedia>
       <ItemContent>
@@ -279,7 +279,7 @@ function AttachSecurityGroupDialog({
                 </AlertDescription>
               </Alert>
             ) : available.length === 0 ? (
-              <Empty className="bg-muted/40 border border-dashed py-6">
+              <Empty className="border border-dashed bg-muted/40 py-6">
                 <EmptyHeader>
                   <EmptyTitle>Nothing to attach</EmptyTitle>
                   <EmptyDescription>

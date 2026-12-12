@@ -28,7 +28,7 @@ import { InstanceStatus } from "../shared/status"
 
 function AllClear({ text }: { text: string }) {
   return (
-    <p className="text-muted-foreground flex items-center gap-2 text-sm">
+    <p className="flex items-center gap-2 text-sm text-muted-foreground">
       <IconCircleCheck className="size-4 stroke-green-500" />
       {text}
     </p>

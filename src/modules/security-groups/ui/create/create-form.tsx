@@ -101,7 +101,7 @@ export function CreateSecurityGroupForm({ slug }: { slug: string }) {
                   <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor="security-group-name">
                       Name
-                      <span className="text-destructive -ml-1.5 -mt-1">*</span>
+                      <span className="-mt-1 -ml-1.5 text-destructive">*</span>
                     </FieldLabel>
                     <Input
                       {...field}

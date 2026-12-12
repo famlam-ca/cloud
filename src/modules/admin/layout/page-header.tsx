@@ -26,7 +26,7 @@ export function AdminPageHeader({
           <h1 className="font-heading text-2xl font-semibold tracking-wider uppercase">
             {title}
           </h1>
-          <p className="text-muted-foreground text-sm">{description}</p>
+          <p className="text-sm text-muted-foreground">{description}</p>
         </div>
         {actions ? (
           <div className="flex flex-wrap items-center gap-2">{actions}</div>

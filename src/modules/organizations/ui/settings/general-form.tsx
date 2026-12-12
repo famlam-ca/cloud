@@ -141,7 +141,7 @@ export function OrgGeneralForm({
                         alt=""
                         src={fieldState.invalid ? undefined : logo || undefined}
                       />
-                      <AvatarFallback className="bg-primary/10 text-primary font-heading font-semibold uppercase">
+                      <AvatarFallback className="bg-primary/10 font-heading font-semibold text-primary uppercase">
                         {(name || org.name).charAt(0)}
                       </AvatarFallback>
                     </Avatar>

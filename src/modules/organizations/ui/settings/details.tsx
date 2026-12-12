@@ -15,7 +15,7 @@ import { formatDate } from "@/modules/account/helpers/format"
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
-      <dt className="text-muted-foreground shrink-0 text-sm">{label}</dt>
+      <dt className="shrink-0 text-sm text-muted-foreground">{label}</dt>
       <dd className="text-right text-sm font-medium">{value}</dd>
     </div>
   )
@@ -24,7 +24,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function CountLink({ count, href }: { count: number; href: Route }) {
   return (
     <Link
-      className="hover:text-primary underline-offset-4 hover:underline"
+      className="underline-offset-4 hover:text-primary hover:underline"
       href={href}
     >
       {count}

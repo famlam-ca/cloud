@@ -141,7 +141,7 @@ export function CreateInstanceForm({ slug }: { slug: string }) {
         description="Pick a name, an operating system and a size. You can change most things later."
         eyebrow={
           <Link
-            className="hover:text-primary/80 inline-flex items-center gap-1 transition-colors"
+            className="inline-flex items-center gap-1 transition-colors hover:text-primary/80"
             href={instancesPath}
           >
             <IconArrowLeft className="size-4" /> Instances
@@ -166,12 +166,12 @@ export function CreateInstanceForm({ slug }: { slug: string }) {
           <CardHeader>
             <CardTitle>{step.title}</CardTitle>
             <CardDescription>{step.lead}</CardDescription>
-            <CardAction className="text-muted-foreground text-xs tabular-nums">
+            <CardAction className="text-xs text-muted-foreground tabular-nums">
               {current + 1} / {CREATE_INSTANCE_STEPS.length}
             </CardAction>
           </CardHeader>
           <CardContent
-            className="animate-in fade-in-0 slide-in-from-bottom-1 @container duration-200"
+            className="@container animate-in duration-200 fade-in-0 slide-in-from-bottom-1"
             key={step.id}
           >
             {step.id === "basics" && (

@@ -43,10 +43,10 @@ export function SecurityGroupSyncStatus({
         status={group.syncStatus}
       />
       {group.syncStatus === "failed" && group.syncError && (
-        <p className="text-muted-foreground text-xs">{group.syncError}</p>
+        <p className="text-xs text-muted-foreground">{group.syncError}</p>
       )}
       {retry.error && (
-        <p className="text-destructive text-xs" role="alert">
+        <p className="text-xs text-destructive" role="alert">
           Couldn&apos;t retry: {retry.error.message}
         </p>
       )}

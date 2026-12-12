@@ -16,7 +16,7 @@ export function RoadmapShipped({ items }: { items: RoadmapItem[] }) {
       {items.length === 0 ? (
         <RoadmapEmpty>Nothing shipped yet.</RoadmapEmpty>
       ) : (
-        <ul className="bg-card/60 ring-foreground/10 grid gap-x-8 gap-y-4 rounded-xl p-5 ring-1 backdrop-blur-sm sm:grid-cols-2">
+        <ul className="grid gap-x-8 gap-y-4 rounded-xl bg-card/60 p-5 ring-1 ring-foreground/10 backdrop-blur-sm sm:grid-cols-2">
           {items.map((item) => (
             <li className="flex gap-3" key={item.title}>
               <IconCircleCheckFilled
@@ -28,7 +28,7 @@ export function RoadmapShipped({ items }: { items: RoadmapItem[] }) {
                   <RichTitle title={item.title} />
                 </p>
                 {item.note && (
-                  <p className="text-muted-foreground text-xs leading-relaxed">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     {item.note}
                   </p>
                 )}

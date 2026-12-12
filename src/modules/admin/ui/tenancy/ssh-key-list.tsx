@@ -29,7 +29,7 @@ function buildColumns(onDelete: (row: Row) => void) {
       cell: ({ row }) => (
         <div>
           <p className="font-medium">{row.original.name}</p>
-          <p className="text-muted-foreground max-w-72 truncate font-mono text-xs">
+          <p className="max-w-72 truncate font-mono text-xs text-muted-foreground">
             {row.original.fingerprint}
           </p>
         </div>
@@ -52,7 +52,7 @@ function buildColumns(onDelete: (row: Row) => void) {
           >
             {row.original.organization.name}
           </Link>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             by{" "}
             <Link
               className="hover:underline"
@@ -77,7 +77,7 @@ function buildColumns(onDelete: (row: Row) => void) {
     }),
     columnHelper.accessor("createdAt", {
       cell: ({ row }) => (
-        <span className="text-muted-foreground text-sm">
+        <span className="text-sm text-muted-foreground">
           {timeAgo(row.original.createdAt)}
         </span>
       ),

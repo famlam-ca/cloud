@@ -31,7 +31,7 @@ export function PageTabs({
     <nav
       aria-label={label}
       className={cn(
-        "bg-muted/80 ring-foreground/5 flex max-w-full gap-1 self-start overflow-x-auto rounded-xl p-1 ring-1 scrollbar-none",
+        "flex max-w-full scrollbar-none gap-1 self-start overflow-x-auto rounded-xl bg-muted/80 p-1 ring-1 ring-foreground/5",
         className,
       )}
     >
@@ -39,7 +39,7 @@ export function PageTabs({
         <Link
           aria-current={active ? "page" : undefined}
           className={cn(
-            "text-muted-foreground hover:text-foreground inline-flex h-8 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap transition-colors",
+            "inline-flex h-8 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground",
             active && "bg-card text-foreground shadow-sm",
           )}
           href={href}

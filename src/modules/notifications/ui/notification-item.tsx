@@ -69,7 +69,7 @@ export function NotificationItem({ item, onSelect }: NotificationItemProps) {
   return (
     <Item
       className={cn(
-        "rounded-none items-start text-left",
+        "items-start rounded-none text-left",
         styles.row,
         unread && "bg-primary/5",
       )}
@@ -84,7 +84,7 @@ export function NotificationItem({ item, onSelect }: NotificationItemProps) {
         <ItemTitle
           className={cn(
             "line-clamp-none text-sm font-semibold wrap-break-word whitespace-normal normal-case",
-            !unread && "text-muted-foreground font-medium",
+            !unread && "font-medium text-muted-foreground",
           )}
         >
           {item.title}
@@ -95,14 +95,14 @@ export function NotificationItem({ item, onSelect }: NotificationItemProps) {
           </ItemDescription>
         )}
         <time
-          className="text-muted-foreground text-xs"
+          className="text-xs text-muted-foreground"
           dateTime={item.publishedAt.toISOString()}
         >
           {formatDistanceToNowStrict(item.publishedAt, { addSuffix: true })}
         </time>
       </ItemContent>
       {unread && (
-        <span className="bg-primary mt-1.5 size-2 shrink-0 rounded-full">
+        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary">
           <span className="sr-only">Unread</span>
         </span>
       )}

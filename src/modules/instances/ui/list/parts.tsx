@@ -105,7 +105,7 @@ export function InstanceIdentity({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
         <IconSlot
           className="size-5"
           icon={getOperatingSystemFamilyIcon(
@@ -115,12 +115,12 @@ export function InstanceIdentity({
       </span>
       <div>
         <Link
-          className="group-hover/row:text-primary focus-visible:ring-ring/50 block truncate rounded-sm font-medium transition-colors outline-none after:absolute after:inset-0 focus-visible:ring-[3px]"
+          className="block truncate rounded-sm font-medium transition-colors outline-none group-hover/row:text-primary after:absolute after:inset-0 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           href={instanceHref(slug, instance.id)}
         >
           {instance.hostname}
         </Link>
-        <p className="text-muted-foreground truncate text-xs">
+        <p className="truncate text-xs text-muted-foreground">
           {instance.operatingSystem?.name ?? "Unknown image"}
         </p>
       </div>
@@ -158,7 +158,7 @@ export function ResourceSummary({
   return (
     <ul
       className={cn(
-        "text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums",
+        "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums",
         className,
       )}
     >
@@ -176,7 +176,7 @@ export function ResourceSummary({
 /** The primary IP, hidden until revealed; sits above the row's link. */
 export function InstanceIp({ ip }: { ip: string | undefined }) {
   if (!ip) {
-    return <span className="text-muted-foreground text-sm">Not assigned</span>
+    return <span className="text-sm text-muted-foreground">Not assigned</span>
   }
 
   return (

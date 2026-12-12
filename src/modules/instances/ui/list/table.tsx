@@ -65,7 +65,7 @@ export function InstanceTable({
             <TableCell>
               <InstanceIp ip={primaryIp(instance)} />
             </TableCell>
-            <TableCell className="text-muted-foreground hidden xl:table-cell">
+            <TableCell className="hidden text-muted-foreground xl:table-cell">
               {location && (
                 <Hint
                   label={location.location}
@@ -78,7 +78,7 @@ export function InstanceTable({
                 />
               )}
             </TableCell>
-            <TableCell className="text-muted-foreground hidden lg:table-cell">
+            <TableCell className="hidden text-muted-foreground lg:table-cell">
               {instance.createdAt && (
                 <Hint
                   label={formatDate(instance.createdAt, "PPpp")}

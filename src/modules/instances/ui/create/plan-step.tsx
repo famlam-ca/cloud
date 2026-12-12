@@ -36,10 +36,10 @@ export function PlanSpecs({ plan }: { plan: ResourcePlan | undefined }) {
   ]
 
   return (
-    <dl className="bg-muted/50 grid grid-cols-3 divide-x rounded-lg">
+    <dl className="grid grid-cols-3 divide-x rounded-lg bg-muted/50">
       {specs.map((spec) => (
         <div className="flex flex-col gap-0.5 px-3 py-2" key={spec.label}>
-          <dt className="text-muted-foreground text-xs">{spec.label}</dt>
+          <dt className="text-xs text-muted-foreground">{spec.label}</dt>
           <dd className="font-heading font-semibold tabular-nums">
             {spec.value ?? "—"}
           </dd>
@@ -64,7 +64,7 @@ export function PlanStep({
 
   if (plans.length === 0) {
     return (
-      <Empty className="bg-muted/40 border border-dashed py-12">
+      <Empty className="border border-dashed bg-muted/40 py-12">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <IconStack2 />
@@ -100,7 +100,7 @@ export function PlanStep({
                 <FieldLabel htmlFor={id} key={plan.id}>
                   <Field className="gap-4">
                     <div className="flex items-start gap-3">
-                      <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <Icon className="size-4.5" />
                       </span>
                       <FieldContent>

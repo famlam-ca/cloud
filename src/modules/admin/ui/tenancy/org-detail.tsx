@@ -140,7 +140,7 @@ export function AdminOrgDetail({ id }: { id: string }) {
           <CardContent className="flex flex-col divide-y">
             {org.members.map((m) => (
               <Link
-                className="hover:bg-muted/50 -mx-2 flex items-center gap-3 px-2 py-2"
+                className="-mx-2 flex items-center gap-3 px-2 py-2 hover:bg-muted/50"
                 href={`/admin/users/${m.userId}` as Route}
                 key={m.id}
               >
@@ -150,7 +150,7 @@ export function AdminOrgDetail({ id }: { id: string }) {
                 </Avatar>
                 <div className="flex-1">
                   <p className="truncate text-sm">{m.name}</p>
-                  <p className="text-muted-foreground truncate text-xs">
+                  <p className="truncate text-xs text-muted-foreground">
                     {m.email}
                   </p>
                 </div>
@@ -176,17 +176,17 @@ export function AdminOrgDetail({ id }: { id: string }) {
           </CardHeader>
           <CardContent className="flex flex-col divide-y">
             {org.instances.length === 0 ? (
-              <p className="text-muted-foreground text-sm">No instances.</p>
+              <p className="text-sm text-muted-foreground">No instances.</p>
             ) : (
               org.instances.map((i) => (
                 <Link
-                  className="hover:bg-muted/50 -mx-2 flex items-center justify-between gap-3 px-2 py-2"
+                  className="-mx-2 flex items-center justify-between gap-3 px-2 py-2 hover:bg-muted/50"
                   href={`/admin/instances/${i.id}` as Route}
                   key={i.id}
                 >
                   <div>
                     <p className="truncate text-sm">{i.hostname}</p>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-xs text-muted-foreground">
                       {timeAgo(i.createdAt)}
                     </p>
                   </div>

@@ -35,7 +35,7 @@ interface NotificationListViewProps {
 
 function EmptyNotifications() {
   return (
-    <Empty className="bg-muted/40 rounded-none border border-dashed p-8">
+    <Empty className="rounded-none border border-dashed bg-muted/40 p-8">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <IconBellCheck />
@@ -74,7 +74,7 @@ export function NotificationListView({
         <div className="flex items-center justify-between gap-2 px-4 py-2.5">
           <h2 className="text-sm font-medium">Notifications</h2>
           <Badge
-            className="bg-primary/10 text-primary font-normal"
+            className="bg-primary/10 font-normal text-primary"
             variant="secondary"
           >
             {unreadCount} New
@@ -100,7 +100,7 @@ export function NotificationListView({
       <TabsContent value="unread">
         {isLoadingUnread ? (
           <div className="flex items-center justify-center p-8">
-            <Spinner className="stroke-primary size-6" />
+            <Spinner className="size-6 stroke-primary" />
           </div>
         ) : unreadItems.length === 0 ? (
           <EmptyNotifications />
@@ -134,9 +134,9 @@ export function NotificationListView({
             )}
           </div>
         )}
-        <div className="bg-popover w-full border-t">
+        <div className="w-full border-t bg-popover">
           <Button
-            className="text-muted-foreground w-full justify-start px-2"
+            className="w-full justify-start px-2 text-muted-foreground"
             disabled={unreadCount === 0}
             onClick={onMarkAllRead}
             variant="ghost"
@@ -149,7 +149,7 @@ export function NotificationListView({
       <TabsContent value="read">
         {isLoadingRead ? (
           <div className="flex items-center justify-center p-8">
-            <Spinner className="stroke-primary size-6" />
+            <Spinner className="size-6 stroke-primary" />
           </div>
         ) : readItems.length === 0 ? (
           <EmptyNotifications />

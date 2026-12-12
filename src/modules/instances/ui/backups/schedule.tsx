@@ -42,14 +42,14 @@ export function BackupSchedule({
     <Card>
       <CardContent className="flex flex-col gap-5">
         <div className="flex items-start gap-3">
-          <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <IconCalendarRepeat className="size-5" />
           </span>
           <div className="flex-1">
-            <span className="font-heading block text-base font-semibold">
+            <span className="block font-heading text-base font-semibold">
               Automatic backups
             </span>
-            <span className="text-muted-foreground block text-sm text-pretty">
+            <span className="block text-sm text-pretty text-muted-foreground">
               {overview.enabled
                 ? "A full copy of the disk is taken every night. The instance keeps running while it happens."
                 : "Keep a nightly copy of this instance's whole disk."}
@@ -207,13 +207,13 @@ function ScheduleFact({
   label: string
 }) {
   return (
-    <div className="bg-muted/40 ring-foreground/5 flex flex-col gap-1 rounded-lg p-3 ring-1">
-      <dt className="text-muted-foreground flex items-center gap-1.5 text-xs">
+    <div className="flex flex-col gap-1 rounded-lg bg-muted/40 p-3 ring-1 ring-foreground/5">
+      <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <FactIcon className="size-3.5" />
         {label}
       </dt>
       <dd className="font-medium">{children}</dd>
-      <dd className="text-muted-foreground text-xs">{hint}</dd>
+      <dd className="text-xs text-muted-foreground">{hint}</dd>
     </div>
   )
 }

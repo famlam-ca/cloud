@@ -38,7 +38,7 @@ export function RolesMatrix() {
       <CardContent>
         <section
           aria-label="Roles and permissions matrix"
-          className="rounded-lg w-full overflow-x-auto border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring **:data-[slot=table-container]:overflow-visible"
+          className="w-full overflow-x-auto rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring **:data-[slot=table-container]:overflow-visible"
         >
           <Table className="min-w-xl">
             <caption className="sr-only">
@@ -47,7 +47,7 @@ export function RolesMatrix() {
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead
-                  className="bg-card sticky left-0 z-10 px-3"
+                  className="sticky left-0 z-10 bg-card px-3"
                   scope="col"
                 >
                   Permission
@@ -89,16 +89,16 @@ export function RolesMatrix() {
                     return (
                       <TableRow key={key}>
                         <th
-                          className="bg-card sticky left-0 z-10 max-w-xs px-3 py-2.5 text-left align-middle font-normal whitespace-normal sm:max-w-md"
+                          className="sticky left-0 z-10 max-w-xs bg-card px-3 py-2.5 text-left align-middle font-normal whitespace-normal sm:max-w-md"
                           scope="row"
                         >
                           <div className="font-medium">{definition.label}</div>
-                          <div className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
+                          <div className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
                             {definition.description}
                             <span className="lg:hidden"> · {appliesTo}</span>
                           </div>
                         </th>
-                        <TableCell className="text-muted-foreground hidden px-3 text-xs whitespace-normal lg:table-cell">
+                        <TableCell className="hidden px-3 text-xs whitespace-normal text-muted-foreground lg:table-cell">
                           {appliesTo}
                         </TableCell>
                         {roles.map((role) => (
@@ -107,7 +107,7 @@ export function RolesMatrix() {
                             key={role.name}
                           >
                             {role.permissions.includes(key) ? (
-                              <span className="text-primary inline-flex items-center">
+                              <span className="inline-flex items-center text-primary">
                                 <IconCheck
                                   aria-hidden="true"
                                   className="size-4"
@@ -115,7 +115,7 @@ export function RolesMatrix() {
                                 <span className="sr-only">Granted</span>
                               </span>
                             ) : (
-                              <span className="text-muted-foreground/60 inline-flex items-center">
+                              <span className="inline-flex items-center text-muted-foreground/60">
                                 <IconMinus
                                   aria-hidden="true"
                                   className="size-4"

@@ -31,7 +31,7 @@ export function InstanceLocation({ instanceId }: { instanceId: string }) {
     <Card className="@container">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <IconMapPin className="text-primary size-5" />
+          <IconMapPin className="size-5 text-primary" />
           Location
         </CardTitle>
       </CardHeader>
@@ -40,12 +40,12 @@ export function InstanceLocation({ instanceId }: { instanceId: string }) {
           {LOCATION_DETAILS.map((detail) => (
             <Item className="px-0" key={detail.title}>
               <ItemContent>
-                <ItemTitle className="text-muted-foreground text-sm font-normal">
+                <ItemTitle className="text-sm font-normal text-muted-foreground">
                   {detail.title}
                 </ItemTitle>
                 {detail.description && (
                   <Hint label={detail.description} side="inline-start">
-                    <ItemDescription className="text-foreground line-clamp-1 font-medium">
+                    <ItemDescription className="line-clamp-1 font-medium text-foreground">
                       {detail.description}
                     </ItemDescription>
                   </Hint>

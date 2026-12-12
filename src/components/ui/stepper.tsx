@@ -435,12 +435,12 @@ function StepperIndicator({
     "relative flex size-8 shrink-0 items-center justify-center overflow-hidden transition-all duration-300 text-sm font-medium rounded-md"
 
   const defaultClasses = cn(
-    "border-background bg-muted ring-offset-background data-[state=active]:bg-primary data-[state=completed]:bg-primary data-[state=active]:text-primary-foreground data-[state=completed]:text-primary-foreground group-data-[state=active]/step:ring-primary/30 group-data-[state=active]/step:ring-2 group-data-[state=active]/step:ring-offset-3",
+    "border-background bg-muted ring-offset-background group-data-[state=active]/step:ring-2 group-data-[state=active]/step:ring-primary/30 group-data-[state=active]/step:ring-offset-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=completed]:bg-primary data-[state=completed]:text-primary-foreground",
     base,
   )
 
   const outlineClasses = cn(
-    "border-primary/20 text-muted-foreground data-[state=active]:border-primary data-[state=completed]:border-foreground data-[state=active]:text-foreground data-[state=completed]:text-foreground border bg-transparent",
+    "border border-primary/20 bg-transparent text-muted-foreground data-[state=active]:border-primary data-[state=active]:text-foreground data-[state=completed]:border-foreground data-[state=completed]:text-foreground",
     base,
   )
 
@@ -470,7 +470,7 @@ function StepperSeparator({ className }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "bg-muted group-data-[state=completed]/step:bg-primary m-2 transition-colors duration-500 group-data-[orientation=horizontal]/stepper-nav:h-0.5 group-data-[orientation=horizontal]/stepper-nav:flex-1 group-data-[orientation=vertical]/stepper-nav:h-12 group-data-[orientation=vertical]/stepper-nav:w-0.5",
+        "m-2 bg-muted transition-colors duration-500 group-data-[orientation=horizontal]/stepper-nav:h-0.5 group-data-[orientation=horizontal]/stepper-nav:flex-1 group-data-[orientation=vertical]/stepper-nav:h-12 group-data-[orientation=vertical]/stepper-nav:w-0.5 group-data-[state=completed]/step:bg-primary",
         className,
       )}
       data-slot="stepper-separator"
@@ -501,7 +501,7 @@ function StepperDescription({
 
   return (
     <div
-      className={cn("text-muted-foreground text-xs font-medium", className)}
+      className={cn("text-xs font-medium text-muted-foreground", className)}
       data-slot="stepper-description"
       data-state={state}
     >

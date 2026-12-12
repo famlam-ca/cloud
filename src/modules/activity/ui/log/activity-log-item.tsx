@@ -50,10 +50,10 @@ export function ActivityLogItem({
 
   return (
     <Link
-      className="hover:bg-muted/50 focus-visible:bg-muted/50 group/activity flex items-center gap-3 px-4 py-3 outline-none transition-colors"
+      className="group/activity flex items-center gap-3 px-4 py-3 transition-colors outline-none hover:bg-muted/50 focus-visible:bg-muted/50"
       href={organizationPath(slug, `activity/${item.id}`)}
     >
-      <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         {Icon ? <Icon className="size-4.5" /> : null}
       </span>
       <div className="flex-1 space-y-1">
@@ -65,7 +65,7 @@ export function ActivityLogItem({
             </Badge>
           )}
         </div>
-        <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           <span className="flex items-center gap-1.5">
             {actor && (
               <Avatar className="size-4">
@@ -101,7 +101,7 @@ export function ActivityLogItem({
         label={formatDate(timestamp, "PPpp")}
         render={
           <time
-            className="text-muted-foreground hidden shrink-0 text-xs tabular-nums sm:block"
+            className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:block"
             dateTime={timestamp.toISOString()}
             suppressHydrationWarning
           >
@@ -110,7 +110,7 @@ export function ActivityLogItem({
         }
         side="top"
       />
-      <IconChevronRight className="text-muted-foreground/60 group-hover/activity:text-foreground size-4 shrink-0 transition-colors" />
+      <IconChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-colors group-hover/activity:text-foreground" />
     </Link>
   )
 }

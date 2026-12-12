@@ -44,14 +44,14 @@ function InstanceRow({ instance, slug }: { instance: Instance; slug: string }) {
 
   return (
     <Link
-      className="group/row hover:bg-muted/60 -mx-3 flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors"
+      className="group/row -mx-3 flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/60"
       href={organizationPath(slug, `instances/${instance.id}`) as Route}
     >
-      <span className="bg-muted text-muted-foreground relative flex size-9 shrink-0 items-center justify-center rounded-lg">
+      <span className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
         <IconServer2 className="size-4" />
         <span
           className={cn(
-            "ring-card absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2",
+            "absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full ring-2 ring-card",
             getInstanceStatusColor(instance.status),
             getInstanceStatusAnimation(instance.status),
           )}
@@ -59,7 +59,7 @@ function InstanceRow({ instance, slug }: { instance: Instance; slug: string }) {
       </span>
       <div className="flex-1">
         <p className="truncate font-medium">{instance.hostname}</p>
-        <p className="text-muted-foreground truncate text-xs">
+        <p className="truncate text-xs text-muted-foreground">
           {formatInstanceStatus(instance.status)} · {instance.cores} vCPU ·{" "}
           {(instance.memory / 1024).toFixed(1)} GB · {instance.disk} GB
         </p>
@@ -67,12 +67,12 @@ function InstanceRow({ instance, slug }: { instance: Instance; slug: string }) {
       <div className="hidden text-right sm:block">
         {ip && <p className="font-mono text-xs">{ip}</p>}
         {instance.createdAt && (
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             {formatDistanceToNowStrict(instance.createdAt, { addSuffix: true })}
           </p>
         )}
       </div>
-      <IconChevronRight className="text-muted-foreground size-4 shrink-0 transition-transform group-hover/row:translate-x-0.5" />
+      <IconChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover/row:translate-x-0.5" />
     </Link>
   )
 }
@@ -111,7 +111,7 @@ export function RecentInstances({ slug }: { slug: string }) {
       </CardHeader>
       <CardContent>
         {recent.length === 0 ? (
-          <Empty className="bg-muted/40 border border-dashed py-10">
+          <Empty className="border border-dashed bg-muted/40 py-10">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <IconServer2 />

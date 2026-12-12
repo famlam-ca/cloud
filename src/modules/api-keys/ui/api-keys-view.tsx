@@ -177,7 +177,7 @@ function RevealKeyDialog({
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
         <ResponsiveDialogBody>
-          <div className="bg-muted/40 flex items-center gap-2 rounded-lg border p-3">
+          <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3">
             <code className="flex-1 text-sm break-all">{secret}</code>
             <Button
               aria-label="Copy key"
@@ -239,7 +239,7 @@ export function ApiKeysView() {
       <Card size="sm">
         <CardContent>
           {keys.length === 0 ? (
-            <Empty className="bg-muted/40 border border-dashed py-16">
+            <Empty className="border border-dashed bg-muted/40 py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <IconApiApp />
@@ -263,7 +263,7 @@ export function ApiKeysView() {
                     className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
                     key={key.id}
                   >
-                    <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <IconApiApp className="size-4" />
                     </span>
                     <div className="flex-1">
@@ -272,7 +272,7 @@ export function ApiKeysView() {
                           {key.name ?? "Unnamed key"}
                         </span>
                         {key.start ? (
-                          <code className="text-muted-foreground text-xs">
+                          <code className="text-xs text-muted-foreground">
                             {key.start}...
                           </code>
                         ) : null}
@@ -287,7 +287,7 @@ export function ApiKeysView() {
                           <Badge variant="outline">Disabled</Badge>
                         ) : null}
                       </div>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-xs text-muted-foreground">
                         {key.creator ? `Created by ${key.creator.name} · ` : ""}
                         {new Date(key.createdAt).toLocaleDateString()} · Expires{" "}
                         {formatDate(key.expiresAt)} · Last used{" "}

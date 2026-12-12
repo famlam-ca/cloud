@@ -33,16 +33,16 @@ export function StatusFilter({
   )
 
   return (
-    <fieldset className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 scrollbar-none">
+    <fieldset className="-mx-1 flex scrollbar-none gap-2 overflow-x-auto px-1 py-1">
       <legend className="sr-only">Filter by status</legend>
       {visible.map((option) => {
         const isActive = option.value === value
         return (
           <label
             className={cn(
-              "bg-card ring-foreground/10 hover:ring-foreground/20 has-focus-visible:ring-ring/50 flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2 ring-1 transition select-none has-focus-visible:ring-[3px]",
+              "flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl bg-card px-3.5 py-2 ring-1 ring-foreground/10 transition select-none hover:ring-foreground/20 has-focus-visible:ring-[3px] has-focus-visible:ring-ring/50",
               isActive &&
-                "ring-primary/50 hover:ring-primary/60 bg-primary/5 shadow-sm",
+                "bg-primary/5 shadow-sm ring-primary/50 hover:ring-primary/60",
             )}
             key={option.value}
           >

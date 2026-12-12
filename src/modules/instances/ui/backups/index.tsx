@@ -37,7 +37,7 @@ export function InstanceBackups({ instanceId }: { instanceId: string }) {
 
   if (!overview.configured && !overview.enabled) {
     return (
-      <Empty className="bg-card ring-foreground/10 ring-1">
+      <Empty className="bg-card ring-1 ring-foreground/10">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <IconDatabaseOff />

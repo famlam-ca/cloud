@@ -27,7 +27,7 @@ export function StatCard({
   value: React.ReactNode
 }) {
   const body = (
-    <div className="flex flex-col gap-2 w-full">
+    <div className="flex w-full flex-col gap-2">
       <div className="flex items-center justify-between gap-4">
         <p className="text-2xl font-medium tabular-nums">{value}</p>
         <StatIcon
@@ -35,9 +35,9 @@ export function StatCard({
         />
       </div>
       <div className="flex flex-col">
-        <p className="text-muted-foreground text-sm">{label}</p>
+        <p className="text-sm text-muted-foreground">{label}</p>
         {hint ? (
-          <p className="text-muted-foreground mt-1 text-xs">{hint}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
         ) : null}
       </div>
     </div>
@@ -71,7 +71,7 @@ export function UsageBar({
   return (
     <div
       className={cn(
-        "bg-muted relative h-1.5 w-full overflow-hidden",
+        "relative h-1.5 w-full overflow-hidden bg-muted",
         className,
       )}
     >

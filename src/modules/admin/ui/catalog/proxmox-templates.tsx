@@ -59,7 +59,7 @@ export function ProxmoxTemplates() {
       </CardHeader>
       <CardContent>
         {templates.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             No templates found in that range.
           </p>
         ) : (

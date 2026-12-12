@@ -40,20 +40,20 @@ export function OrgPreview({
         <CardDescription>How members see it in the sidebar.</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="bg-sidebar text-sidebar-foreground ring-sidebar-border flex items-center gap-3 rounded-lg p-2 ring-1">
+        <div className="flex items-center gap-3 rounded-lg bg-sidebar p-2 text-sidebar-foreground ring-1 ring-sidebar-border">
           <Avatar className="after:border-foreground/5">
             <AvatarImage alt="" src={shownLogo} />
-            <AvatarFallback className="bg-primary/10 text-primary font-heading font-semibold uppercase">
+            <AvatarFallback className="bg-primary/10 font-heading font-semibold text-primary uppercase">
               {shownName.charAt(0)}
             </AvatarFallback>
           </Avatar>
           <div className="flex flex-1 flex-col gap-1 leading-none">
             <span className="truncate text-sm font-medium">{shownName}</span>
-            <span className="text-muted-foreground truncate text-xs">
+            <span className="truncate text-xs text-muted-foreground">
               {org.slug}
             </span>
           </div>
-          <ChevronsUpDown className="text-muted-foreground size-4 shrink-0" />
+          <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
         </div>
       </CardContent>
     </Card>

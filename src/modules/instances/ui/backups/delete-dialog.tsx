@@ -68,7 +68,7 @@ export function DeleteBackupDialog({
             {backup ? (
               <>
                 The backup from{" "}
-                <span className="text-foreground font-medium">
+                <span className="font-medium text-foreground">
                   {format(backup.createdAt, "PPp")}
                 </span>{" "}
                 ({formatBackupSize(backup.size)}) will be permanently deleted.

@@ -31,12 +31,12 @@ export function IPAddress({
       className={cn("group/ip inline-flex items-center gap-0.5", className)}
     >
       {showGlobe && (
-        <GlobeIcon aria-hidden className="text-primary mr-1.5 size-4" />
+        <GlobeIcon aria-hidden className="mr-1.5 size-4 text-primary" />
       )}
       <button
         aria-label={isRevealed ? "Hide IP address" : "Show IP address"}
         aria-pressed={isRevealed}
-        className="hover:bg-muted focus-visible:ring-ring/50 text-foreground inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 transition-colors outline-none focus-visible:ring-[3px]"
+        className="inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50"
         onClick={handleReveal}
         title={isRevealed ? "Hide" : "Click to reveal"}
         type="button"
@@ -50,9 +50,9 @@ export function IPAddress({
           {getDisplayText(ipAddress)}
         </span>
         {isRevealed ? (
-          <IconEyeOff aria-hidden className="text-muted-foreground size-3.5" />
+          <IconEyeOff aria-hidden className="size-3.5 text-muted-foreground" />
         ) : (
-          <IconEye aria-hidden className="text-muted-foreground size-3.5" />
+          <IconEye aria-hidden className="size-3.5 text-muted-foreground" />
         )}
       </button>
       <Button

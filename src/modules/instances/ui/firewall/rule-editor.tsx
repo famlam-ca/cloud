@@ -145,7 +145,7 @@ export function FirewallRuleEditor({
 
       {rules.length === 0 ? (
         <div className="px-(--card-spacing)">
-          <Empty className="bg-muted/40 border border-dashed py-8">
+          <Empty className="border border-dashed bg-muted/40 py-8">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <IconShield />
@@ -195,7 +195,7 @@ export function FirewallRuleEditor({
             </SortableContext>
           </DndContext>
 
-          <CardFooter className="text-muted-foreground flex-wrap justify-between gap-x-4 gap-y-2 py-3 text-xs">
+          <CardFooter className="flex-wrap justify-between gap-x-4 gap-y-2 py-3 text-xs text-muted-foreground">
             {readOnly ? (
               <span className="flex items-center gap-2">
                 <IconLock className="size-4 shrink-0" />

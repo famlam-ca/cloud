@@ -20,9 +20,9 @@ export function RoadmapSection({
           <h2 className="text-xl font-semibold" id={`${id}-title`}>
             {title}
           </h2>
-          <p className="text-muted-foreground mt-0.5 text-sm">{description}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>
         </div>
-        <span className="text-muted-foreground shrink-0 font-mono text-sm tabular-nums">
+        <span className="shrink-0 font-mono text-sm text-muted-foreground tabular-nums">
           {count} {count === 1 ? "item" : "items"}
         </span>
       </div>
@@ -33,7 +33,7 @@ export function RoadmapSection({
 
 export function RoadmapEmpty({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-8 text-center text-sm">
+    <p className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
       {children}
     </p>
   )

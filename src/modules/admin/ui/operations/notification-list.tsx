@@ -70,10 +70,10 @@ function buildColumns(actions: {
           IconBell
         return (
           <div className="flex items-start gap-3">
-            <TypeIcon className="stroke-primary mt-0.5 size-5 shrink-0" />
+            <TypeIcon className="mt-0.5 size-5 shrink-0 stroke-primary" />
             <div>
               <p className="truncate font-medium">{row.original.title}</p>
-              <p className="text-muted-foreground truncate max-w-sm text-xs">
+              <p className="max-w-sm truncate text-xs text-muted-foreground">
                 {row.original.body ?? row.original.type}
               </p>
             </div>
@@ -147,7 +147,7 @@ function buildColumns(actions: {
     }),
     columnHelper.accessor("publishedAt", {
       cell: ({ row }) => (
-        <span className="text-muted-foreground text-sm whitespace-nowrap">
+        <span className="text-sm whitespace-nowrap text-muted-foreground">
           {timeAgo(row.original.publishedAt)}
         </span>
       ),

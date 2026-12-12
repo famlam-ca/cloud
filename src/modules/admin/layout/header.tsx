@@ -50,9 +50,9 @@ export function AdminHeader() {
   const segments = pathname.split("/").filter(Boolean).slice(1)
 
   return (
-    <header className="bg-card flex h-(--header-height) shrink-0 items-center gap-2 border-b px-4">
+    <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b bg-card px-4">
       <SidebarTrigger className="-ml-1" />
-      <Separator className="mr-2 my-4" orientation="vertical" />
+      <Separator className="my-4 mr-2" orientation="vertical" />
       <Breadcrumb className="flex-1">
         <BreadcrumbList>
           <BreadcrumbItem>

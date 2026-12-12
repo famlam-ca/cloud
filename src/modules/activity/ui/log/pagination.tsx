@@ -46,7 +46,7 @@ export function ActivityLogPagination({
       aria-label="Activity pages"
       className="flex items-center justify-between gap-4 border-t px-4 py-3"
     >
-      <p className="text-muted-foreground hidden text-sm tabular-nums sm:block">
+      <p className="hidden text-sm text-muted-foreground tabular-nums sm:block">
         {first}–{last} of {total}
       </p>
       <div className="flex flex-1 items-center justify-between gap-4 sm:flex-none sm:justify-end sm:gap-6">

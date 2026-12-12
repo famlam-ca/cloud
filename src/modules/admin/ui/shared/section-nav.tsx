@@ -38,7 +38,7 @@ export function AdminSectionNav({ tabs }: { tabs: AdminSectionTab[] }) {
         <TabsList className="mb-[0.05rem] gap-2 px-0 sm:gap-4" variant="line">
           {tabs.map((tab) => (
             <TabsTrigger
-              className="data-active:text-primary data-active:after:bg-primary! dark:data-active:text-primary cursor-pointer gap-2 text-sm sm:text-base"
+              className="cursor-pointer gap-2 text-sm sm:text-base data-active:text-primary data-active:after:bg-primary! dark:data-active:text-primary"
               key={tab.href}
               nativeButton={false}
               render={<Link href={tab.href as Route} />}

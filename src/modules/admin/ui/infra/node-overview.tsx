@@ -38,7 +38,7 @@ function Meter({
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between text-sm">
         <span>{label}</span>
-        <span className="text-muted-foreground text-xs">
+        <span className="text-xs text-muted-foreground">
           {formatBytes(used)} of {formatBytes(total)}
         </span>
       </div>
@@ -80,7 +80,7 @@ export function NodeOverview() {
                   <div className="space-y-1.5">
                     <div className="flex items-baseline justify-between text-sm">
                       <span>CPU</span>
-                      <span className="text-muted-foreground text-xs">
+                      <span className="text-xs text-muted-foreground">
                         {Math.round(query.data.cpu * 100)}% of {query.data.cpus}{" "}
                         threads
                       </span>
@@ -157,19 +157,19 @@ export function NodeOverview() {
                           ) : null}
                         </div>
                       </TableCell>
-                      <TableCell className="text-muted-foreground hidden px-3 text-xs md:table-cell">
+                      <TableCell className="hidden px-3 text-xs text-muted-foreground md:table-cell">
                         {s.content ?? "—"}
                       </TableCell>
                       <TableCell className="px-3">
                         {s.total ? (
                           <div className="space-y-1">
                             <UsageBar value={percent(s.used, s.total)} />
-                            <p className="text-muted-foreground text-xs">
+                            <p className="text-xs text-muted-foreground">
                               {formatBytes(s.used)} of {formatBytes(s.total)}
                             </p>
                           </div>
                         ) : (
-                          <span className="text-muted-foreground text-xs">
+                          <span className="text-xs text-muted-foreground">
                             —
                           </span>
                         )}

@@ -128,7 +128,7 @@ export function ActivityLog({ currentUserId, params, slug }: ActivityLogProps) {
               {groups.map((group) => (
                 <section className="not-first:border-t" key={group.key}>
                   {group.day && (
-                    <h2 className="bg-muted/40 text-muted-foreground border-b px-4 py-2 text-xs font-medium">
+                    <h2 className="border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground">
                       {activityDayLabel(group.day)}
                     </h2>
                   )}

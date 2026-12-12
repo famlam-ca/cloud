@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <div className="bg-background relative isolate min-h-svh">
+    <div className="relative isolate min-h-svh bg-background">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-30 scale-105"
@@ -38,11 +38,11 @@ export default function Page() {
       </div>
       <div
         aria-hidden="true"
-        className="bg-muted/80 dark:bg-background/85 pointer-events-none fixed inset-0 -z-20"
+        className="pointer-events-none fixed inset-0 -z-20 bg-muted/80 dark:bg-background/85"
       />
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
         <Link
-          className="focus-visible:ring-ring/50 flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-3"
+          className="flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           href="/"
         >
           <Icons.logo className="size-6" />

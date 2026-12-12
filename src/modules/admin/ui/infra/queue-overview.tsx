@@ -93,7 +93,7 @@ export function QueueOverview() {
                   const count = queue.counts[state] ?? 0
                   return (
                     <Link
-                      className="hover:bg-muted/60 flex flex-col py-2"
+                      className="flex flex-col py-2 hover:bg-muted/60"
                       href={
                         `/admin/infra/queues/${queue.slug}?state=${state}` as Route
                       }
@@ -102,13 +102,13 @@ export function QueueOverview() {
                       <span
                         className={
                           state === "failed" && count > 0
-                            ? "text-destructive text-xl font-medium tabular-nums"
+                            ? "text-xl font-medium text-destructive tabular-nums"
                             : "text-xl font-medium tabular-nums"
                         }
                       >
                         {count}
                       </span>
-                      <span className="text-muted-foreground text-[0.65rem] tracking-wider uppercase">
+                      <span className="text-[0.65rem] tracking-wider text-muted-foreground uppercase">
                         {STATE_LABELS[state]}
                       </span>
                     </Link>
@@ -116,7 +116,7 @@ export function QueueOverview() {
                 },
               )}
             </div>
-            <p className="text-muted-foreground mt-3 font-mono text-[0.65rem]">
+            <p className="mt-3 font-mono text-[0.65rem] text-muted-foreground">
               {queue.name}
             </p>
           </CardContent>

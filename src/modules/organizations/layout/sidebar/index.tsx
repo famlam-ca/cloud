@@ -54,14 +54,14 @@ import type { PermissionKey } from "@/server/permissions/registry"
  */
 const NAV_CLASSES = cn(
   // Group labels read like the section headings on client pages.
-  "**:data-[slot=sidebar-group-label]:text-muted-foreground **:data-[slot=sidebar-group-label]:font-medium **:data-[slot=sidebar-group-label]:tracking-normal **:data-[slot=sidebar-group-label]:normal-case",
+  "**:data-[slot=sidebar-group-label]:font-medium **:data-[slot=sidebar-group-label]:tracking-normal **:data-[slot=sidebar-group-label]:text-muted-foreground **:data-[slot=sidebar-group-label]:normal-case",
   // Top-level items.
-  "**:data-[slot=sidebar-menu-button]:text-muted-foreground **:data-[slot=sidebar-menu-button]:not-data-active:hover:bg-foreground/5! **:data-[slot=sidebar-menu-button]:not-data-active:hover:text-foreground! **:data-[slot=sidebar-menu-button]:rounded-lg **:data-[slot=sidebar-menu-button]:transition-[color,background-color,box-shadow,width,height,padding]",
-  "**:data-[slot=sidebar-menu-button]:data-active:bg-card! **:data-[slot=sidebar-menu-button]:data-active:text-foreground! **:data-[slot=sidebar-menu-button]:data-active:ring-foreground/5 **:data-[slot=sidebar-menu-button]:data-active:shadow-sm **:data-[slot=sidebar-menu-button]:data-active:ring-1 **:data-[slot=sidebar-menu-button]:data-active:[&_svg]:text-primary",
+  "**:data-[slot=sidebar-menu-button]:rounded-lg **:data-[slot=sidebar-menu-button]:text-muted-foreground **:data-[slot=sidebar-menu-button]:transition-[color,background-color,box-shadow,width,height,padding] **:data-[slot=sidebar-menu-button]:not-data-active:hover:bg-foreground/5! **:data-[slot=sidebar-menu-button]:not-data-active:hover:text-foreground!",
+  "**:data-[slot=sidebar-menu-button]:data-active:bg-card! **:data-[slot=sidebar-menu-button]:data-active:text-foreground! **:data-[slot=sidebar-menu-button]:data-active:shadow-sm **:data-[slot=sidebar-menu-button]:data-active:ring-1 **:data-[slot=sidebar-menu-button]:data-active:ring-foreground/5 **:data-[slot=sidebar-menu-button]:data-active:[&_svg]:text-primary",
   // Sub-items (e.g. Members > Roles).
   "**:data-[slot=sidebar-menu-sub]:border-foreground/10",
-  "**:data-[slot=sidebar-menu-sub-button]:text-muted-foreground **:data-[slot=sidebar-menu-sub-button]:not-data-active:hover:bg-foreground/5! **:data-[slot=sidebar-menu-sub-button]:not-data-active:hover:text-foreground! **:data-[slot=sidebar-menu-sub-button]:rounded-lg **:data-[slot=sidebar-menu-sub-button]:[&>svg]:text-current",
-  "**:data-[slot=sidebar-menu-sub-button]:data-active:bg-card! **:data-[slot=sidebar-menu-sub-button]:data-active:text-foreground! **:data-[slot=sidebar-menu-sub-button]:data-active:font-medium **:data-[slot=sidebar-menu-sub-button]:data-active:ring-foreground/5 **:data-[slot=sidebar-menu-sub-button]:data-active:shadow-sm **:data-[slot=sidebar-menu-sub-button]:data-active:ring-1 **:data-[slot=sidebar-menu-sub-button]:data-active:[&>svg]:text-primary",
+  "**:data-[slot=sidebar-menu-sub-button]:rounded-lg **:data-[slot=sidebar-menu-sub-button]:text-muted-foreground **:data-[slot=sidebar-menu-sub-button]:not-data-active:hover:bg-foreground/5! **:data-[slot=sidebar-menu-sub-button]:not-data-active:hover:text-foreground! **:data-[slot=sidebar-menu-sub-button]:[&>svg]:text-current",
+  "**:data-[slot=sidebar-menu-sub-button]:data-active:bg-card! **:data-[slot=sidebar-menu-sub-button]:data-active:font-medium **:data-[slot=sidebar-menu-sub-button]:data-active:text-foreground! **:data-[slot=sidebar-menu-sub-button]:data-active:shadow-sm **:data-[slot=sidebar-menu-sub-button]:data-active:ring-1 **:data-[slot=sidebar-menu-sub-button]:data-active:ring-foreground/5 **:data-[slot=sidebar-menu-sub-button]:data-active:[&>svg]:text-primary",
   // Trailing actions and badges.
   "**:data-[slot=sidebar-menu-action]:text-muted-foreground **:data-[slot=sidebar-menu-action]:hover:bg-foreground/5! **:data-[slot=sidebar-menu-action]:hover:text-foreground!",
   "**:data-[slot=sidebar-menu-badge]:text-muted-foreground",
@@ -136,7 +136,7 @@ export function DashboardSidebar({
       {
         extra: {
           render: (
-            <SidebarMenuBadge className="bg-foreground/5 rounded-full px-1.5">
+            <SidebarMenuBadge className="rounded-full bg-foreground/5 px-1.5">
               v{getApiVersion()}
             </SidebarMenuBadge>
           ),
@@ -242,10 +242,10 @@ export function DashboardSidebar({
                 <Icons.logo />
               </span>
               <span className="flex flex-col items-start">
-                <span className="font-heading truncate text-base leading-tight font-semibold">
+                <span className="truncate font-heading text-base leading-tight font-semibold">
                   {APP_NAME}
                 </span>
-                <span className="text-muted-foreground truncate text-xs">
+                <span className="truncate text-xs text-muted-foreground">
                   Client Area
                 </span>
               </span>

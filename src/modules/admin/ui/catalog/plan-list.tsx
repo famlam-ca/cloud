@@ -46,10 +46,10 @@ function buildColumns(
         const PlanIcon = getResourcePlanIcon(row.original.slug)
         return (
           <div className="flex items-center gap-3">
-            <PlanIcon className="stroke-primary size-5 shrink-0" />
+            <PlanIcon className="size-5 shrink-0 stroke-primary" />
             <div>
               <p className="font-medium">{row.original.name}</p>
-              <p className="text-muted-foreground font-mono text-xs">
+              <p className="font-mono text-xs text-muted-foreground">
                 {row.original.slug}
               </p>
             </div>
@@ -79,7 +79,7 @@ function buildColumns(
     }),
     columnHelper.accessor("description", {
       cell: ({ row }) => (
-        <span className="text-muted-foreground line-clamp-2 text-sm">
+        <span className="line-clamp-2 text-sm text-muted-foreground">
           {row.original.description}
         </span>
       ),
@@ -90,7 +90,7 @@ function buildColumns(
         <span className="tabular-nums">
           {row.original.instanceCount}
           {row.original.totalInstanceCount > row.original.instanceCount ? (
-            <span className="text-muted-foreground text-xs">
+            <span className="text-xs text-muted-foreground">
               {" "}
               ({row.original.totalInstanceCount} ever)
             </span>

@@ -104,7 +104,7 @@ function ThemeSetting() {
     >
       <fieldset
         aria-label="Theme"
-        className="bg-muted/80 ring-foreground/5 m-0 grid grid-cols-3 gap-1 rounded-xl border-0 p-1 ring-1"
+        className="m-0 grid grid-cols-3 gap-1 rounded-xl border-0 bg-muted/80 p-1 ring-1 ring-foreground/5"
       >
         {THEMES.map(({ icon: Icon, label, value }) => {
           const active = isHydrated && theme === value
@@ -112,7 +112,7 @@ function ThemeSetting() {
             <button
               aria-pressed={active}
               className={cn(
-                "text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex h-8 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium outline-none focus-visible:ring-3",
+                "inline-flex h-8 items-center justify-center gap-2 rounded-lg px-3 text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
                 active && "bg-card text-foreground shadow-sm",
               )}
               key={value}

@@ -54,7 +54,7 @@ export function ImageStep({
 
   if (availableCategories.length === 0) {
     return (
-      <Empty className="bg-muted/40 border border-dashed py-12">
+      <Empty className="border border-dashed bg-muted/40 py-12">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <IconDisc />

@@ -125,7 +125,7 @@ export function DeleteOrgModal({
             children
           ) : (
             <>
-              <span className="flex items-center justify-center size-5 rounded bg-sidebar-primary text-sidebar-primary-foreground">
+              <span className="flex size-5 items-center justify-center rounded bg-sidebar-primary text-sidebar-primary-foreground">
                 <IconTrash />
               </span>
               <p className="text-sm text-muted-foreground">

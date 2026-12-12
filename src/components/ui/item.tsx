@@ -49,7 +49,7 @@ const itemVariants = cva(
       },
       variant: {
         default: "border-transparent",
-        muted: "bg-muted/50 border-transparent",
+        muted: "border-transparent bg-muted/50",
         outline: "border-border",
       },
     },

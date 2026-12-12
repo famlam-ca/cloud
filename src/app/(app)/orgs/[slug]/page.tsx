@@ -81,7 +81,7 @@ export default async function Page({ params }: PageProps<"/orgs/[slug]">) {
             <div className="xl:relative">
               <div className="xl:absolute xl:inset-0">
                 <ActivityCard
-                  className="h-128 xl:sticky xl:top-[calc(var(--header-height)+0.5rem)] xl:h-full xl:max-h-[calc(100dvh-var(--header-height)-1rem)] shadow-lg"
+                  className="h-128 shadow-lg xl:sticky xl:top-[calc(var(--header-height)+0.5rem)] xl:h-full xl:max-h-[calc(100dvh-var(--header-height)-1rem)]"
                   currentUserId={session.user.id}
                   scope="organization"
                 />

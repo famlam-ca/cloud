@@ -29,7 +29,7 @@ export function DataTablePagination<TData extends RowData>({
 
   return (
     <div className="@container flex items-center justify-between px-2">
-      <div className="text-muted-foreground hidden flex-1 text-sm @lg:block">
+      <div className="hidden flex-1 text-sm text-muted-foreground @lg:block">
         {table.getFilteredSelectedRowModel().rows.length} of{" "}
         {table.getFilteredRowModel().rows.length}{" "}
         <span className="hidden @2xl:inline">row(s)</span>{" "}

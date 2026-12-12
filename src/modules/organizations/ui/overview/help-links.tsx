@@ -39,28 +39,28 @@ const HELP_LINKS: HelpLink[] = [
 export function OverviewHelpLinks() {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-muted-foreground px-1 text-sm font-medium">
+      <h2 className="px-1 text-sm font-medium text-muted-foreground">
         Help and resources
       </h2>
       <div className="grid gap-3 md:grid-cols-3">
         {HELP_LINKS.map(({ description, href, icon: LinkIcon, title }) => (
           <a
-            className="group/help bg-card @container ring-foreground/5 hover:ring-primary/30 flex items-start gap-3 rounded-xl p-4 shadow-lg ring-1 transition-shadow hover:shadow-xl"
+            className="group/help @container flex items-start gap-3 rounded-xl bg-card p-4 shadow-lg ring-1 ring-foreground/5 transition-shadow hover:shadow-xl hover:ring-primary/30"
             href={href}
             key={title}
             rel="noopener noreferrer"
             target="_blank"
           >
-            <span className="bg-primary/10 text-primary hidden @3xs:flex size-9 shrink-0 items-center justify-center rounded-lg">
+            <span className="hidden size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary @3xs:flex">
               <LinkIcon className="size-4.5" />
             </span>
             <span className="flex-1">
               <span className="block font-medium">{title}</span>
-              <span className="text-muted-foreground block text-xs">
+              <span className="block text-xs text-muted-foreground">
                 {description}
               </span>
             </span>
-            <IconArrowUpRight className="text-muted-foreground hidden @2xs:block size-4 shrink-0 transition-transform group-hover/help:translate-x-0.5 group-hover/help:-translate-y-0.5" />
+            <IconArrowUpRight className="hidden size-4 shrink-0 text-muted-foreground transition-transform group-hover/help:translate-x-0.5 group-hover/help:-translate-y-0.5 @2xs:block" />
           </a>
         ))}
       </div>

@@ -144,7 +144,7 @@ export function AdminNetworkList() {
 
   if (networks.length === 0) {
     return (
-      <Empty className="bg-card border py-16">
+      <Empty className="border bg-card py-16">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <IconSitemap />
@@ -188,7 +188,7 @@ export function AdminNetworkList() {
                 <div className="space-y-1.5">
                   <div className="flex items-baseline justify-between text-sm">
                     <span>DHCP pool</span>
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-xs text-muted-foreground">
                       {size
                         ? `${network.allocationCount} of ${size} addresses allocated`
                         : dhcp.isPending
@@ -236,7 +236,7 @@ export function AdminNetworkList() {
                   ]}
                 />
                 {dhcp.data && !dhcp.data.ok ? (
-                  <p className="text-destructive text-xs">
+                  <p className="text-xs text-destructive">
                     OPNsense unreachable: {dhcp.data.error}
                   </p>
                 ) : null}

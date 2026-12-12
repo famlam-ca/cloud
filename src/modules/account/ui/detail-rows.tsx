@@ -13,7 +13,7 @@ export function DetailRows({
           className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:gap-4"
           key={item.label}
         >
-          <dt className="text-muted-foreground text-sm sm:w-40 sm:shrink-0">
+          <dt className="text-sm text-muted-foreground sm:w-40 sm:shrink-0">
             {item.label}
           </dt>
           <dd className="text-sm font-medium wrap-break-word">{item.value}</dd>

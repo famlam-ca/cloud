@@ -124,7 +124,7 @@ export function BasicsStep({
               return (
                 <Field>
                   <FieldLabel>SSH key</FieldLabel>
-                  <Empty className="bg-muted/40 border p-8">
+                  <Empty className="border bg-muted/40 p-8">
                     <EmptyHeader>
                       <EmptyMedia variant="icon">
                         <IconKey />
@@ -176,7 +176,7 @@ export function BasicsStep({
                           <ComboboxItem key={key.id} value={key}>
                             <span className="flex flex-col">
                               <span className="truncate">{key.name}</span>
-                              <span className="text-muted-foreground truncate font-mono text-xs">
+                              <span className="truncate font-mono text-xs text-muted-foreground">
                                 {key.fingerprint}
                               </span>
                             </span>

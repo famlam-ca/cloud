@@ -18,7 +18,7 @@ export function CountryMap() {
   return (
     <div className="relative aspect-4/3 w-full">
       <ComposableMap
-        className="fill-accent size-full"
+        className="size-full fill-accent"
         projection="geoMercator"
         projectionConfig={{
           center: [-100, 60],

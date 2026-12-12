@@ -106,7 +106,7 @@ export function GettingStarted({
   const progress = Math.round((doneCount / steps.length) * 100)
 
   return (
-    <Card className="from-primary/8 bg-linear-to-br to-transparent to-60% shadow-lg">
+    <Card className="bg-linear-to-br from-primary/8 to-transparent to-60% shadow-lg">
       <CardHeader>
         <CardTitle>Get started</CardTitle>
         <CardDescription>
@@ -128,10 +128,10 @@ export function GettingStarted({
         {/* Decorative: the description already says how far along it is. */}
         <div
           aria-hidden
-          className="bg-muted h-1.5 overflow-hidden rounded-full"
+          className="h-1.5 overflow-hidden rounded-full bg-muted"
         >
           <div
-            className="bg-primary h-full rounded-full transition-[width]"
+            className="h-full rounded-full bg-primary transition-[width]"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -143,7 +143,7 @@ export function GettingStarted({
                 <Link
                   aria-disabled={step.done}
                   className={cn(
-                    "group/step bg-card flex h-full items-start gap-3 rounded-lg border p-3 transition-colors",
+                    "group/step flex h-full items-start gap-3 rounded-lg border bg-card p-3 transition-colors",
                     step.done
                       ? "pointer-events-none opacity-60"
                       : "hover:border-primary/40",
@@ -170,12 +170,12 @@ export function GettingStarted({
                     >
                       {step.title}
                     </span>
-                    <span className="text-muted-foreground block text-xs leading-relaxed">
+                    <span className="block text-xs leading-relaxed text-muted-foreground">
                       {step.description}
                     </span>
                   </span>
                   {!step.done && (
-                    <IconChevronRight className="text-muted-foreground mt-1 size-4 shrink-0 transition-transform group-hover/step:translate-x-0.5" />
+                    <IconChevronRight className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover/step:translate-x-0.5" />
                   )}
                 </Link>
               </li>

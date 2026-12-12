@@ -36,7 +36,7 @@ const columns = columnHelper.columns([
         >
           {row.original.hostname}
         </Link>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-xs text-muted-foreground">
           VM {row.original.pveVmid} · {row.original.pveNode}
         </p>
       </div>
@@ -72,7 +72,7 @@ const columns = columnHelper.columns([
     cell: ({ row }) => (
       <div className="text-sm">
         <p>{row.original.plan?.name ?? "—"}</p>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-xs text-muted-foreground">
           {row.original.cores} vCPU · {formatMemory(row.original.memory)} ·{" "}
           {row.original.disk} GB
         </p>
@@ -122,7 +122,7 @@ const columns = columnHelper.columns([
   }),
   columnHelper.accessor("createdAt", {
     cell: ({ row }) => (
-      <span className="text-muted-foreground text-sm whitespace-nowrap">
+      <span className="text-sm whitespace-nowrap text-muted-foreground">
         {timeAgo(row.original.createdAt)}
       </span>
     ),

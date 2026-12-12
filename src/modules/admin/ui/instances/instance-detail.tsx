@@ -175,13 +175,13 @@ export function AdminInstanceDetail({ id }: { id: string }) {
                       <Badge variant={firewallTone}>
                         {instance.firewallSyncStatus}
                       </Badge>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-xs text-muted-foreground">
                         {instance.firewallRuleCount} custom rule
                         {instance.firewallRuleCount === 1 ? "" : "s"} · synced{" "}
                         {timeAgo(instance.firewallSyncedAt)}
                       </p>
                       {instance.firewallSyncError ? (
-                        <p className="text-destructive text-xs">
+                        <p className="text-xs text-destructive">
                           {instance.firewallSyncError}
                         </p>
                       ) : null}
@@ -201,11 +201,11 @@ export function AdminInstanceDetail({ id }: { id: string }) {
                       >
                         {instance.backupLastStatus ?? "scheduled"}
                       </Badge>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-xs text-muted-foreground">
                         Last run {timeAgo(instance.backupLastRunAt)}
                       </p>
                       {instance.backupLastError ? (
-                        <p className="text-destructive text-xs">
+                        <p className="text-xs text-destructive">
                           {instance.backupLastError}
                         </p>
                       ) : null}
@@ -224,7 +224,7 @@ export function AdminInstanceDetail({ id }: { id: string }) {
                         {instance.sshKeys.map((key) => (
                           <li key={key.id}>
                             {key.name}
-                            <p className="text-muted-foreground truncate font-mono text-[0.65rem]">
+                            <p className="truncate font-mono text-[0.65rem] text-muted-foreground">
                               {key.fingerprint}
                             </p>
                           </li>

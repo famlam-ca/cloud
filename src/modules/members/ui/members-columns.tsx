@@ -137,7 +137,7 @@ export function memberColumns({ onOpen }: { onOpen: (id: string) => void }) {
               <div className="truncate font-medium group-hover/member:underline group-focus-visible/member:underline">
                 {member.name}
               </div>
-              <div className="text-muted-foreground truncate text-xs">
+              <div className="truncate text-xs text-muted-foreground">
                 {member.email}
               </div>
               {/* Role moves under the name on phones, where its column is hidden. */}
@@ -163,7 +163,7 @@ export function memberColumns({ onOpen }: { onOpen: (id: string) => void }) {
         const { bindingCount, overrideCount } = row.original
         if (bindingCount === 0 && overrideCount === 0) {
           return (
-            <span className="text-muted-foreground text-xs">Role only</span>
+            <span className="text-xs text-muted-foreground">Role only</span>
           )
         }
         return (

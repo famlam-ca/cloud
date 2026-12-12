@@ -76,12 +76,12 @@ export function ServiceHealth() {
                 )}
                 <span className="flex-1 text-sm">{SERVICE_LABELS[key]}</span>
                 <span
-                  className="text-muted-foreground max-w-48 truncate text-xs"
+                  className="max-w-48 truncate text-xs text-muted-foreground"
                   title={check?.detail ?? undefined}
                 >
                   {check ? (check.ok ? check.detail : "Unreachable") : null}
                 </span>
-                <span className="text-muted-foreground w-14 text-right text-xs tabular-nums">
+                <span className="w-14 text-right text-xs text-muted-foreground tabular-nums">
                   {check ? `${check.latencyMs} ms` : null}
                 </span>
               </div>
@@ -136,7 +136,7 @@ function Capacity({
         {isPending ? (
           <Skeleton className="h-20" />
         ) : error ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             Proxmox is unreachable: {allocated.cores} vCPU,{" "}
             {formatMemory(allocated.memory)} and {allocated.disk} GB allocated.
           </p>
@@ -146,14 +146,14 @@ function Capacity({
               <div className="space-y-1.5" key={row.label}>
                 <div className="flex items-baseline justify-between text-sm">
                   <span>{row.label}</span>
-                  <span className="text-muted-foreground text-xs">
+                  <span className="text-xs text-muted-foreground">
                     {row.detail}
                   </span>
                 </div>
                 <UsageBar value={row.value} />
               </div>
             ))}
-            <p className="text-muted-foreground text-xs">
+            <p className="text-xs text-muted-foreground">
               {allocated.disk} GB of disk allocated · overcommit above 100% is
               allowed by Proxmox
             </p>
@@ -248,7 +248,7 @@ export function AdminDashboard() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {stats.instancesByStatus.length === 0 ? (
-              <p className="text-muted-foreground text-sm">No instances yet.</p>
+              <p className="text-sm text-muted-foreground">No instances yet.</p>
             ) : (
               stats.instancesByStatus
                 .toSorted((a, b) => b.count - a.count)
@@ -289,7 +289,7 @@ export function AdminDashboard() {
         </CardHeader>
         <CardContent className="divide-y px-0">
           {stats.recentFailures.length === 0 ? (
-            <p className="text-muted-foreground px-(--card-spacing) pb-6 text-sm">
+            <p className="px-(--card-spacing) pb-6 text-sm text-muted-foreground">
               No failures logged.
             </p>
           ) : (

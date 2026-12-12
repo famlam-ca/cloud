@@ -377,7 +377,7 @@ export function FirewallRuleDialog({
               <Field>
                 <FieldLabel htmlFor={`${formId}-comment`}>
                   Description
-                  <span className="text-muted-foreground font-normal">
+                  <span className="font-normal text-muted-foreground">
                     (optional)
                   </span>
                 </FieldLabel>

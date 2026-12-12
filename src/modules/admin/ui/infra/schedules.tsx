@@ -86,7 +86,7 @@ export function Schedules() {
             onRetry={() => void query.refetch()}
           />
         ) : query.data.length === 0 ? (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             No schedulers registered.
           </p>
         ) : (
@@ -113,7 +113,7 @@ export function Schedules() {
                             {s.instance.hostname}
                           </Link>
                         ) : s.queue === "backup" ? (
-                          <span className="text-destructive text-sm">
+                          <span className="text-sm text-destructive">
                             Unknown instance
                           </span>
                         ) : (

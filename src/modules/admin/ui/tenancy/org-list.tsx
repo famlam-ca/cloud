@@ -30,7 +30,7 @@ const columns = columnHelper.columns([
         >
           {row.original.name}
         </Link>
-        <p className="text-muted-foreground font-mono text-xs">
+        <p className="font-mono text-xs text-muted-foreground">
           {row.original.slug}
         </p>
       </div>
@@ -69,7 +69,7 @@ const columns = columnHelper.columns([
   }),
   columnHelper.accessor("createdAt", {
     cell: ({ row }) => (
-      <span className="text-muted-foreground text-sm">
+      <span className="text-sm text-muted-foreground">
         {timeAgo(row.original.createdAt)}
       </span>
     ),

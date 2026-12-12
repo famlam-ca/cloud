@@ -105,14 +105,14 @@ export function SecurityGroupSettingsCard({
       (update.variables?.name !== undefined ? "name" : "description")
     if (pendingField === field) {
       return (
-        <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           <Spinner className="size-3" /> Saving…
         </span>
       )
     }
     if (saved === field) {
       return (
-        <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
+        <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
           <IconCheck className="size-3" /> Saved
         </span>
       )
@@ -133,7 +133,7 @@ export function SecurityGroupSettingsCard({
           <Field data-invalid={!!errors.name}>
             <div className="flex items-center justify-between gap-2">
               <FieldLabel htmlFor="security-group-name">
-                Name<span className="text-destructive -ml-1.5 -mt-1">*</span>
+                Name<span className="-mt-1 -ml-1.5 text-destructive">*</span>
               </FieldLabel>
               {status("name")}
             </div>

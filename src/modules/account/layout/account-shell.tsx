@@ -27,7 +27,7 @@ export function AccountShell({
         media={
           <Avatar className="size-12 md:size-14">
             <AvatarImage alt={user.name} src={user.image || undefined} />
-            <AvatarFallback className="bg-primary/10 text-primary font-heading text-lg font-semibold">
+            <AvatarFallback className="bg-primary/10 font-heading text-lg font-semibold text-primary">
               {initials(user.name)}
             </AvatarFallback>
           </Avatar>

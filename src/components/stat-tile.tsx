@@ -27,16 +27,16 @@ export function StatTile({
         <p className="font-heading text-2xl font-semibold tabular-nums">
           {value ?? "—"}
         </p>
-        <span className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
+        <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
           <Icon className="size-4.5" />
         </span>
       </div>
       <div className="mt-2">
-        <p className="text-muted-foreground text-sm">{label}</p>
+        <p className="text-sm text-muted-foreground">{label}</p>
         <div className="mt-0.5 flex items-center gap-1">
-          {hint && <p className="text-muted-foreground/80 text-xs">{hint}</p>}
+          {hint && <p className="text-xs text-muted-foreground/80">{hint}</p>}
           {href && (
-            <IconArrowUpRight className="text-muted-foreground ml-auto size-4 opacity-0 transition-opacity group-hover/tile:opacity-100" />
+            <IconArrowUpRight className="ml-auto size-4 text-muted-foreground opacity-0 transition-opacity group-hover/tile:opacity-100" />
           )}
         </div>
       </div>
@@ -48,7 +48,7 @@ export function StatTile({
 
   return href ? (
     <Link
-      className={cn(className, "hover:ring-primary/30 hover:shadow-xl")}
+      className={cn(className, "hover:shadow-xl hover:ring-primary/30")}
       href={href}
     >
       {body}

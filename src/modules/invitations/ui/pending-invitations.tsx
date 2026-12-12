@@ -57,7 +57,7 @@ export function PendingInvitations() {
       </CardHeader>
       <CardContent>
         {invitations.length === 0 ? (
-          <Empty className="bg-muted/40 border border-dashed py-16">
+          <Empty className="border border-dashed bg-muted/40 py-16">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <IconMail />
@@ -72,7 +72,7 @@ export function PendingInvitations() {
           </Empty>
         ) : (
           <div className="flex flex-col gap-3">
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               {plural(invitations.length, "pending invitation")}
             </p>
             <div className="overflow-hidden rounded-lg border">
@@ -108,10 +108,10 @@ export function PendingInvitations() {
                           <div className="truncate font-medium">
                             {invitation.email}
                           </div>
-                          <p className="text-muted-foreground truncate text-xs sm:hidden">
+                          <p className="truncate text-xs text-muted-foreground sm:hidden">
                             {invitation.role} · expires {expires}
                           </p>
-                          <p className="text-muted-foreground hidden truncate text-xs sm:block md:hidden">
+                          <p className="hidden truncate text-xs text-muted-foreground sm:block md:hidden">
                             Invited by{" "}
                             {invitation.inviterName ?? "a former member"}
                           </p>
@@ -119,11 +119,11 @@ export function PendingInvitations() {
                         <TableCell className="hidden px-3 sm:table-cell">
                           <Badge variant="secondary">{invitation.role}</Badge>
                         </TableCell>
-                        <TableCell className="text-muted-foreground hidden px-3 md:table-cell">
+                        <TableCell className="hidden px-3 text-muted-foreground md:table-cell">
                           {invitation.inviterName ?? "A former member"}
                         </TableCell>
                         <TableCell
-                          className="text-muted-foreground hidden px-3 sm:table-cell"
+                          className="hidden px-3 text-muted-foreground sm:table-cell"
                           title={invitation.expiresAt.toLocaleString()}
                         >
                           {expires}

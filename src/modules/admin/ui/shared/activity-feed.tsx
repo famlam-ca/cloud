@@ -28,11 +28,11 @@ export function ActivityFeed({
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
 
   if (query.isPending) {
-    return <p className="text-muted-foreground px-4 py-6 text-sm">Loading…</p>
+    return <p className="px-4 py-6 text-sm text-muted-foreground">Loading…</p>
   }
   if (items.length === 0) {
     return (
-      <p className="text-muted-foreground px-4 py-6 text-sm">
+      <p className="px-4 py-6 text-sm text-muted-foreground">
         No activity recorded.
       </p>
     )

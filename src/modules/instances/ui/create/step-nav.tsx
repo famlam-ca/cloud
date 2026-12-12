@@ -36,7 +36,7 @@ export function StepNav({
               <button
                 aria-current={isCurrent ? "step" : undefined}
                 className={cn(
-                  "group/step focus-visible:ring-ring/50 flex shrink-0 items-center gap-3 rounded-lg p-1 text-left outline-none focus-visible:ring-[3px]",
+                  "group/step flex shrink-0 items-center gap-3 rounded-lg p-1 text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
                   reachable ? "cursor-pointer" : "cursor-default",
                 )}
                 disabled={!reachable}
@@ -47,12 +47,12 @@ export function StepNav({
                   className={cn(
                     "flex size-9 shrink-0 items-center justify-center rounded-full border text-sm font-semibold tabular-nums transition-colors",
                     isCurrent &&
-                      "border-primary bg-primary/10 text-primary ring-primary/10 ring-4",
+                      "border-primary bg-primary/10 text-primary ring-4 ring-primary/10",
                     complete &&
                       "border-primary bg-primary text-primary-foreground group-hover/step:bg-primary/85",
                     !isCurrent &&
                       !complete &&
-                      "bg-card text-muted-foreground border-border",
+                      "border-border bg-card text-muted-foreground",
                   )}
                 >
                   {complete ? <IconCheck className="size-4" /> : index + 1}
@@ -72,7 +72,7 @@ export function StepNav({
                   >
                     {step.title}
                   </span>
-                  <span className="text-muted-foreground truncate text-xs max-lg:hidden">
+                  <span className="truncate text-xs text-muted-foreground max-lg:hidden">
                     {step.description}
                   </span>
                 </span>

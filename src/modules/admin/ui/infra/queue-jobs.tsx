@@ -138,7 +138,7 @@ export function QueueJobs({
           All queues
         </Button>
         <h2 className="text-lg font-medium">{info?.label ?? queue}</h2>
-        <span className="text-muted-foreground font-mono text-xs">
+        <span className="font-mono text-xs text-muted-foreground">
           {info?.name}
         </span>
       </div>
@@ -167,7 +167,7 @@ export function QueueJobs({
               onRetry={() => void jobs.refetch()}
             />
           ) : jobs.data.length === 0 ? (
-            <p className="text-muted-foreground p-6 text-sm">
+            <p className="p-6 text-sm text-muted-foreground">
               No {state} jobs.
             </p>
           ) : (
@@ -203,7 +203,7 @@ export function QueueJobs({
                       <p className="max-w-64 truncate font-mono text-xs">
                         {job.id}
                       </p>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-xs text-muted-foreground">
                         {job.name}
                       </p>
                     </TableCell>
@@ -216,7 +216,7 @@ export function QueueJobs({
                         : timeAgo(job.timestamp)}
                     </TableCell>
                     {state === "failed" ? (
-                      <TableCell className="text-destructive hidden max-w-sm truncate px-4 text-xs lg:table-cell">
+                      <TableCell className="hidden max-w-sm truncate px-4 text-xs text-destructive lg:table-cell">
                         {job.failedReason}
                       </TableCell>
                     ) : null}
@@ -273,7 +273,7 @@ export function QueueJobs({
                 {selected.failedReason ? (
                   <div className="space-y-2">
                     <p className="text-sm font-medium">Failure</p>
-                    <p className="text-destructive font-mono text-xs wrap-break-word">
+                    <p className="font-mono text-xs wrap-break-word text-destructive">
                       {selected.failedReason}
                     </p>
                   </div>

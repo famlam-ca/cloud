@@ -25,7 +25,7 @@ export function InstanceAccessDetails({ instanceId }: { instanceId: string }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-muted-foreground text-sm font-semibold">
+        <CardTitle className="text-sm font-semibold text-muted-foreground">
           Details
         </CardTitle>
       </CardHeader>
@@ -45,7 +45,7 @@ export function InstanceAccessDetails({ instanceId }: { instanceId: string }) {
         <div className="grid h-8 grid-cols-2 items-center gap-4 md:grid-cols-4">
           <p className="text-muted-foreground">User</p>
           <div className="col-span-1 flex items-center gap-2 md:col-span-3">
-            <Badge className="bg-primary/20 text-primary text-sm">
+            <Badge className="bg-primary/20 text-sm text-primary">
               cloud-user
             </Badge>
             <Button

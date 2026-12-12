@@ -22,14 +22,14 @@ export function OverviewLocations() {
       <CardContent className="flex flex-wrap gap-2 pb-4">
         {CLOUD_LOCATIONS.map((location) => (
           <div
-            className="bg-muted/60 flex items-center gap-2 rounded-full py-1 pr-3 pl-1.5 text-xs"
+            className="flex items-center gap-2 rounded-full bg-muted/60 py-1 pr-3 pl-1.5 text-xs"
             key={location.id}
           >
-            <span className="bg-primary/15 text-primary flex size-5 items-center justify-center rounded-full">
+            <span className="flex size-5 items-center justify-center rounded-full bg-primary/15 text-primary">
               <IconMapPin className="size-3" />
             </span>
             <span className="font-medium">{location.location}</span>
-            <span className="text-muted-foreground font-mono">
+            <span className="font-mono text-muted-foreground">
               {location.region}
             </span>
           </div>

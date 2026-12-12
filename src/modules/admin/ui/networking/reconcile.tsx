@@ -29,7 +29,7 @@ import { useReleaseAllocation } from "./allocation-list"
 
 function AllClear({ text }: { text: string }) {
   return (
-    <p className="text-muted-foreground flex items-center gap-2 text-sm">
+    <p className="flex items-center gap-2 text-sm text-muted-foreground">
       <IconCircleCheck className="size-4 stroke-green-500" />
       {text}
     </p>
@@ -125,7 +125,7 @@ export function AllocationReconcile() {
         </CardHeader>
         <CardContent>
           {dhcpError ? (
-            <p className="text-destructive text-sm">
+            <p className="text-sm text-destructive">
               OPNsense unreachable: {dhcpError}
             </p>
           ) : strayReservations.length === 0 ? (

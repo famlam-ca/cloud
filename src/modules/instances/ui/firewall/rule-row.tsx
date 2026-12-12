@@ -87,7 +87,7 @@ export function FirewallRuleRow({
         </Badge>
         <span className="truncate font-mono text-sm">{traffic}</span>
       </span>
-      <span className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-sm">
+      <span className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
         <SourceIcon aria-hidden className="size-3.5 shrink-0" />
         <span
           className={cn("truncate", rule.sourceType === "cidr" && "font-mono")}
@@ -96,7 +96,7 @@ export function FirewallRuleRow({
         </span>
       </span>
       {rule.comment ? (
-        <span className="text-muted-foreground truncate text-sm">
+        <span className="truncate text-sm text-muted-foreground">
           {rule.comment}
         </span>
       ) : (
@@ -108,9 +108,9 @@ export function FirewallRuleRow({
   return (
     <li
       className={cn(
-        "bg-card flex items-center gap-2 px-(--card-spacing) py-3 md:gap-3",
-        !readOnly && "hover:bg-muted/30 transition-colors",
-        isDragging && "ring-foreground/10 relative z-10 shadow-lg ring-1",
+        "flex items-center gap-2 bg-card px-(--card-spacing) py-3 md:gap-3",
+        !readOnly && "transition-colors hover:bg-muted/30",
+        isDragging && "relative z-10 shadow-lg ring-1 ring-foreground/10",
       )}
       ref={setNodeRef}
       style={{
@@ -123,7 +123,7 @@ export function FirewallRuleRow({
           {...attributes}
           {...listeners}
           aria-label={`Drag rule ${position} to reorder`}
-          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/30 -ml-1 flex h-8 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-md outline-none focus-visible:ring-2 active:cursor-grabbing"
+          className="-ml-1 flex h-8 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30 active:cursor-grabbing"
           ref={setActivatorNodeRef}
           type="button"
         >
@@ -131,7 +131,7 @@ export function FirewallRuleRow({
         </button>
       )}
 
-      <span className="text-muted-foreground w-5 shrink-0 text-center text-sm tabular-nums">
+      <span className="w-5 shrink-0 text-center text-sm text-muted-foreground tabular-nums">
         {position}
       </span>
 
@@ -139,7 +139,7 @@ export function FirewallRuleRow({
         summary
       ) : (
         <button
-          className="focus-visible:ring-ring/30 flex min-w-0 flex-1 cursor-pointer rounded-md outline-none focus-visible:ring-2"
+          className="flex min-w-0 flex-1 cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring/30"
           onClick={onEdit}
           type="button"
         >

@@ -120,14 +120,14 @@ export function AdminSidebar({ user }: { user: User }) {
   function resourceCount(resource: CountKey) {
     if (isPending) {
       return (
-        <Skeleton className="absolute tap-1/2! right-2 size-4 -translate-y-1/2! rounded-full" />
+        <Skeleton className="tap-1/2! absolute right-2 size-4 -translate-y-1/2! rounded-full" />
       )
     }
 
     const count = counts?.[resource] ?? 0
 
     return count > 0 ? (
-      <SidebarMenuBadge className="bg-primary/10 top-1/2! right-2 -translate-y-1/2! rounded-full">
+      <SidebarMenuBadge className="top-1/2! right-2 -translate-y-1/2! rounded-full bg-primary/10">
         {count}
       </SidebarMenuBadge>
     ) : null
@@ -278,7 +278,7 @@ export function AdminSidebar({ user }: { user: User }) {
                   Exit admin area
                 </span>
               </div>
-              <IconLogout2 className="size-5! ml-auto" />
+              <IconLogout2 className="ml-auto size-5!" />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

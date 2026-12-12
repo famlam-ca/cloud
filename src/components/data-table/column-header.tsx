@@ -41,7 +41,7 @@ export function DataTableColumnHeader<TData extends RowData, TValue>({
         <DropdownMenuTrigger
           render={
             <Button
-              className="data-[state=open]:bg-accent -ml-3 h-8"
+              className="-ml-3 h-8 data-[state=open]:bg-accent"
               size="sm"
               variant="ghost"
             />

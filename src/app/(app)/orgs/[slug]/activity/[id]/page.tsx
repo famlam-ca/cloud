@@ -56,7 +56,7 @@ export default async function Page({
         description={formatDistanceToNowStrict(timestamp, { addSuffix: true })}
         eyebrow="Activity"
         media={
-          <span className="bg-primary/10 text-primary hidden size-12 shrink-0 items-center justify-center rounded-xl sm:flex">
+          <span className="hidden size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">
             <ActivityIcon className="size-6" />
           </span>
         }
@@ -74,7 +74,7 @@ export default async function Page({
                   className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0"
                   key={detail.label}
                 >
-                  <dt className="text-muted-foreground text-xs">
+                  <dt className="text-xs text-muted-foreground">
                     {detail.label}
                   </dt>
                   <dd className="text-sm wrap-break-word">{detail.value}</dd>
@@ -91,7 +91,7 @@ export default async function Page({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <pre className="bg-muted/50 overflow-x-auto rounded-lg border p-4 text-xs leading-relaxed">
+            <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-4 text-xs leading-relaxed">
               {JSON.stringify(metadata, null, 2)}
             </pre>
           </CardContent>

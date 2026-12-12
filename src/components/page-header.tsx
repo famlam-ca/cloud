@@ -35,13 +35,13 @@ export function PageHeader({
         {media}
         <div className="space-y-1">
           {eyebrow && (
-            <div className="text-primary text-sm font-medium">{eyebrow}</div>
+            <div className="text-sm font-medium text-primary">{eyebrow}</div>
           )}
-          <h1 className="font-heading truncate text-2xl font-semibold tracking-tight md:text-3xl wrap-break-word whitespace-normal">
+          <h1 className="truncate font-heading text-2xl font-semibold tracking-tight wrap-break-word whitespace-normal md:text-3xl">
             {title}
           </h1>
           {description && (
-            <div className="text-muted-foreground max-w-prose text-sm md:text-base">
+            <div className="max-w-prose text-sm text-muted-foreground md:text-base">
               {description}
             </div>
           )}

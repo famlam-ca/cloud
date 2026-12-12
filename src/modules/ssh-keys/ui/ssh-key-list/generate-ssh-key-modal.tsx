@@ -155,7 +155,7 @@ export function GenerateSSHKeyModal({
         render={
           render || (
             <Button
-              className="hover:text-foreground! hover:bg-transparent! hover:no-underline"
+              className="hover:bg-transparent! hover:text-foreground! hover:no-underline"
               disabled={isDisabled}
               size="sm"
               type="button"
@@ -206,7 +206,7 @@ export function GenerateSSHKeyModal({
                   />
                   <InputGroupAddon align="inline-end" className="items-start">
                     <InputGroupButton
-                      className="text-foreground ml-auto"
+                      className="ml-auto text-foreground"
                       onClick={handleCopyPrivateKey}
                       size="icon-xs"
                       type="button"
@@ -264,7 +264,7 @@ export function GenerateSSHKeyModal({
                     <FieldSet className="gap-3">
                       <FieldLegend className="relative" variant="label">
                         Key type
-                        <span className="text-destructive absolute top-0 -right-2 text-xs">
+                        <span className="absolute top-0 -right-2 text-xs text-destructive">
                           *
                         </span>
                       </FieldLegend>
@@ -280,7 +280,7 @@ export function GenerateSSHKeyModal({
                       >
                         {sshKeyTypes.map((type) => (
                           <FieldLabel
-                            className="hover:has-data-checked:bg-primary/10! cursor-pointer"
+                            className="cursor-pointer hover:has-data-checked:bg-primary/10!"
                             htmlFor={`ssh-key-type-${type}`}
                             key={type}
                             onClick={() => field.onChange(type)}
@@ -322,7 +322,7 @@ export function GenerateSSHKeyModal({
                       <FieldLabel htmlFor={field.name}>
                         <div className="relative">
                           Name
-                          <span className="text-destructive absolute top-0 -right-2 text-xs">
+                          <span className="absolute top-0 -right-2 text-xs text-destructive">
                             *
                           </span>
                         </div>

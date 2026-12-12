@@ -81,8 +81,8 @@ export function AccountOverview() {
             ]}
           />
         </CardContent>
-        <CardFooter className="bg-muted/40 flex flex-col items-start gap-3 border-t py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-muted-foreground flex items-center gap-2 text-xs">
+        <CardFooter className="flex flex-col items-start gap-3 border-t bg-muted/40 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
             <IconLock className="size-3.5 shrink-0" />
             Name, email, password and MFA are managed in the directory.
           </p>
@@ -116,7 +116,7 @@ export function AccountOverview() {
         </CardHeader>
         <CardContent>
           {memberships.length === 0 ? (
-            <Empty className="bg-muted/40 border border-dashed py-12">
+            <Empty className="border border-dashed bg-muted/40 py-12">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <IconBuilding />
@@ -132,14 +132,14 @@ export function AccountOverview() {
               {memberships.map((org) => (
                 <li key={org.id}>
                   <button
-                    className="hover:bg-foreground/5 focus-visible:ring-ring/50 -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-3 text-left outline-none focus-visible:ring-3 disabled:opacity-60"
+                    className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-3 text-left outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
                     disabled={pendingSlug !== null}
                     onClick={() => void switchTo(org.slug)}
                     type="button"
                   >
                     <Avatar>
                       <AvatarImage alt={org.name} src={org.logo || undefined} />
-                      <AvatarFallback className="bg-primary/10 text-primary font-heading font-semibold uppercase">
+                      <AvatarFallback className="bg-primary/10 font-heading font-semibold text-primary uppercase">
                         {org.name.charAt(0)}
                       </AvatarFallback>
                     </Avatar>
@@ -153,7 +153,7 @@ export function AccountOverview() {
                           </Badge>
                         )}
                       </div>
-                      <p className="text-muted-foreground truncate text-xs">
+                      <p className="truncate text-xs text-muted-foreground">
                         Joined{" "}
                         <time suppressHydrationWarning>
                           {formatDate(org.joinedAt)}

@@ -132,7 +132,7 @@ export function BackupList({
       )}
 
       {atRetentionLimit && (
-        <CardFooter className="text-muted-foreground gap-2 py-3 text-xs">
+        <CardFooter className="gap-2 py-3 text-xs text-muted-foreground">
           <IconArchive className="size-4 shrink-0" />
           <span>
             {`This instance keeps the latest ${plural(overview.keepLast, "backup")}. The oldest one is removed when the next backup finishes.`}
@@ -217,7 +217,7 @@ function BackupRow({
 
   return (
     <li className="flex items-center gap-3 px-(--card-spacing) py-3.5">
-      <span className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
         <IconArchive className="size-4" />
       </span>
       <div className="flex-1">
@@ -235,7 +235,7 @@ function BackupRow({
             </Badge>
           )}
         </div>
-        <div className="text-muted-foreground text-xs">
+        <div className="text-xs text-muted-foreground">
           <LocalTime
             className="w-16"
             date={backup.createdAt}
@@ -244,7 +244,7 @@ function BackupRow({
           <span className="sm:hidden"> · {size}</span>
         </div>
       </div>
-      <span className="text-muted-foreground hidden text-sm tabular-nums sm:block">
+      <span className="hidden text-sm text-muted-foreground tabular-nums sm:block">
         {size}
       </span>
       {backup.protected ? (
@@ -288,16 +288,16 @@ function PendingBackupRow({ activity }: { activity: "queued" | "running" }) {
   return (
     <li
       aria-live="polite"
-      className="bg-primary/5 flex items-center gap-3 px-(--card-spacing) py-3.5"
+      className="flex items-center gap-3 bg-primary/5 px-(--card-spacing) py-3.5"
     >
-      <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         <Spinner />
       </span>
       <div className="flex-1">
         <p className="font-medium">
           {activity === "running" ? "Backing up…" : "Waiting to start…"}
         </p>
-        <p className="text-muted-foreground text-xs">
+        <p className="text-xs text-muted-foreground">
           {activity === "running"
             ? "This can take a few minutes. The list updates when it finishes."
             : "Other backups are running first. This one starts right after."}

@@ -13,13 +13,13 @@ export function Roadmap() {
     <div className="space-y-12 lg:space-y-16">
       <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div>
-          <p className="text-primary mb-3 text-xs font-semibold tracking-widest uppercase">
+          <p className="mb-3 text-xs font-semibold tracking-widest text-primary uppercase">
             Roadmap
           </p>
           <h1 className="text-4xl tracking-tight text-balance sm:text-5xl">
             What&apos;s being built
           </h1>
-          <p className="text-muted-foreground mt-4 max-w-xl text-base text-pretty">
+          <p className="mt-4 max-w-xl text-base text-pretty text-muted-foreground">
             Things that have shipped, what&apos;s in the works, and where the
             platform is headed next.
           </p>

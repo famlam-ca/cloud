@@ -125,9 +125,9 @@ export function DashboardHeader({ org, session }: DashboardHeaderProps) {
   const crumbs = useCrumbs(org)
 
   return (
-    <header className="sticky top-0 -mt-2 z-20 flex h-(--header-height) shrink-0 items-center gap-2 px-4 backdrop-blur-md md:px-6 2xl:px-8">
+    <header className="sticky top-0 z-20 -mt-2 flex h-(--header-height) shrink-0 items-center gap-2 px-4 backdrop-blur-md md:px-6 2xl:px-8">
       <SidebarTrigger className="-ml-2" />
-      <Separator className="mr-1 my-4 max-sm:hidden" orientation="vertical" />
+      <Separator className="my-4 mr-1 max-sm:hidden" orientation="vertical" />
       <Breadcrumb className="flex-1">
         <BreadcrumbList className="flex-wrap">
           {/* TODO: on mobile replace org name with home icon */}

@@ -123,7 +123,7 @@ export function CreateOrgForm({ onOpenChange }: CreateOrgFormProps) {
                       src={field.value}
                     />
                   ) : (
-                    <span className="size-8 flex items-center justify-center rounded bg-muted">
+                    <span className="flex size-8 items-center justify-center rounded bg-muted">
                       <Icons.logo className="size-6" />
                     </span>
                   )}
@@ -187,7 +187,7 @@ export function CreateOrgModal({
             children
           ) : (
             <>
-              <span className="flex items-center justify-center size-5 rounded bg-sidebar-primary text-sidebar-primary-foreground">
+              <span className="flex size-5 items-center justify-center rounded bg-sidebar-primary text-sidebar-primary-foreground">
                 <IconPlus />
               </span>
               <p className="text-sm text-muted-foreground">

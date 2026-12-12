@@ -50,7 +50,7 @@ function SecurityGroupRow({
 }) {
   return (
     <Item
-      className="hover:bg-muted/50 rounded-none px-4"
+      className="rounded-none px-4 hover:bg-muted/50"
       render={
         <Link href={organizationPath(slug, `security-groups/${group.id}`)} />
       }
@@ -61,16 +61,16 @@ function SecurityGroupRow({
         <ItemDescription className="line-clamp-1">
           {group.description || "No description"}
         </ItemDescription>
-        <div className="text-muted-foreground flex flex-wrap gap-x-3 text-xs sm:hidden">
+        <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground sm:hidden">
           <span>{plural(group.ruleCount, "rule", "rules")}</span>
           <span>{plural(group.attachedCount, "instance", "instances")}</span>
         </div>
       </ItemContent>
       <ItemActions className="shrink-0 gap-4">
-        <span className="text-muted-foreground hidden w-20 text-sm sm:block">
+        <span className="hidden w-20 text-sm text-muted-foreground sm:block">
           {plural(group.ruleCount, "rule", "rules")}
         </span>
-        <span className="text-muted-foreground hidden w-28 text-sm sm:block">
+        <span className="hidden w-28 text-sm text-muted-foreground sm:block">
           {plural(group.attachedCount, "instance", "instances")}
         </span>
         {group.syncStatus === "synced" ? (
@@ -108,7 +108,7 @@ export function SecurityGroupList() {
       <Card className="gap-0 py-0" size="sm">
         {groups.length === 0 ? (
           <CardContent className="py-4">
-            <Empty className="bg-muted/40 border border-dashed py-16">
+            <Empty className="border border-dashed bg-muted/40 py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <IconShield />

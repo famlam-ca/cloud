@@ -48,7 +48,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
 function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("text-muted-foreground text-sm leading-relaxed", className)}
+      className={cn("text-sm leading-relaxed text-muted-foreground", className)}
       data-slot="card-description"
       {...props}
     />

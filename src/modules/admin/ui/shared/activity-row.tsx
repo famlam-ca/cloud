@@ -37,7 +37,7 @@ export function ActivityRow({
 
   return (
     <button
-      className="hover:bg-muted/60 flex w-full items-start gap-3 px-4 py-3 text-left"
+      className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-muted/60"
       disabled={!onClick}
       onClick={onClick}
       type="button"
@@ -52,7 +52,7 @@ export function ActivityRow({
       </Avatar>
       <div className="flex-1">
         <p className="truncate text-sm">{activityText(item)}</p>
-        <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs">
+        <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
           <span>{actor?.name ?? item.actorType}</span>
           <span aria-hidden>·</span>
           <time

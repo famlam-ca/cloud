@@ -18,7 +18,7 @@ export function PermissionDenied({
   const permissions = typeof permission === "string" ? [permission] : permission
 
   return (
-    <Empty className="bg-card h-full">
+    <Empty className="h-full bg-card">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <IconLock />
@@ -28,7 +28,7 @@ export function PermissionDenied({
           You do not have permission to access this resource.
         </EmptyDescription>
       </EmptyHeader>
-      <EmptyContent className="flex flex-row flex-wrap gap-2 justify-center">
+      <EmptyContent className="flex flex-row flex-wrap justify-center gap-2">
         {permissions.length === 1 ? "Missing permission:" : "Requires:"}
         {permissions.map((p) => (
           <pre

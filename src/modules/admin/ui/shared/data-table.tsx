@@ -149,7 +149,7 @@ export function AdminDataTable<T extends RowData>({
 
   if (data.length === 0) {
     return (
-      <Empty className="bg-muted/20 border py-16">
+      <Empty className="border bg-muted/20 py-16">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <empty.icon />
@@ -232,7 +232,7 @@ export function AdminDataTable<T extends RowData>({
           )
         })}
         <div className="flex items-center gap-2 sm:ml-auto">
-          <p className="text-muted-foreground text-sm">
+          <p className="text-sm text-muted-foreground">
             {isFiltering
               ? `${filtered.length} of ${plural(data.length)}`
               : plural(data.length)}
@@ -241,7 +241,7 @@ export function AdminDataTable<T extends RowData>({
         </div>
       </div>
 
-      <div className="bg-card rounded-lg border">
+      <div className="rounded-lg border bg-card">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -323,7 +323,7 @@ export function AdminDataTable<T extends RowData>({
 
       {pageCount > 1 ? (
         <div className="flex items-center justify-between gap-2">
-          <p className="text-muted-foreground text-sm tabular-nums">
+          <p className="text-sm text-muted-foreground tabular-nums">
             {firstRow}-{lastRow} of {filtered.length}
           </p>
           <div className="flex items-center gap-2">

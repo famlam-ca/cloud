@@ -18,7 +18,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
   return (
     <SidebarProvider>
       <div
-        className="bg-muted/60 dark:bg-background relative isolate flex min-h-dvh w-full"
+        className="relative isolate flex min-h-dvh w-full bg-muted/60 dark:bg-background"
         data-area="client"
         style={
           {

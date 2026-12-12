@@ -53,7 +53,7 @@ export function MyInvitations() {
     <Card size="sm">
       <CardContent>
         {invitations.length === 0 ? (
-          <Empty className="bg-muted/40 border border-dashed py-16">
+          <Empty className="border border-dashed bg-muted/40 py-16">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <IconMail />
@@ -78,7 +78,7 @@ export function MyInvitations() {
                     </span>
                     <Badge variant="secondary">{invitation.role}</Badge>
                   </div>
-                  <p className="text-muted-foreground text-xs">
+                  <p className="text-xs text-muted-foreground">
                     Invited by {invitation.inviterName ?? "a former member"} ·
                     expires {invitation.expiresAt.toLocaleDateString()}
                   </p>

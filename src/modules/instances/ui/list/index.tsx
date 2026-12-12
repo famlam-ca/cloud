@@ -168,7 +168,7 @@ export function InstanceList({ slug }: { slug: string }) {
     return (
       <PageBody>
         {header}
-        <Empty className="bg-card/60 border border-dashed py-20">
+        <Empty className="border border-dashed bg-card/60 py-20">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <IconServer2 />
@@ -221,7 +221,7 @@ export function InstanceList({ slug }: { slug: string }) {
           <div className="flex items-center gap-2 sm:ml-auto">
             <p
               aria-live="polite"
-              className="text-muted-foreground mr-auto text-sm tabular-nums sm:mr-2"
+              className="mr-auto text-sm text-muted-foreground tabular-nums sm:mr-2"
             >
               {isFiltering
                 ? `${visible.length} of ${instances.length}`

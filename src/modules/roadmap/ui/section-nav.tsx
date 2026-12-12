@@ -41,7 +41,7 @@ export function RoadmapSectionNav({
 
   return (
     <nav aria-label="Roadmap sections" className="sticky top-8">
-      <p className="text-muted-foreground mb-2 px-2 text-xs font-medium tracking-widest uppercase">
+      <p className="mb-2 px-2 text-xs font-medium tracking-widest text-muted-foreground uppercase">
         On this page
       </p>
       <ul className="space-y-0.5">
@@ -49,7 +49,7 @@ export function RoadmapSectionNav({
           <li key={link.href}>
             <a
               className={cn(
-                "text-muted-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:ring-ring/50 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors outline-none focus-visible:ring-3",
+                "flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors outline-none hover:bg-foreground/5 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
                 "[&_svg]:size-4 [&_svg]:shrink-0",
               )}
               href={link.href}

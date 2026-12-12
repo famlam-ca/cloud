@@ -43,7 +43,7 @@ export function FirewallSyncStatusBadge({
   return (
     <div className="flex items-center gap-2">
       <Badge variant="destructive">
-        <span className="bg-destructive size-1.5 rounded-full" />
+        <span className="size-1.5 rounded-full bg-destructive" />
         Sync failed
       </Badge>
       {onRetry && (

@@ -65,7 +65,7 @@ function ChecklistItem({ check }: { check: Check }) {
           </Link>
         )}
         {!check.done && check.detail && (
-          <p className="text-muted-foreground truncate" title={check.detail}>
+          <p className="truncate text-muted-foreground" title={check.detail}>
             {check.detail}
           </p>
         )}
@@ -133,7 +133,7 @@ export function OrgDangerZone() {
       <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <p className="font-medium">Delete this organization</p>
-          <p className="text-muted-foreground max-w-prose text-sm">
+          <p className="max-w-prose text-sm text-muted-foreground">
             API keys, SSH keys, roles and activity are removed with it.
           </p>
           <ul className="flex flex-col gap-1.5 pt-2">

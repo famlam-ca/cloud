@@ -37,7 +37,7 @@ function SummaryRow({
         <RowIcon className="size-4" />
       </span>
       <div className="flex flex-col">
-        <dt className="text-muted-foreground text-xs">{label}</dt>
+        <dt className="text-xs text-muted-foreground">{label}</dt>
         <dd
           className={cn(
             "truncate text-sm",

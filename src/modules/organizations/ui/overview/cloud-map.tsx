@@ -24,12 +24,12 @@ export function CloudMap(props: CloudMapProps) {
           <MarkerTooltip>{location.name}</MarkerTooltip>
           <MarkerPopup>
             <div className="space-y-1">
-              <p className="text-foreground font-medium">{location.name}</p>
+              <p className="font-medium text-foreground">{location.name}</p>
               <div className="flex items-center gap-2">
-                <p className="text-muted-foreground text-xs">
+                <p className="text-xs text-muted-foreground">
                   {location.location}
                 </p>
-                <p className="text-muted-foreground text-xs">
+                <p className="text-xs text-muted-foreground">
                   ({location.region})
                 </p>
               </div>

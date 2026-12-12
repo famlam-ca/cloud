@@ -40,15 +40,15 @@ function ReviewRow({
   value: React.ReactNode
 }) {
   return (
-    <div className="bg-muted/30 flex items-center gap-3 rounded-lg border p-3">
-      <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
+    <div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         <RowIcon className="size-5" />
       </span>
       <div className="flex flex-1 flex-col">
-        <span className="text-muted-foreground text-xs">{label}</span>
+        <span className="text-xs text-muted-foreground">{label}</span>
         <span className="truncate font-medium">{value ?? "—"}</span>
         {detail && (
-          <span className="text-muted-foreground truncate text-xs">
+          <span className="truncate text-xs text-muted-foreground">
             {detail}
           </span>
         )}

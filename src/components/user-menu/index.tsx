@@ -63,10 +63,10 @@ export function UserMenuContent({ user }: { user: User }) {
             </Avatar>
           </div>
           <div className="flex flex-1 flex-col items-start">
-            <span className="text-foreground text-lg font-semibold">
+            <span className="text-lg font-semibold text-foreground">
               {user.name}
             </span>
-            <span className="text-muted-foreground text-base">
+            <span className="text-base text-muted-foreground">
               {user.email}
             </span>
           </div>
@@ -87,7 +87,7 @@ export function UserMenuContent({ user }: { user: User }) {
             <IconSunMoon className="size-4" />
             <span>Theme</span>
           </div>
-          <ToggleGroup className="bg-primary/10 overflow-hidden p-0.5">
+          <ToggleGroup className="overflow-hidden bg-primary/10 p-0.5">
             {THEME_TOGGLE_ITEMS.map((item) => {
               const Icon = item.icon
               return (
@@ -100,11 +100,11 @@ export function UserMenuContent({ user }: { user: User }) {
                   value={item.value}
                 >
                   <div
-                    className="text-foreground **:data-[slot=active-toggle-group-item]:bg-background flex size-full items-center justify-center **:data-[slot=active-toggle-group-item]:rounded-md"
+                    className="flex size-full items-center justify-center text-foreground **:data-[slot=active-toggle-group-item]:rounded-md **:data-[slot=active-toggle-group-item]:bg-background"
                     data-slot="toggle-group-item-motion"
                   >
                     <span className="z-1">
-                      <Icon className="text-primary size-3.5" />
+                      <Icon className="size-3.5 text-primary" />
                     </span>
                     <span
                       className="absolute inset-0 z-0"
@@ -155,7 +155,7 @@ export function UserMenu({ user }: { user: User }) {
         </Avatar>
         <div className="hidden flex-col items-start gap-0.5 sm:flex">
           <span className="text-sm font-medium">{user.name}</span>
-          <span className="text-muted-foreground text-xs capitalize">
+          <span className="text-xs text-muted-foreground capitalize">
             {user.role}
           </span>
         </div>

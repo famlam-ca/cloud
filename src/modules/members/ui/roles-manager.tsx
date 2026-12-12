@@ -94,13 +94,13 @@ export function RolesManager() {
                             />
                           </span>
                         </div>
-                        <p className="text-muted-foreground truncate text-xs">
+                        <p className="truncate text-xs text-muted-foreground">
                           {role.description ??
                             (role.kind === "system"
                               ? "Built-in role"
                               : "Custom role")}
                         </p>
-                        <p className="text-muted-foreground text-xs md:hidden">
+                        <p className="text-xs text-muted-foreground md:hidden">
                           {plural(role.permissions.length, "permission")}
                           {role.bindingCount > 0
                             ? ` · ${plural(role.bindingCount, "assignment")}`
@@ -118,7 +118,7 @@ export function RolesManager() {
                       <TableCell className="hidden px-3 text-right tabular-nums md:table-cell">
                         {role.permissions.length}
                       </TableCell>
-                      <TableCell className="text-muted-foreground hidden px-3 text-right tabular-nums md:table-cell">
+                      <TableCell className="hidden px-3 text-right text-muted-foreground tabular-nums md:table-cell">
                         {role.bindingCount}
                       </TableCell>
                       <TableCell className="px-3 text-right">

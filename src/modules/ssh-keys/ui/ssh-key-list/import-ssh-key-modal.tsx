@@ -93,7 +93,7 @@ export function ImportSSHKeyModal({
         render={
           render || (
             <Button
-              className="hover:text-foreground! hover:bg-transparent! hover:no-underline"
+              className="hover:bg-transparent! hover:text-foreground! hover:no-underline"
               disabled={isDisabled}
               size="sm"
               type="button"
@@ -132,7 +132,7 @@ export function ImportSSHKeyModal({
                   <FieldLabel htmlFor={field.name}>
                     <div className="relative">
                       Name
-                      <span className="text-destructive absolute top-0 -right-2 text-xs">
+                      <span className="absolute top-0 -right-2 text-xs text-destructive">
                         *
                       </span>
                     </div>
@@ -164,7 +164,7 @@ export function ImportSSHKeyModal({
                   <FieldLabel htmlFor={field.name}>
                     <div className="relative">
                       Public key
-                      <span className="text-destructive absolute top-0 -right-2 text-xs">
+                      <span className="absolute top-0 -right-2 text-xs text-destructive">
                         *
                       </span>
                     </div>
@@ -216,7 +216,7 @@ export function ImportSSHKeyModal({
             />
 
             {form.formState.errors.root && (
-              <p className="text-destructive text-sm">
+              <p className="text-sm text-destructive">
                 {form.formState.errors.root.message}
               </p>
             )}

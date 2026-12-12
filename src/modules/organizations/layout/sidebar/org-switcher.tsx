@@ -112,18 +112,18 @@ function OrgInfo({
     <div className="relative flex w-full min-w-0 items-center gap-3">
       <Avatar className="shrink-0 after:border-foreground/5">
         <AvatarImage alt={org.name} src={org.logo || undefined} />
-        <AvatarFallback className="bg-primary/10 text-primary font-heading font-semibold uppercase">
+        <AvatarFallback className="bg-primary/10 font-heading font-semibold text-primary uppercase">
           {org.name.charAt(0)}
         </AvatarFallback>
       </Avatar>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 leading-none normal-case tracking-normal">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 leading-none tracking-normal normal-case">
         <span
-          className="text-foreground truncate text-sm font-medium"
+          className="truncate text-sm font-medium text-foreground"
           title={org.name}
         >
           {org.name}
         </span>
-        <span className="text-muted-foreground truncate text-xs font-normal">
+        <span className="truncate text-xs font-normal text-muted-foreground">
           {org.slug}
         </span>
       </div>
@@ -132,7 +132,7 @@ function OrgInfo({
           <span
             aria-hidden="true"
             className={cn(
-              "pointer-events-none absolute -inset-y-2 -right-3 z-10 w-35 rounded-md bg-linear-to-l from-(--row-bg) via-(--row-bg) via-75% to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+              "pointer-events-none absolute -inset-y-2 -right-3 z-10 w-35 rounded-md bg-linear-to-l from-(--row-bg) via-(--row-bg) via-75% to-transparent opacity-0 group-focus-within:opacity-100 group-hover:opacity-100",
               isActive
                 ? "[--row-bg:color-mix(in_oklab,var(--color-primary)_5%,var(--color-popover))] group-data-highlighted:[--row-bg:color-mix(in_oklab,var(--color-primary)_10%,var(--color-popover))]"
                 : "[--row-bg:var(--color-popover)] group-data-highlighted:[--row-bg:color-mix(in_oklab,var(--color-foreground)_10%,var(--color-popover))]",
@@ -141,7 +141,7 @@ function OrgInfo({
           />
           <span
             className={cn(
-              "absolute inset-y-0 right-0 z-20 flex items-center pl-8 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
+              "absolute inset-y-0 right-0 z-20 flex items-center pl-8 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100",
               isMobile && "opacity-100",
             )}
             onClick={(e) => e.stopPropagation()}
@@ -191,7 +191,7 @@ function OrgInfo({
               org={{ id: org.id }}
               render={
                 <Button
-                  className="relative z-10 text-destructive! dark:text-destructive! hover:text-destructive hover:bg-destructive/10 focus:text-destructive focus:bg-destructive/10 dark:hover:bg-destructive/20 dark:focus:text-destructive dark:focus:bg-destructive/20"
+                  className="relative z-10 text-destructive! hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive dark:text-destructive! dark:hover:bg-destructive/20 dark:focus:bg-destructive/20 dark:focus:text-destructive"
                   size="icon-sm"
                   variant="ghost"
                 >
@@ -272,14 +272,14 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
               <DropdownMenuTrigger
                 render={
                   <SidebarMenuButton
-                    className="bg-card ring-foreground/5 hover:ring-primary/30 data-popup-open:ring-primary/30 h-13 rounded-xl px-2.5 shadow-lg ring-1 transition-shadow hover:bg-card hover:shadow-md data-popup-open:bg-card group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:ring-0"
+                    className="h-13 rounded-xl bg-card px-2.5 shadow-lg ring-1 ring-foreground/5 transition-shadow group-data-[collapsible=icon]:rounded-lg group-data-[collapsible=icon]:shadow-none group-data-[collapsible=icon]:ring-0 hover:bg-card hover:shadow-md hover:ring-primary/30 data-popup-open:bg-card data-popup-open:ring-primary/30"
                     size="lg"
                     tooltip={activeOrg.name}
                   />
                 }
               >
                 <OrgInfo org={activeOrg} />
-                <ChevronsUpDown className="text-muted-foreground ml-auto" />
+                <ChevronsUpDown className="ml-auto text-muted-foreground" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
@@ -293,7 +293,7 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
                 </DropdownMenuGroup>
                 <div className="max-h-72 scroll-fade scrollbar-none overflow-y-auto">
                   {(error || queryError) && (
-                    <DropdownMenuItem className="text-destructive cursor-not-allowed">
+                    <DropdownMenuItem className="cursor-not-allowed text-destructive">
                       {error ||
                         queryError?.message ||
                         "Failed to load organizations"}
@@ -310,7 +310,7 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
                         className={cn(
                           "group normal-case",
                           org.slug === activeOrg?.slug &&
-                            "bg-primary/5 ring-primary/20 ring-1 ring-inset data-highlighted:bg-primary/10! data-highlighted:ring-primary/30",
+                            "bg-primary/5 ring-1 ring-primary/20 ring-inset data-highlighted:bg-primary/10! data-highlighted:ring-primary/30",
                         )}
                         key={org.slug}
                         onClick={() => void switchOrganization(org.slug)}
@@ -330,7 +330,7 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
                   closeOnClick={false}
                   onClick={() => setOpenCreateOrg(true)}
                 >
-                  <span className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                  <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                     <IconPlus className="size-4" />
                   </span>
                   Create organization

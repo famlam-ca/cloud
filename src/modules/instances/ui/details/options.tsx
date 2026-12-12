@@ -73,7 +73,7 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <IconSettings className="text-primary size-5" />
+          <IconSettings className="size-5 text-primary" />
           Options
         </CardTitle>
       </CardHeader>
@@ -156,16 +156,16 @@ function OptionRow({
 }) {
   return (
     <div className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-      <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         <OptionIcon className="size-4" />
       </span>
       <label className="flex-1 cursor-pointer" htmlFor={id}>
         <span className="block font-medium">{title}</span>
-        <span className="text-muted-foreground block text-xs">
+        <span className="block text-xs text-muted-foreground">
           {description}
         </span>
         {error && (
-          <span className="text-destructive block text-xs" role="alert">
+          <span className="block text-xs text-destructive" role="alert">
             {error}
           </span>
         )}

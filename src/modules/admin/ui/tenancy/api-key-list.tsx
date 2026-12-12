@@ -41,7 +41,7 @@ function buildColumns(onRevoke: (row: Row) => void) {
       cell: ({ row }) => (
         <div>
           <p className="font-medium">{row.original.name ?? "Unnamed key"}</p>
-          <p className="text-muted-foreground font-mono text-xs">
+          <p className="font-mono text-xs text-muted-foreground">
             {row.original.start ? `${row.original.start}…` : "—"}
           </p>
         </div>
@@ -73,7 +73,7 @@ function buildColumns(onRevoke: (row: Row) => void) {
             "-"
           )}
           {row.original.creator ? (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-xs text-muted-foreground">
               by{" "}
               <Link
                 className="hover:underline"
@@ -92,7 +92,7 @@ function buildColumns(onRevoke: (row: Row) => void) {
       cell: ({ row }) => (
         <div className="text-sm">
           <p className="tabular-nums">{row.original.requestCount}</p>
-          <p className="text-muted-foreground text-xs">
+          <p className="text-xs text-muted-foreground">
             last {timeAgo(row.original.lastRequest)}
           </p>
         </div>
@@ -104,7 +104,7 @@ function buildColumns(onRevoke: (row: Row) => void) {
     }),
     columnHelper.display({
       cell: ({ row }) => (
-        <span className="text-muted-foreground text-sm">
+        <span className="text-sm text-muted-foreground">
           {row.original.expiresAt ? timeAgo(row.original.expiresAt) : "Never"}
         </span>
       ),

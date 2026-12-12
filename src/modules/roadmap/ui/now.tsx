@@ -17,17 +17,17 @@ export function RoadmapNow({ items }: { items: RoadmapItem[] }) {
         <ul className="grid gap-4 sm:grid-cols-2">
           {items.map((item) => (
             <li
-              className="bg-card/80 ring-foreground/10 relative overflow-hidden rounded-xl p-5 shadow-sm ring-1 backdrop-blur-sm"
+              className="relative overflow-hidden rounded-xl bg-card/80 p-5 shadow-sm ring-1 ring-foreground/10 backdrop-blur-sm"
               key={item.title}
             >
               <div
                 aria-hidden="true"
-                className="from-primary/70 to-primary/0 absolute inset-x-0 top-0 h-0.5 bg-linear-to-r"
+                className="absolute inset-x-0 top-0 h-0.5 bg-linear-to-r from-primary/70 to-primary/0"
               />
-              <p className="text-primary flex items-center gap-2 text-[0.625rem] font-semibold tracking-widest uppercase">
+              <p className="flex items-center gap-2 text-[0.625rem] font-semibold tracking-widest text-primary uppercase">
                 <span aria-hidden="true" className="relative flex size-2">
-                  <span className="bg-primary absolute inline-flex size-full rounded-full opacity-60 motion-safe:animate-ping" />
-                  <span className="bg-primary relative inline-flex size-2 rounded-full" />
+                  <span className="absolute inline-flex size-full rounded-full bg-primary opacity-60 motion-safe:animate-ping" />
+                  <span className="relative inline-flex size-2 rounded-full bg-primary" />
                 </span>
                 In progress
               </p>
@@ -35,7 +35,7 @@ export function RoadmapNow({ items }: { items: RoadmapItem[] }) {
                 <RichTitle title={item.title} />
               </h3>
               {item.note && (
-                <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                   {item.note}
                 </p>
               )}

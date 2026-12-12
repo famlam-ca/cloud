@@ -122,7 +122,7 @@ export function UpdateOrgForm({ onOpenChange, org }: UpdateOrgFormProps) {
                       src={field.value}
                     />
                   ) : (
-                    <span className="size-8 flex items-center justify-center rounded bg-muted">
+                    <span className="flex size-8 items-center justify-center rounded bg-muted">
                       <Icons.logo className="size-6" />
                     </span>
                   )}
@@ -188,7 +188,7 @@ export function UpdateOrgModal({
             children
           ) : (
             <>
-              <span className="flex items-center justify-center size-5 rounded bg-sidebar-primary text-sidebar-primary-foreground">
+              <span className="flex size-5 items-center justify-center rounded bg-sidebar-primary text-sidebar-primary-foreground">
                 <IconDeviceFloppy />
               </span>
               <p className="text-sm text-muted-foreground">

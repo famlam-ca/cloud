@@ -57,7 +57,7 @@ const columns = columnHelper.columns([
           <p className="truncate font-medium group-hover/user:underline">
             {row.original.name}
           </p>
-          <p className="text-muted-foreground truncate text-xs">
+          <p className="truncate text-xs text-muted-foreground">
             {row.original.email}
           </p>
         </div>
@@ -84,7 +84,7 @@ const columns = columnHelper.columns([
   }),
   columnHelper.accessor("createdAt", {
     cell: ({ row }) => (
-      <span className="text-muted-foreground text-sm">
+      <span className="text-sm text-muted-foreground">
         {timeAgo(row.original.createdAt)}
       </span>
     ),

@@ -97,10 +97,10 @@ export function AdminUserDetail({
               <AvatarFallback>{initials(user.name)}</AvatarFallback>
             </Avatar>
             <div className="space-y-1">
-              <h1 className="font-heading truncate text-2xl font-semibold tracking-wider uppercase">
+              <h1 className="truncate font-heading text-2xl font-semibold tracking-wider uppercase">
                 {user.name}
               </h1>
-              <p className="text-muted-foreground truncate text-sm">
+              <p className="truncate text-sm text-muted-foreground">
                 {user.email}
               </p>
               <UserBadges user={user} />
@@ -185,7 +185,7 @@ export function AdminUserDetail({
           </CardHeader>
           <CardContent className="flex flex-col divide-y">
             {user.memberships.length === 0 ? (
-              <p className="text-muted-foreground text-sm">
+              <p className="text-sm text-muted-foreground">
                 Not in any organization.
               </p>
             ) : (
@@ -206,7 +206,7 @@ export function AdminUserDetail({
                         {role.trim()}
                       </Badge>
                     ))}
-                    <span className="text-muted-foreground text-xs">
+                    <span className="text-xs text-muted-foreground">
                       {timeAgo(m.joinedAt)}
                     </span>
                   </div>
@@ -224,11 +224,11 @@ export function AdminUserDetail({
         </CardHeader>
         <CardContent>
           {user.sessionsError ? (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               {user.sessionsError}
             </p>
           ) : user.sessions.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No active sessions.</p>
+            <p className="text-sm text-muted-foreground">No active sessions.</p>
           ) : (
             <div className="rounded-lg border">
               <Table>
@@ -250,7 +250,7 @@ export function AdminUserDetail({
                       <TableCell className="px-3 font-mono text-xs">
                         {s.ipAddress ?? "—"}
                       </TableCell>
-                      <TableCell className="text-muted-foreground hidden max-w-sm truncate px-3 text-xs md:table-cell">
+                      <TableCell className="hidden max-w-sm truncate px-3 text-xs text-muted-foreground md:table-cell">
                         {s.userAgent ?? "—"}
                       </TableCell>
                       <TableCell className="px-3 text-sm">

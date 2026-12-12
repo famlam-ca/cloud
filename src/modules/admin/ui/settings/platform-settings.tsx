@@ -122,10 +122,10 @@ function SettingRow({ setting }: { setting: Setting }) {
             </Badge>
           )}
         </div>
-        <p className="text-muted-foreground max-w-2xl text-sm">
+        <p className="max-w-2xl text-sm text-muted-foreground">
           {config.description}
         </p>
-        <p className="text-muted-foreground font-mono text-[0.65rem]">
+        <p className="font-mono text-[0.65rem] text-muted-foreground">
           {setting.key} · default {display(setting.default)}
         </p>
       </div>

@@ -138,7 +138,7 @@ export function MembersList() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {members.length === 0 ? (
-            <Empty className="bg-muted/40 border border-dashed py-16">
+            <Empty className="border border-dashed bg-muted/40 py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <IconUsers />
@@ -203,7 +203,7 @@ export function MembersList() {
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-muted-foreground text-sm sm:ml-auto">
+                <p className="text-sm text-muted-foreground sm:ml-auto">
                   {isFiltering
                     ? `${filtered.length} of ${plural(members.length, "member")}`
                     : plural(members.length, "member")}
@@ -251,7 +251,7 @@ export function MembersList() {
                     ) : (
                       <TableRow className="hover:bg-transparent">
                         <TableCell colSpan={columns.length}>
-                          <Empty className="bg-muted/40 border border-dashed py-10">
+                          <Empty className="border border-dashed bg-muted/40 py-10">
                             <EmptyHeader>
                               <EmptyMedia variant="icon">
                                 <IconSearch />
@@ -280,7 +280,7 @@ export function MembersList() {
 
               {pageCount > 1 ? (
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-muted-foreground text-sm tabular-nums">
+                  <p className="text-sm text-muted-foreground tabular-nums">
                     {firstRow}–{lastRow} of {filtered.length}
                   </p>
                   <div className="flex items-center gap-2">

@@ -33,7 +33,7 @@ export function buildAllocationColumns(
       cell: ({ row }) => (
         <div>
           <p className="font-mono">{row.original.ipAddress}</p>
-          <p className="text-muted-foreground font-mono text-xs">
+          <p className="font-mono text-xs text-muted-foreground">
             {row.original.macAddress ?? "no MAC"}
           </p>
         </div>
@@ -54,7 +54,7 @@ export function buildAllocationColumns(
             >
               {instance.hostname}
             </Link>
-            <p className="text-muted-foreground text-xs">
+            <p className="text-xs text-muted-foreground">
               {instance.organization.name}
             </p>
           </div>
@@ -92,7 +92,7 @@ export function buildAllocationColumns(
     }),
     columnHelper.accessor("createdAt", {
       cell: ({ row }) => (
-        <span className="text-muted-foreground text-sm">
+        <span className="text-sm text-muted-foreground">
           {timeAgo(row.original.createdAt)}
         </span>
       ),

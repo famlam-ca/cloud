@@ -21,7 +21,7 @@ export function QueryError({
   title?: string
 }) {
   return (
-    <Empty className="bg-card border py-12">
+    <Empty className="border bg-card py-12">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <IconAlertTriangle />

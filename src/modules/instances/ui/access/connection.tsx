@@ -42,12 +42,12 @@ export function InstanceAccessConnection({
   return (
     <Card className="overflow-hidden">
       <CardHeader>
-        <CardTitle className="text-muted-foreground text-sm font-medium">
+        <CardTitle className="text-sm font-medium text-muted-foreground">
           Connect
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="rounded-lg bg-background flex items-center gap-2 border px-3 py-3">
+        <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-3">
           <code className="flex-1 overflow-x-auto font-mono text-sm whitespace-nowrap">
             <span className="text-muted-foreground">ssh -i</span>{" "}
             <span className="text-amber-500">~/.ssh/id_{keyName}</span>
@@ -91,17 +91,17 @@ export function InstanceAccessConnection({
           >
             <IconTerminal /> Open in SSH client
           </Button>
-          <span className="text-muted-foreground text-xs">
+          <span className="text-xs text-muted-foreground">
             Opens your system&apos;s default client, if one is registered
           </span>
         </div>
 
         <Alert variant="warning">
           <IconAlertTriangle />
-          <AlertTitle className="text-foreground/70! text-sm">
+          <AlertTitle className="text-sm text-foreground/70!">
             Before connecting from the command line
           </AlertTitle>
-          <AlertDescription className="text-foreground/60! w-full text-xs">
+          <AlertDescription className="w-full text-xs text-foreground/60!">
             Your key file needs owner-only permissions, or OpenSSH will refuse
             it:{" "}
             <span className="bg-yellow-500/15 p-1 font-mono">

@@ -45,7 +45,7 @@ export function SecurityGroupAttachedInstances({
       </CardHeader>
       <CardContent>
         {instances.length === 0 && hiddenCount === 0 ? (
-          <Empty className="bg-muted/40 border border-dashed py-8">
+          <Empty className="border border-dashed bg-muted/40 py-8">
             <EmptyHeader>
               <EmptyTitle>Not attached</EmptyTitle>
               <EmptyDescription>
@@ -57,7 +57,7 @@ export function SecurityGroupAttachedInstances({
           <div className="-mx-2 flex flex-col">
             {instances.map((instance) => (
               <Item
-                className="hover:bg-muted/50 px-2"
+                className="px-2 hover:bg-muted/50"
                 key={instance.id}
                 render={
                   <Link
@@ -69,7 +69,7 @@ export function SecurityGroupAttachedInstances({
                 }
                 size="sm"
               >
-                <IconServer2 className="text-muted-foreground size-4" />
+                <IconServer2 className="size-4 text-muted-foreground" />
                 <ItemContent>
                   <ItemTitle className="truncate">
                     {instance.hostname}
@@ -79,7 +79,7 @@ export function SecurityGroupAttachedInstances({
               </Item>
             ))}
             {hiddenCount > 0 && (
-              <p className="text-muted-foreground px-2 pt-2 text-sm">
+              <p className="px-2 pt-2 text-sm text-muted-foreground">
                 and {hiddenCount} instance{hiddenCount === 1 ? "" : "s"} you
                 can&apos;t see
               </p>

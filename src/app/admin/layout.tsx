@@ -22,7 +22,7 @@ export default async function Layout({ children }: LayoutProps<"/admin">) {
   return (
     <SidebarProvider>
       <div
-        className="bg-muted dark:bg-background flex min-h-dvh w-full"
+        className="flex min-h-dvh w-full bg-muted dark:bg-background"
         style={
           {
             "--header-height": "3rem",

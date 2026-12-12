@@ -76,7 +76,7 @@ export function DeleteFirewallRuleDialog({
           </ResponsiveDialogMedia>
           <ResponsiveDialogTitle>Delete this rule?</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            <span className="text-foreground font-medium">{summary}</span>
+            <span className="font-medium text-foreground">{summary}</span>
             {rule?.comment ? ` (${rule.comment})` : ""}. Traffic it matched is
             then decided by the rules below it.
           </ResponsiveDialogDescription>

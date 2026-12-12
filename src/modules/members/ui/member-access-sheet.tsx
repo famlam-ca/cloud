@@ -104,7 +104,7 @@ function Section({
       <div className="flex items-start justify-between gap-4 border-b pb-3">
         <div className="space-y-1">
           <h3 className="text-base font-semibold">{title}</h3>
-          <p className="text-muted-foreground text-sm leading-relaxed">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             {description}
           </p>
         </div>
@@ -121,7 +121,7 @@ function Section({
 
 function Row({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-lg bg-muted/20 flex items-start gap-3 border px-4 py-3 sm:items-center">
+    <div className="flex items-start gap-3 rounded-lg border bg-muted/20 px-4 py-3 sm:items-center">
       {children}
     </div>
   )
@@ -256,7 +256,7 @@ function AddRoleForm({
 
   if (assignable.length === 0) {
     return (
-      <p className="text-muted-foreground px-1 text-sm">
+      <p className="px-1 text-sm text-muted-foreground">
         No additional roles are available to assign.
       </p>
     )
@@ -265,7 +265,7 @@ function AddRoleForm({
   return (
     <form
       aria-label="Assign an additional role"
-      className="rounded-lg @container/role-form space-y-4 border border-dashed bg-muted/20 p-4"
+      className="@container/role-form space-y-4 rounded-lg border border-dashed bg-muted/20 p-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (!role) return
@@ -392,7 +392,7 @@ function AddOverrideForm({
   return (
     <form
       aria-label="Set a permission override"
-      className="rounded-lg @container/override-form space-y-4 border border-dashed bg-muted/20 p-4"
+      className="@container/override-form space-y-4 rounded-lg border border-dashed bg-muted/20 p-4"
       onSubmit={(e) => {
         e.preventDefault()
         const selected = options.find((key) => key === permission)
@@ -413,7 +413,7 @@ function AddOverrideForm({
           </FieldLegend>
           <RadioGroup
             aria-labelledby={effectLabelId}
-            className="grid grid-cols-2 gap-2 data"
+            className="data grid grid-cols-2 gap-2"
             onValueChange={(value) => {
               if (value === "allow" || value === "deny") setEffect(value)
             }}
@@ -673,7 +673,7 @@ function MemberAccess({
   return (
     <>
       <SheetHeader className="border-b px-6 py-5 pr-16 sm:px-8 sm:py-6">
-        <SheetTitle className="text-xl normal-case tracking-normal">
+        <SheetTitle className="text-xl tracking-normal normal-case">
           {member.name}
         </SheetTitle>
         <SheetDescription>
@@ -694,7 +694,7 @@ function MemberAccess({
             </div>
           ) : isError ? (
             <div
-              className="rounded-lg space-y-3 border border-destructive/30 bg-destructive/5 p-4"
+              className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4"
               role="alert"
             >
               <p className="text-sm font-medium">
@@ -710,7 +710,7 @@ function MemberAccess({
               </Button>
             </div>
           ) : !data ? (
-            <p className="text-muted-foreground text-sm">
+            <p className="text-sm text-muted-foreground">
               Access details are unavailable.
             </p>
           ) : (
@@ -729,7 +729,7 @@ function MemberAccess({
                     <span className="font-medium">
                       {memberRoleLabel(member.role)}
                     </span>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-xs text-muted-foreground">
                       Organization baseline · applies everywhere
                     </p>
                   </div>
@@ -739,7 +739,7 @@ function MemberAccess({
                 </Row>
 
                 {data.bindings.length === 0 ? (
-                  <p className="text-muted-foreground px-1 text-sm">
+                  <p className="px-1 text-sm text-muted-foreground">
                     No additional roles assigned.
                   </p>
                 ) : null}
@@ -750,7 +750,7 @@ function MemberAccess({
                       <span className="font-medium">
                         {labelFor(binding.role)}
                       </span>
-                      <p className="text-muted-foreground text-xs leading-relaxed wrap-break-word">
+                      <p className="text-xs leading-relaxed wrap-break-word text-muted-foreground">
                         {binding.instanceId
                           ? `On ${binding.instanceHostname ?? "a removed instance"}`
                           : "Whole organization"}
@@ -785,7 +785,7 @@ function MemberAccess({
                 title="Overrides"
               >
                 {data.overrides.length === 0 ? (
-                  <p className="text-muted-foreground px-1 text-sm">
+                  <p className="px-1 text-sm text-muted-foreground">
                     No permission overrides.
                   </p>
                 ) : null}
@@ -807,7 +807,7 @@ function MemberAccess({
                           {permissionLabel(override.permission)}
                         </span>
                       </div>
-                      <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-line wrap-break-word">
+                      <p className="text-xs leading-relaxed wrap-break-word whitespace-pre-line text-muted-foreground">
                         {override.instanceId
                           ? `On ${override.instanceHostname ?? "a removed instance"}`
                           : "Whole organization"}
@@ -845,7 +845,7 @@ function MemberAccess({
                 title="Effective access"
               >
                 {data.effective.length === 0 ? (
-                  <p className="rounded-lg text-muted-foreground border border-dashed px-3 py-4 text-sm">
+                  <p className="rounded-lg border border-dashed px-3 py-4 text-sm text-muted-foreground">
                     Nothing organization-wide.
                   </p>
                 ) : (
@@ -875,7 +875,7 @@ function MemberAccess({
                             >
                               <IconCheck
                                 aria-hidden="true"
-                                className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
                               />
                               <span>{permissionLabel(key)}</span>
                             </li>
