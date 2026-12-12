@@ -1,49 +1,77 @@
 "use client"
 
+import { IconAlertTriangle, IconRefresh } from "@tabler/icons-react"
 import * as React from "react"
 
+import {
+  Alert,
+  AlertAction,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Card,
+  CardAction,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card"
+import { Spinner } from "@/components/ui/spinner"
 import { FIREWALL_RULE_PRIORITY_STEP } from "@/constants/app"
 import { api } from "@/lib/api/client"
 import { useDebouncedReorder } from "@/modules/instances/hooks/use-debounced-reorder"
 import type { InstanceFirewallRule } from "@/modules/instances/schemas/firewall-rule"
 
-import { DEFAULT_NEW_FIREWALL_RULE, FirewallRuleEditor } from "./rule-editor"
+import { FirewallRuleEditor } from "./rule-editor"
 import {
   FirewallSyncStatusBadge,
   pendingSyncRefetchInterval,
 } from "./sync-status-badge"
 
-function InstanceFirewallSyncStatus({
-  canWrite,
+/** Shown in the card when the last sync to Proxmox failed, with a retry. */
+function FirewallSyncFailed({
+  canRetry,
   instanceId,
+  syncError,
 }: {
-  canWrite: boolean
+  canRetry: boolean
   instanceId: string
+  syncError: string | null
 }) {
   const utils = api.useUtils()
-
-  const { data } = api.instance.firewallStatus.useQuery(
-    { instanceId },
-    {
-      refetchInterval: (query) =>
-        pendingSyncRefetchInterval(query.state.data?.firewallSyncStatus),
-    },
-  )
-
   const retry = api.firewallRule.retrySync.useMutation({
-    onSuccess() {
+    onSettled() {
       void utils.instance.firewallStatus.invalidate({ instanceId })
     },
   })
 
-  if (!data) return null
-
   return (
-    <FirewallSyncStatusBadge
-      onRetry={canWrite ? () => retry.mutate({ instanceId }) : undefined}
-      retrying={retry.isPending}
-      status={data.firewallSyncStatus}
-    />
+    <div className="px-(--card-spacing)">
+      <Alert variant="destructive">
+        <IconAlertTriangle />
+        <AlertTitle>The rules could not be applied</AlertTitle>
+        <AlertDescription>
+          {retry.error
+            ? `Couldn't retry: ${retry.error.message}`
+            : (syncError ??
+              "The firewall did not accept the last change. The rules shown here may not be in effect yet.")}
+        </AlertDescription>
+        {canRetry && (
+          <AlertAction>
+            <Button
+              disabled={retry.isPending}
+              onClick={() => retry.mutate({ instanceId })}
+              size="xs"
+              variant="outline"
+            >
+              {retry.isPending ? <Spinner /> : <IconRefresh />}
+              {retry.isPending ? "Retrying…" : "Retry"}
+            </Button>
+          </AlertAction>
+        )}
+      </Alert>
+    </div>
   )
 }
 
@@ -53,117 +81,66 @@ export function InstanceFirewallConfigurator({
   instanceId: string
 }) {
   const utils = api.useUtils()
+  const key = { instanceId }
 
-  const [rules] = api.firewallRule.list.useSuspenseQuery({ instanceId })
-  const [access] = api.access.forInstance.useSuspenseQuery({ instanceId })
+  const [rules] = api.firewallRule.list.useSuspenseQuery(key)
+  const [access] = api.access.forInstance.useSuspenseQuery(key)
+  const [status] = api.instance.firewallStatus.useSuspenseQuery(key, {
+    refetchInterval: (query) =>
+      pendingSyncRefetchInterval(query.state.data?.firewallSyncStatus),
+  })
   const canWrite = access.permissions.includes("firewall:write")
 
-  // The last failed change, shown above the rules and cleared on the next try.
-  const [error, setError] = React.useState<string | null>(null)
+  // The last failed reorder, shown above the rules and cleared on the next try.
+  const [reorderError, setReorderError] = React.useState<string | null>(null)
 
-  function fail(what: string, err: { message: string }) {
-    console.error(`Failed to ${what} firewall rule:`, err)
-    setError(`Couldn't ${what} the rule: ${err.message}`)
-  }
-
-  function settle() {
-    void utils.firewallRule.list.invalidate({ instanceId })
-    void utils.instance.firewallStatus.invalidate({ instanceId })
+  // Returned from the mutation callbacks so `mutateAsync` resolves only once
+  // the list shows the change: the dialogs close onto the updated rules.
+  function refresh() {
+    return Promise.all([
+      utils.firewallRule.list.invalidate(key),
+      utils.instance.firewallStatus.invalidate(key),
+    ])
   }
 
   function rollback(prevData: InstanceFirewallRule[] | undefined) {
-    if (prevData) utils.firewallRule.list.setData({ instanceId }, prevData)
+    if (prevData) utils.firewallRule.list.setData(key, prevData)
   }
 
+  const create = api.firewallRule.create.useMutation({ onSuccess: refresh })
+  const remove = api.firewallRule.delete.useMutation({ onSuccess: refresh })
   const update = api.firewallRule.update.useMutation({
     // oxlint-disable perfectionist/sort-objects -- onMutate must appear before onError for TContext inference
     async onMutate(patch) {
-      setError(null)
-      void utils.firewallRule.list.cancel({ instanceId })
-      const prevData = utils.firewallRule.list.getData({ instanceId })
-
-      utils.firewallRule.list.setData({ instanceId }, (old) =>
+      await utils.firewallRule.list.cancel(key)
+      const prevData = utils.firewallRule.list.getData(key)
+      utils.firewallRule.list.setData(key, (old) =>
         old?.map((rule) =>
           rule.id === patch.id ? { ...rule, ...patch } : rule,
         ),
       )
-
       return { prevData }
     },
-    onError(error, _patch, ctx) {
+    onError(_error, _patch, ctx) {
       rollback(ctx?.prevData)
-      fail("update", error)
     },
-    onSettled: settle,
-  })
-  const remove = api.firewallRule.delete.useMutation({
-    async onMutate({ id }) {
-      setError(null)
-      void utils.firewallRule.list.cancel({ instanceId })
-      const prevData = utils.firewallRule.list.getData({ instanceId })
-
-      utils.firewallRule.list.setData({ instanceId }, (old) =>
-        old?.filter((rule) => rule.id !== id),
-      )
-
-      return { prevData }
-    },
-    onError(error, _input, ctx) {
-      rollback(ctx?.prevData)
-      fail("remove", error)
-    },
-    onSettled: settle,
-  })
-  const create = api.firewallRule.create.useMutation({
-    async onMutate(input) {
-      setError(null)
-      void utils.firewallRule.list.cancel({ instanceId })
-      const prevData = utils.firewallRule.list.getData({ instanceId })
-
-      const optimisticRule: InstanceFirewallRule = {
-        action: input.action,
-        comment: input.comment ?? null,
-        enabled: input.enabled ?? true,
-        id: `optimistic-${crypto.randomUUID()}`,
-        instanceId,
-        portRange: input.portRange ?? null,
-        priority:
-          input.priority ??
-          (prevData?.[prevData.length - 1]?.priority ?? 0) +
-            FIREWALL_RULE_PRIORITY_STEP,
-        protocol: input.protocol,
-        sourceCidr: input.sourceCidr ?? null,
-        sourceType: input.sourceType,
-      }
-
-      utils.firewallRule.list.setData({ instanceId }, (old) => [
-        ...(old ?? []),
-        optimisticRule,
-      ])
-
-      return { prevData }
-    },
-    onError(error, _input, ctx) {
-      rollback(ctx?.prevData)
-      fail("create", error)
-    },
-    onSettled: settle,
+    onSettled: refresh,
     // oxlint-enable perfectionist/sort-objects
   })
   const reorder = api.firewallRule.reorder.useMutation({
     onError(error) {
-      fail("reorder", error)
+      setReorderError(`Couldn't reorder the rules: ${error.message}`)
     },
-    onSettled: settle,
+    onSettled: refresh,
   })
 
   const debouncedReorder = useDebouncedReorder({
     apply(orderedIds) {
-      setError(null)
-      void utils.firewallRule.list.cancel({ instanceId })
-      const prevData = utils.firewallRule.list.getData({ instanceId })
+      setReorderError(null)
+      void utils.firewallRule.list.cancel(key)
+      const prevData = utils.firewallRule.list.getData(key)
 
-      utils.firewallRule.list.setData({ instanceId }, (old) => {
+      utils.firewallRule.list.setData(key, (old) => {
         if (!old) return old
         const byId = new Map(old.map((rule) => [rule.id, rule]))
         return orderedIds
@@ -187,27 +164,37 @@ export function InstanceFirewallConfigurator({
   })
 
   return (
-    <div className="space-y-4">
-      <div className="mb-8 flex items-center">
-        <InstanceFirewallSyncStatus
-          canWrite={canWrite}
+    <Card size="sm">
+      <CardHeader>
+        <CardTitle>Rules</CardTitle>
+        <CardDescription>
+          Checked top to bottom; the first rule that matches decides.
+        </CardDescription>
+        <CardAction>
+          <FirewallSyncStatusBadge status={status.firewallSyncStatus} />
+        </CardAction>
+      </CardHeader>
+
+      {status.firewallSyncStatus === "failed" && (
+        <FirewallSyncFailed
+          canRetry={canWrite}
           instanceId={instanceId}
+          syncError={status.firewallSyncError}
         />
-      </div>
+      )}
 
       <FirewallRuleEditor
         dndId={`instance-firewall-${instanceId}`}
-        error={error}
-        onCreate={() =>
-          // No priority: the server appends after the last rule.
-          create.mutate({ ...DEFAULT_NEW_FIREWALL_RULE, instanceId })
-        }
-        onDelete={(id) => remove.mutate({ id })}
+        emptyDescription="Without rules of its own, this instance only lets in what its security groups allow and traffic from your organization's other instances."
+        error={reorderError}
+        // No priority: the server appends after the last rule.
+        onCreate={(fields) => create.mutateAsync({ ...fields, instanceId })}
+        onDelete={(id) => remove.mutateAsync({ id })}
         onReorder={debouncedReorder}
-        onUpdate={(id, patch) => update.mutate({ id, ...patch })}
+        onUpdate={(id, patch) => update.mutateAsync({ id, ...patch })}
         readOnly={!canWrite}
         rules={rules}
       />
-    </div>
+    </Card>
   )
 }

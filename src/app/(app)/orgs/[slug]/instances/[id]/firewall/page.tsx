@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 
-import { Card, CardContent } from "@/components/ui/card"
 import { HydrateClient, api } from "@/lib/api/server"
 import { InstanceFirewallConfigurator } from "@/modules/instances/ui/firewall/configurator"
 import { AttachedSecurityGroups } from "@/modules/security-groups/ui/attachments/attached-security-groups"
@@ -42,11 +41,7 @@ export default async function Page({
   return (
     <HydrateClient>
       <div className="flex flex-col gap-6">
-        <Card>
-          <CardContent>
-            <InstanceFirewallConfigurator instanceId={instanceId} />
-          </CardContent>
-        </Card>
+        <InstanceFirewallConfigurator instanceId={instanceId} />
         <AttachedSecurityGroups instanceId={instanceId} slug={slug} />
       </div>
     </HydrateClient>

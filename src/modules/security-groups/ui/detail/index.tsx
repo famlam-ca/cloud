@@ -4,7 +4,6 @@ import { PageBody, PageHeader } from "@/components/page-header"
 import {
   Card,
   CardAction,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -52,9 +51,7 @@ export function SecurityGroupDetail({
           <CardHeader>
             <CardTitle>Rules</CardTitle>
             <CardDescription>
-              Checked top to bottom; the first rule that matches decides. On an
-              instance they come after its own rules and before the platform
-              rules.
+              Checked top to bottom; the first rule that matches decides.
             </CardDescription>
             <CardAction>
               <SecurityGroupSyncStatus
@@ -63,12 +60,7 @@ export function SecurityGroupDetail({
               />
             </CardAction>
           </CardHeader>
-          <CardContent>
-            <SecurityGroupRules
-              canEdit={canUpdate}
-              securityGroupId={group.id}
-            />
-          </CardContent>
+          <SecurityGroupRules canEdit={canUpdate} securityGroupId={group.id} />
         </Card>
 
         <div className="flex flex-col gap-6">
