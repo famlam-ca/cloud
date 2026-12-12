@@ -7,8 +7,9 @@ export type DB = PostgresJsDatabase<typeof schema> & {
   $client: postgres.Sql<Record<string, never>>
 }
 
-export function isUniqueConstraintError(
+function isConstraintError(
   error: unknown,
+  code: string,
   constraintName: string,
 ): boolean {
   let current: unknown = error
@@ -16,7 +17,7 @@ export function isUniqueConstraintError(
   while (typeof current === "object" && current !== null) {
     if (
       "code" in current &&
-      current.code === "23505" &&
+      current.code === code &&
       "constraint_name" in current &&
       current.constraint_name === constraintName
     ) {
@@ -27,4 +28,18 @@ export function isUniqueConstraintError(
   }
 
   return false
+}
+
+export function isUniqueConstraintError(
+  error: unknown,
+  constraintName: string,
+): boolean {
+  return isConstraintError(error, "23505", constraintName)
+}
+
+export function isForeignKeyViolationError(
+  error: unknown,
+  constraintName: string,
+): boolean {
+  return isConstraintError(error, "23503", constraintName)
 }
