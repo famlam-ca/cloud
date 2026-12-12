@@ -31,6 +31,7 @@ export function resourceLabel(resource: string): string {
     audit: "Audit log",
     firewall: "Firewall",
     instance: "Instances",
+    securityGroup: "Security groups",
     sshKey: "SSH keys",
     usage: "Usage",
   }
