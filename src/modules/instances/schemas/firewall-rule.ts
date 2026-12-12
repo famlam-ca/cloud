@@ -20,23 +20,51 @@ export const selectInstanceFirewallRuleSchema = createSelectSchema(
   instanceFirewallRuleSchemaConstraints,
 )
 
+export const firewallRuleFieldsSchema = selectInstanceFirewallRuleSchema.pick({
+  action: true,
+  comment: true,
+  enabled: true,
+  portRange: true,
+  protocol: true,
+  sourceCidr: true,
+  sourceType: true,
+})
+
+export type FirewallRuleFields = z.infer<typeof firewallRuleFieldsSchema>
+
+/** A rule as the rule editor shows it: its fields plus its id and position. */
+export type EditableFirewallRule = FirewallRuleFields & {
+  id: string
+  priority: number
+}
+
+/** Require `sourceCidr` when `sourceType` is "cidr". */
+export function refineSourcePair(
+  val: {
+    sourceCidr?: string | null
+    sourceType: FirewallRuleSourceTypeEnum
+  },
+  ctx: z.RefinementCtx,
+) {
+  const error = validateSourcePair(val.sourceType, val.sourceCidr)
+  if (error) {
+    ctx.addIssue({
+      code: "custom",
+      message: error,
+      path: ["sourceCidr"],
+    })
+  }
+}
+
 export const createInstanceFirewallRuleSchema = insertInstanceFirewallRuleSchema
   .omit({
     createdAt: true,
     id: true,
     updatedAt: true,
   })
-  // require sourceCidr when sourceType is "cidr"
-  .superRefine((val, ctx) => {
-    const error = validateSourcePair(val.sourceType, val.sourceCidr)
-    if (error) {
-      ctx.addIssue({
-        code: "custom",
-        message: error,
-        path: ["sourceCidr"],
-      })
-    }
-  })
+  // without a priority the rule goes after the last one
+  .partial({ priority: true })
+  .superRefine(refineSourcePair)
 
 export type FirewallRuleSourceTypeEnum =
   (typeof firewallRuleSourceTypeEnum.enumValues)[number]

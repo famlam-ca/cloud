@@ -24,6 +24,10 @@ import {
   PROVISION_QUEUE_KEY,
   getProvisionQueue,
 } from "@/modules/instances/queues/provision-queue"
+import {
+  SECURITY_GROUP_SYNC_QUEUE_KEY,
+  getSecurityGroupSyncQueue,
+} from "@/modules/security-groups/queues/security-group-sync-queue"
 
 /** Every BullMQ queue the admin panel can inspect, keyed by a stable slug. */
 export const QUEUES = {
@@ -62,6 +66,12 @@ export const QUEUES = {
     get: getProvisionQueue,
     label: "Provisioning",
     name: PROVISION_QUEUE_KEY,
+  },
+  "security-group-sync": {
+    description: "Pushes security group rules to Proxmox",
+    get: getSecurityGroupSyncQueue,
+    label: "Security group sync",
+    name: SECURITY_GROUP_SYNC_QUEUE_KEY,
   },
 } satisfies Record<
   string,

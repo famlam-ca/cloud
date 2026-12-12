@@ -1,12 +1,15 @@
 import type { Proxmox } from "proxmox-api"
 
 import { env } from "@/env"
-import { isProxmoxNotFoundError } from "@/lib/proxmox"
-import type { InstanceFirewallRule } from "@/modules/instances/schemas/firewall-rule"
+import {
+  isProxmoxAlreadyExistsError,
+  isProxmoxNotFoundError,
+} from "@/lib/proxmox"
+import type { FirewallRuleFields } from "@/modules/instances/schemas/firewall-rule"
 
 const PROXMOX_DEFAULT_NODE = env.PROXMOX_NODE
 
-export interface ProxmoxFirewallRuleInput {
+export interface ProxmoxDirectionalRuleInput {
   action: "ACCEPT" | "DROP"
   comment?: string
   dest?: string
@@ -17,6 +20,21 @@ export interface ProxmoxFirewallRuleInput {
   type: "in" | "out"
 }
 
+/**
+ * A VM rule that jumps into a cluster security group.
+ * Proxmox puts the group's name in `action`.
+ */
+export interface ProxmoxGroupRuleInput {
+  action: string
+  comment?: string
+  enable: 0 | 1
+  type: "group"
+}
+
+export type ProxmoxFirewallRuleInput =
+  | ProxmoxDirectionalRuleInput
+  | ProxmoxGroupRuleInput
+
 interface PlatformRulesInput {
   adminCidr: string
   internetAccess: boolean
@@ -24,16 +42,20 @@ interface PlatformRulesInput {
   subnetCidr: string // cloud network
 }
 
+export function orgIpsetName(organizationId: string) {
+  return `org_${organizationId.toLowerCase()}`
+}
+
 export function buildPlatformRules({
   adminCidr,
   internetAccess,
   organizationId,
   subnetCidr,
-}: PlatformRulesInput): ProxmoxFirewallRuleInput[] {
+}: PlatformRulesInput): ProxmoxDirectionalRuleInput[] {
   const orgId = organizationId.toLowerCase()
-  const ipsetName = `org_${orgId}`
+  const ipsetName = orgIpsetName(organizationId)
 
-  const internetAccessRules: ProxmoxFirewallRuleInput[] = [
+  const internetAccessRules: ProxmoxDirectionalRuleInput[] = [
     {
       action: "ACCEPT",
       comment: `Allow outbound to organization ${orgId}`,
@@ -58,7 +80,7 @@ export function buildPlatformRules({
     },
   ]
 
-  const platformRules: ProxmoxFirewallRuleInput[] = [
+  const platformRules: ProxmoxDirectionalRuleInput[] = [
     {
       action: "ACCEPT",
       comment: "Platform operator SSH access",
@@ -88,15 +110,16 @@ export function buildPlatformRules({
   return platformRules
 }
 
+/** An instance or security group rule as Proxmox expects it. */
 export function toProxmoxRule(
-  rule: InstanceFirewallRule,
+  rule: FirewallRuleFields,
   context: { organizationId: string },
-): ProxmoxFirewallRuleInput {
+): ProxmoxDirectionalRuleInput {
   const source =
     rule.sourceType === "cidr"
       ? (rule.sourceCidr ?? undefined)
       : rule.sourceType === "org"
-        ? `+org_${context.organizationId.toLowerCase()}`
+        ? `+${orgIpsetName(context.organizationId)}`
         : undefined
 
   return {
@@ -110,6 +133,68 @@ export function toProxmoxRule(
   }
 }
 
+/**
+ * A Proxmox rule list: a VM's rules or a cluster security group's rules. Both
+ * endpoints behave the same, because Proxmox serves them from one rules class.
+ */
+export interface ProxmoxRuleTarget {
+  create(rule: ProxmoxFirewallRuleInput): Promise<unknown>
+  list(): Promise<{ pos: number }[]>
+  remove(pos: number): Promise<unknown>
+}
+
+export function vmRuleTarget(
+  proxmox: Proxmox.Api,
+  vmid: number,
+): ProxmoxRuleTarget {
+  const rules = () =>
+    proxmox.nodes.$(PROXMOX_DEFAULT_NODE).qemu.$(vmid).firewall.rules
+  return {
+    create: (rule) => rules().$post(rule),
+    list: () => rules().$get(),
+    remove: (pos) => rules().$(String(pos)).$delete(),
+  }
+}
+
+export function securityGroupRuleTarget(
+  proxmox: Proxmox.Api,
+  group: string,
+): ProxmoxRuleTarget {
+  const rules = () => proxmox.cluster.firewall.groups.$(group)
+  return {
+    create: (rule) => rules().$post(rule),
+    list: () => rules().$get(),
+    remove: (pos) => rules().$(String(pos)).$delete(),
+  }
+}
+
+/**
+ * Replace every rule of `target` with `rules`, in that order.
+ *
+ * Proxmox quirks:
+ * - Deleting a rule shifts the positions after it, so delete from the highest
+ *   `pos` down.
+ * - POST inserts at position 0 and ignores `pos`, so post in reverse.
+ */
+export async function replaceRules(
+  target: ProxmoxRuleTarget,
+  rules: readonly ProxmoxFirewallRuleInput[],
+) {
+  const existingRules = await target.list()
+
+  const byDescendingPos = [...existingRules].sort((a, b) => b.pos - a.pos)
+
+  for (const rule of byDescendingPos) {
+    await target.remove(rule.pos).catch((e: unknown) => {
+      if (!isProxmoxNotFoundError(e)) throw e
+    })
+  }
+
+  for (const rule of [...rules].reverse()) {
+    await target.create(rule)
+  }
+}
+
 export async function replaceProxmoxRules(
   proxmox: Proxmox.Api,
   data: {
@@ -117,29 +202,21 @@ export async function replaceProxmoxRules(
     vmid: number
   },
 ) {
-  const existingRules = await proxmox.nodes
-    .$(PROXMOX_DEFAULT_NODE)
-    .qemu.$(data.vmid)
-    .firewall.rules.$get()
+  await replaceRules(vmRuleTarget(proxmox, data.vmid), data.rules)
+}
 
-  const byDescendingPos = [...existingRules].sort((a, b) => b.pos - a.pos)
-
-  for (const rule of byDescendingPos) {
-    await proxmox.nodes
-      .$(PROXMOX_DEFAULT_NODE)
-      .qemu.$(data.vmid)
-      .firewall.rules.$(String(rule.pos))
-      .$delete()
-      .catch((e) => {
-        if (!isProxmoxNotFoundError(e)) throw e
-      })
-  }
-
-  for (const rule of [...data.rules].reverse()) {
-    await proxmox.nodes
-      .$(PROXMOX_DEFAULT_NODE)
-      .qemu.$(data.vmid)
-      .firewall.rules.$post(rule)
+/** Create orgs's IPSet if it does not exist yet. */
+export async function ensureOrgIpset(
+  proxmox: Proxmox.Api,
+  organizationId: string,
+) {
+  try {
+    await proxmox.cluster.firewall.ipset.$post({
+      comment: organizationId.toLowerCase(),
+      name: orgIpsetName(organizationId),
+    })
+  } catch (error) {
+    if (!isProxmoxAlreadyExistsError(error)) throw error
   }
 }
 
