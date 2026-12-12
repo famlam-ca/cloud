@@ -1,7 +1,7 @@
 import { openapi } from "@orpc/openapi"
 import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
-import { and, desc, eq, gt, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gt, ilike, or, sql } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
@@ -37,6 +37,20 @@ const pendingInvitationSchema = z.object({
   inviterName: z.string().nullable(),
   role: z.string(),
 })
+
+const inviteeSuggestionSchema = z.object({
+  email: z.string(),
+  id: z.string(),
+  image: z.string().nullable(),
+  name: z.string(),
+})
+
+const SUGGESTION_LIMIT = 8
+
+/** Escapes `%`, `_` and `\` so user input matches literally in LIKE. */
+function escapeLike(value: string) {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`)
+}
 
 const myInvitationSchema = z.object({
   expiresAt: z.date(),
@@ -428,6 +442,68 @@ export const invitationRouter = createTRPCRouter({
         .orderBy(desc(invitationTable.createdAt))
 
       return rows.map((row) => ({ ...row, role: roleLabel(row.role) }))
+    }),
+
+  searchUsers: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "GET",
+          path: "/invitation/search-users",
+          summary:
+            "Suggest existing users to invite by name or email, excluding members and pending invitees",
+          tags: ["Invitations"],
+        }),
+      ),
+    )
+    .input(z.object({ query: z.string().trim().min(2).max(100) }))
+    .output(z.array(inviteeSuggestionSchema))
+    .query(async ({ ctx, input }) => {
+      await assertCan({
+        organizationId: ctx.organizationId,
+        permission: "access:invite",
+        userId: ctx.session.session.userId,
+      })
+
+      const query = input.query.toLowerCase()
+      const contains = `%${escapeLike(query)}%`
+      const startsWith = `${escapeLike(query)}%`
+
+      return ctx.db
+        .select({
+          email: userTable.email,
+          id: userTable.id,
+          image: userTable.image,
+          name: userTable.name,
+        })
+        .from(userTable)
+        .where(
+          and(
+            or(
+              ilike(userTable.email, contains),
+              ilike(userTable.name, contains),
+            ),
+            sql`${userTable.banned} is not true`,
+            sql`not exists (
+              select 1 from ${organizationMemberTable}
+              where ${organizationMemberTable.organizationId} = ${ctx.organizationId}
+                and ${organizationMemberTable.userId} = ${userTable.id}
+            )`,
+            sql`not exists (
+              select 1 from ${invitationTable}
+              where ${invitationTable.organizationId} = ${ctx.organizationId}
+                and lower(${invitationTable.email}) = lower(${userTable.email})
+                and ${invitationTable.status} = 'pending'
+                and ${invitationTable.expiresAt} > now()
+            )`,
+          ),
+        )
+        .orderBy(
+          sql`lower(${userTable.email}) = ${query} desc`,
+          sql`(lower(${userTable.email}) like ${startsWith} or lower(${userTable.name}) like ${startsWith}) desc`,
+          asc(userTable.name),
+        )
+        .limit(SUGGESTION_LIMIT)
     }),
 })
 
