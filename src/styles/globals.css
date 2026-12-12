@@ -171,7 +171,7 @@
     @apply bg-background text-foreground;
   }
   html {
-    @apply font-sans;
+    @apply overscroll-y-none scroll-smooth font-sans;
   }
   :root {
     --font-heading: var(--font-source-code-pro);
