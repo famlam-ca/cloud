@@ -96,11 +96,6 @@ export function InstanceStatusBadge({
   )
 }
 
-/**
- * OS logo tile, hostname and OS name. The hostname link stretches over the
- * whole row (`after:absolute`), so the row's parent must be `relative`;
- * interactive cells opt out with `relative z-10`.
- */
 export function InstanceIdentity({
   instance,
   slug,
@@ -110,16 +105,12 @@ export function InstanceIdentity({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="bg-muted relative flex size-10 shrink-0 items-center justify-center rounded-lg">
+      <span className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-lg">
         <IconSlot
           className="size-5"
           icon={getOperatingSystemFamilyIcon(
             instance.operatingSystem?.release.family,
           )}
-        />
-        <StatusDot
-          className="ring-card absolute -right-0.5 -bottom-0.5 size-2.5 ring-2"
-          status={instance.status}
         />
       </span>
       <div>
