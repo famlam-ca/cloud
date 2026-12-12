@@ -104,15 +104,15 @@ function OrgInfo({ org, showControls = false }: OrgSwitcherProps) {
     <div className="relative flex w-full items-center gap-3">
       <Avatar className="after:border-foreground/5">
         <AvatarImage alt={org.name} src={org.logo || undefined} />
-        <AvatarFallback className="bg-primary/10 text-primary! font-heading font-semibold uppercase">
+        <AvatarFallback className="bg-primary/10 text-primary font-heading font-semibold uppercase">
           {org.name.charAt(0)}
         </AvatarFallback>
       </Avatar>
       <div className="flex flex-1 flex-col gap-1 leading-none normal-case tracking-normal">
-        <span className="text-foreground! block truncate text-sm font-medium">
+        <span className="text-foreground block truncate text-sm font-medium">
           {org.name}
         </span>
-        <span className="text-muted-foreground! block truncate text-xs font-normal">
+        <span className="text-muted-foreground block truncate text-xs font-normal">
           {org.slug}
         </span>
       </div>
