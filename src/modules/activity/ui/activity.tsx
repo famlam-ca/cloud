@@ -79,11 +79,10 @@ export function ActivityCard({
         </CardTitle>
         <CardAction className="self-center">
           <Button
-            className="px-0"
             nativeButton={false}
             render={<Link href={activityPath} />}
             size="sm"
-            variant="link"
+            variant="ghost"
           >
             View all <IconChevronRight />
           </Button>
