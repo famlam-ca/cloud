@@ -11,7 +11,6 @@ import type { Route } from "next"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import type * as React from "react"
-import { toast } from "sonner"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Spinner } from "@/components/ui/spinner"
@@ -55,14 +54,12 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
     api.instance.toggleInternetAccess.useMutation({
       onError(error) {
         console.error("Error toggling internet access:", error)
-        toast.error("Failed to toggle internet access", {
-          description: error.message,
-        })
       },
       onSuccess(data) {
         utils.instance.get.setData({ id: data.id }, (old) =>
           old ? { ...old, internetAccess: data.internetAccess } : old,
         )
+        void utils.instance.firewallStatus.invalidate({ instanceId: data.id })
         void utils.activity.list.invalidate({
           instanceId: data.id,
           scope: "instance",
@@ -118,6 +115,11 @@ export function InstanceOptions({ instanceId }: { instanceId: string }) {
               : "Outbound traffic to the internet is blocked."
           }
           disabled={!canUpdate}
+          error={
+            toggleInternetAccessMutation.error
+              ? `Could not change internet access: ${toggleInternetAccessMutation.error.message}`
+              : undefined
+          }
           icon={IconWorld}
           id={`${instance.id}-internet`}
           onCheckedChange={() =>
@@ -135,6 +137,7 @@ function OptionRow({
   checked,
   description,
   disabled = false,
+  error,
   icon: OptionIcon,
   id,
   onCheckedChange,
@@ -144,6 +147,7 @@ function OptionRow({
   checked: boolean
   description: React.ReactNode
   disabled?: boolean
+  error?: string
   icon: Icon
   id: string
   onCheckedChange: (checked: boolean) => void
@@ -160,6 +164,11 @@ function OptionRow({
         <span className="text-muted-foreground block text-xs">
           {description}
         </span>
+        {error && (
+          <span className="text-destructive block text-xs" role="alert">
+            {error}
+          </span>
+        )}
       </label>
       {pending && <Spinner />}
       <Switch
