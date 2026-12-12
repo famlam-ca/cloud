@@ -2,58 +2,43 @@
 
 import * as React from "react"
 
-import { FIREWALL_RULE_PRIORITY_STEP } from "@/constants/app"
-import { api } from "@/lib/api/client"
-import type { InstanceFirewallRule } from "@/modules/instances/schemas/firewall-rule"
+/**
+ * Reorder with an immediate optimistic update and a debounced save.
+ *
+ * - `apply` updates the cache right away and returns a snapshot to restore if
+ *   saving fails. Only the snapshot from the first move of a burst is kept, so
+ *   a failed save rolls the whole burst back.
+ * - `commit` saves the final order once moves stop for `delay` ms.
+ */
+export function useDebouncedReorder<TSnapshot>(options: {
+  apply: (orderedIds: string[]) => TSnapshot
+  commit: (orderedIds: string[], snapshot: TSnapshot) => void
+  delay?: number
+}) {
+  const { delay = 400 } = options
 
-export function useDebouncedReorder(instanceId: string, delay: number = 400) {
-  const utils = api.useUtils()
-
-  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
-  const prevDataRef = React.useRef<
-    ReturnType<typeof utils.firewallRule.list.getData> | undefined
-  >(undefined)
-
-  const reorder = api.firewallRule.reorder.useMutation({
-    // oxlint-disable perfectionist/sort-objects -- onMutate must appear before onError for TContext inference
-    onMutate: () => ({ prevData: prevDataRef.current }),
-    async onSettled() {
-      void utils.firewallRule.list.invalidate({ instanceId })
-      void utils.instance.firewallStatus.invalidate({ instanceId })
-    },
-    onError(error, _input, ctx) {
-      if (ctx?.prevData) {
-        utils.firewallRule.list.setData({ instanceId }, ctx.prevData)
-      }
-      console.log("Reorder failed:", error)
-    },
-    // oxlint-enable perfectionist/sort-objects
+  const optionsRef = React.useRef(options)
+  React.useEffect(() => {
+    optionsRef.current = options
   })
 
-  return async (orderedRuleIds: string[]) => {
-    void utils.firewallRule.list.cancel({ instanceId })
-    const prevData = utils.firewallRule.list.getData({ instanceId })
-    prevDataRef.current = prevData
+  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+  const snapshotRef = React.useRef<{ value: TSnapshot } | null>(null)
 
-    utils.firewallRule.list.setData({ instanceId }, (old) => {
-      if (!old) return old
+  return React.useCallback(
+    (orderedIds: string[]) => {
+      const snapshot = optionsRef.current.apply(orderedIds)
+      snapshotRef.current ??= { value: snapshot }
 
-      const byId = new Map(old.map((rule) => [rule.id, rule]))
+      if (timerRef.current) clearTimeout(timerRef.current)
 
-      return orderedRuleIds
-        .map((id, idx) => {
-          const rule = byId.get(id)
-          return rule
-            ? { ...rule, priority: (idx + 1) * FIREWALL_RULE_PRIORITY_STEP }
-            : null
-        })
-        .filter((rule): rule is InstanceFirewallRule => rule !== null)
-    })
-
-    if (timerRef.current) clearTimeout(timerRef.current)
-
-    timerRef.current = setTimeout(() => {
-      reorder.mutate({ instanceId, orderedRuleIds })
-    }, delay)
-  }
+      timerRef.current = setTimeout(() => {
+        const first = snapshotRef.current
+        snapshotRef.current = null
+        timerRef.current = null
+        if (first) optionsRef.current.commit(orderedIds, first.value)
+      }, delay)
+    },
+    [delay],
+  )
 }
