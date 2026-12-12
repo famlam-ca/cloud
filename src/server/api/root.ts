@@ -28,6 +28,9 @@ import { ipAllocationRouter } from "@/modules/networking/api/routers/ip-allocati
 import { networkRouter } from "@/modules/networking/api/routers/network"
 import { notificationRouter } from "@/modules/notifications/api/routers/notification"
 import { organizationRouter } from "@/modules/organizations/api/routers/organization"
+import { securityGroupAttachmentRouter } from "@/modules/security-groups/api/routers/attachment"
+import { securityGroupRouter } from "@/modules/security-groups/api/routers/security-group"
+import { securityGroupRuleRouter } from "@/modules/security-groups/api/routers/security-group-rule"
 import { sshKeyRouter } from "@/modules/ssh-keys/api/routers/ssh-key"
 
 import { createCallerFactory, createTRPCRouter } from "./init"
@@ -63,6 +66,9 @@ export const appRouter = createTRPCRouter({
   operatingSystem: operatingSystemRouter,
   organization: organizationRouter,
   resourcePlan: resourcePlanRouter,
+  securityGroup: securityGroupRouter,
+  securityGroupAttachment: securityGroupAttachmentRouter,
+  securityGroupRule: securityGroupRuleRouter,
   sshKey: sshKeyRouter,
 })
 
