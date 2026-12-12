@@ -11,6 +11,7 @@ import {
   IconPlus,
   IconServer2,
   IconSettings2,
+  IconShield,
   IconShieldLock,
   IconSparkles2,
   IconTimeline,
@@ -103,6 +104,8 @@ export function DashboardSidebar({
   const canEditOrg = has("organization:update")
   const canViewSshKeys = has("sshKey:read")
   const canCreateSshKeys = has("sshKey:create")
+  const canViewSecurityGroups = has("securityGroup:read")
+  const canCreateSecurityGroups = has("securityGroup:create")
   const canCreateInstances = has("instance:create") && has("sshKey:read")
   const canUseApiKeys =
     orgAccess?.permissions.some(
@@ -168,7 +171,7 @@ export function DashboardSidebar({
                     render: (
                       <DropdownMenu>
                         <DropdownMenuTrigger render={<SidebarMenuAction />}>
-                          <IconChevronRight />
+                          <IconChevronRight className="text-sidebar-foreground" />
                           <span className="sr-only">Create SSH Key</span>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start" side="right">
@@ -203,6 +206,28 @@ export function DashboardSidebar({
               icon: IconKey,
               isActive: pathname.startsWith(orgPath("ssh-keys")),
               label: "SSH keys",
+            },
+          ]
+        : []),
+      ...(canViewSecurityGroups
+        ? [
+            {
+              extra: canCreateSecurityGroups
+                ? {
+                    render: (
+                      <SidebarMenuAction
+                        render={<Link href={orgPath("security-groups/new")} />}
+                      >
+                        <IconPlus className="text-sidebar-foreground" />
+                        <span className="sr-only">Create Security Group</span>
+                      </SidebarMenuAction>
+                    ),
+                  }
+                : undefined,
+              href: orgPath("security-groups"),
+              icon: IconShield,
+              isActive: pathname.startsWith(orgPath("security-groups")),
+              label: "Security groups",
             },
           ]
         : []),

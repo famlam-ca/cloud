@@ -33,7 +33,9 @@ const SEGMENT_LABELS: Record<string, string> = {
   instances: "Instances",
   invitations: "Invitations",
   members: "Members",
+  new: "New security group",
   roles: "Roles",
+  "security-groups": "Security groups",
   settings: "Settings",
   "ssh-keys": "SSH keys",
 }
@@ -55,6 +57,16 @@ function InstanceCrumb({ id }: { id: string }) {
 function InstanceHostname({ id }: { id: string }) {
   const { data } = api.instance.get.useQuery({ id }, { retry: false })
   return data?.hostname ?? "Instance"
+}
+
+function SecurityGroupCrumb({ id }: { id: string }) {
+  const isHydrated = useHydrated()
+  return isHydrated ? <SecurityGroupName id={id} /> : "Security group"
+}
+
+function SecurityGroupName({ id }: { id: string }) {
+  const { data } = api.securityGroup.get.useQuery({ id }, { retry: false })
+  return data?.name ?? "Security group"
 }
 
 interface Crumb {
@@ -85,13 +97,16 @@ function useCrumbs(org: Pick<Organization, "name" | "slug">): Crumb[] {
       org.slug,
       segments.slice(0, index + 1).join("/"),
     )
-    const isInstance = segments[index - 1] === "instances"
+    const parent = segments[index - 1]
+    const isId = UUID_PATTERN.test(segment)
 
     crumbs.push({
       href,
       label:
-        isInstance && UUID_PATTERN.test(segment) ? (
+        isId && parent === "instances" ? (
           <InstanceCrumb id={segment} />
+        ) : isId && parent === "security-groups" ? (
+          <SecurityGroupCrumb id={segment} />
         ) : (
           (SEGMENT_LABELS[segment] ?? "Details")
         ),
@@ -114,15 +129,14 @@ export function DashboardHeader({ org, session }: DashboardHeaderProps) {
       <SidebarTrigger className="-ml-2" />
       <Separator className="mr-1 my-4 max-sm:hidden" orientation="vertical" />
       <Breadcrumb className="flex-1">
-        <BreadcrumbList className="flex-nowrap">
+        <BreadcrumbList className="flex-wrap">
+          {/* TODO: on mobile replace org name with home icon */}
           {crumbs.map((crumb, index) => {
             const isLast = index === crumbs.length - 1
             return (
               <React.Fragment key={index}>
                 {index > 0 && <BreadcrumbSeparator />}
-                <BreadcrumbItem
-                  className={isLast ? "min-w-0" : "max-sm:hidden first:flex"}
-                >
+                <BreadcrumbItem>
                   {isLast ? (
                     <BreadcrumbPage className="truncate font-medium">
                       {crumb.label}

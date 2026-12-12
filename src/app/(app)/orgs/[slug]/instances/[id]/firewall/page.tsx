@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
 import { HydrateClient, api } from "@/lib/api/server"
 import { InstanceFirewallConfigurator } from "@/modules/instances/ui/firewall/configurator"
+import { AttachedSecurityGroups } from "@/modules/security-groups/ui/attachments/attached-security-groups"
 import { requireSession } from "@/server/auth/utils"
 import {
   getInstanceOrNotFound,
@@ -24,7 +25,7 @@ export async function generateMetadata({
 export default async function Page({
   params,
 }: PageProps<"/orgs/[slug]/instances/[id]/firewall">) {
-  const { id: instanceId } = await params
+  const { id: instanceId, slug } = await params
 
   if (!instanceId) return redirect("/404")
 
@@ -46,6 +47,7 @@ export default async function Page({
             <InstanceFirewallConfigurator instanceId={instanceId} />
           </CardContent>
         </Card>
+        <AttachedSecurityGroups instanceId={instanceId} slug={slug} />
       </div>
     </HydrateClient>
   )
