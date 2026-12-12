@@ -31,17 +31,22 @@ export default async function Page({
   await requireInstancePermission(instanceId, "firewall:read")
 
   await Promise.all([
+    api.access.forInstance.prefetch({ instanceId }),
+    api.access.forOrg.prefetch(),
     api.firewallRule.list.prefetch({ instanceId }),
     api.instance.firewallStatus.prefetch({ instanceId }),
+    api.securityGroupAttachment.listForInstance.prefetch({ instanceId }),
   ])
 
   return (
     <HydrateClient>
-      <Card>
-        <CardContent>
-          <InstanceFirewallConfigurator instanceId={instanceId} />
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardContent>
+            <InstanceFirewallConfigurator instanceId={instanceId} />
+          </CardContent>
+        </Card>
+      </div>
     </HydrateClient>
   )
 }
