@@ -17,7 +17,7 @@ import {
 import {
   buildPlatformRules,
   replaceProxmoxRules,
-  toProxmoxRule,
+  toProxmoxRules,
 } from "@/modules/instances/services/firewall"
 import { db } from "@/server/db"
 import { instanceTable } from "@/server/db/schema"
@@ -61,8 +61,8 @@ const firewallSyncWorker = new Worker(
         subnetCidr: env.CLOUD_NETWORK_CIDR,
       })
 
-      const userRules = queriedRules.map((rule) =>
-        toProxmoxRule(rule, { organizationId: instance.organizationId }),
+      const userRules = queriedRules.flatMap((rule) =>
+        toProxmoxRules(rule, { organizationId: instance.organizationId }),
       )
 
       await replaceProxmoxRules(proxmox, {

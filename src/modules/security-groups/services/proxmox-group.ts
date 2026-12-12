@@ -10,7 +10,7 @@ import {
   ensureOrgIpset,
   replaceRules,
   securityGroupRuleTarget,
-  toProxmoxRule,
+  toProxmoxRules,
 } from "@/modules/instances/services/firewall"
 import {
   generatePveSecurityGroupName,
@@ -119,8 +119,8 @@ export async function syncProxmoxSecurityGroup(
 
   await replaceRules(
     securityGroupRuleTarget(proxmox, data.pveName),
-    data.rules.map((rule) =>
-      toProxmoxRule(rule, { organizationId: data.organizationId }),
+    data.rules.flatMap((rule) =>
+      toProxmoxRules(rule, { organizationId: data.organizationId }),
     ),
   )
 }

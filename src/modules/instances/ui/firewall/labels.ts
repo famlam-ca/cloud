@@ -32,17 +32,24 @@ export const SOURCE_LABELS: Record<
   },
 }
 
-/** Ports only mean something for TCP and UDP. */
+/**
+ * Ports belong to TCP and UDP. With "any protocol" they mean both, and the
+ * sync writes one Proxmox rule for each.
+ */
 export function protocolHasPorts(protocol: Protocol) {
-  return protocol === "tcp" || protocol === "udp"
+  return protocol !== "icmp"
 }
 
-/** "TCP 443", "UDP all ports", "ICMP", "Any protocol". */
+/** "TCP 443", "UDP all ports", "TCP/UDP 8080", "ICMP", "Any protocol". */
 export function describeTraffic(
   rule: Pick<FirewallRuleFields, "portRange" | "protocol">,
 ) {
-  if (rule.protocol === "any") return "Any protocol"
-  if (!protocolHasPorts(rule.protocol)) return PROTOCOL_LABELS[rule.protocol]
+  if (rule.protocol === "icmp") return PROTOCOL_LABELS.icmp
+  if (rule.protocol === "any") {
+    return rule.portRange
+      ? `TCP/UDP ${formatPortRange(rule.portRange)}`
+      : "Any protocol"
+  }
 
   const ports = rule.portRange ? formatPortRange(rule.portRange) : "all ports"
   return `${PROTOCOL_LABELS[rule.protocol]} ${ports}`

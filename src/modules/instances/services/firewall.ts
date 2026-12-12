@@ -5,6 +5,7 @@ import {
   isProxmoxAlreadyExistsError,
   isProxmoxNotFoundError,
 } from "@/lib/proxmox"
+import { parsePortRange } from "@/modules/instances/helpers/firewall-port"
 import type { FirewallRuleFields } from "@/modules/instances/schemas/firewall-rule"
 
 const PROXMOX_DEFAULT_NODE = env.PROXMOX_NODE
@@ -110,11 +111,24 @@ export function buildPlatformRules({
   return platformRules
 }
 
-/** An instance or security group rule as Proxmox expects it. */
-export function toProxmoxRule(
+/** Ports as Proxmox writes them; rules saved as `8000-8080` become `8000:8080`. */
+function toProxmoxPorts(portRange: string | null): string | undefined {
+  if (!portRange) return undefined
+  const parsed = parsePortRange(portRange)
+  // Leave anything unreadable to Proxmox, which names the problem in the sync error.
+  return "value" in parsed ? (parsed.value ?? undefined) : portRange
+}
+
+/**
+ * An instance or security group rule as Proxmox expects it.
+ *
+ * Proxmox only accepts ports together with a protocol. Ports belong to TCP and
+ * UDP, so a rule for any protocol with ports becomes two rules, one for each.
+ */
+export function toProxmoxRules(
   rule: FirewallRuleFields,
   context: { organizationId: string },
-): ProxmoxDirectionalRuleInput {
+): ProxmoxDirectionalRuleInput[] {
   const source =
     rule.sourceType === "cidr"
       ? (rule.sourceCidr ?? undefined)
@@ -122,15 +136,24 @@ export function toProxmoxRule(
         ? `+${orgIpsetName(context.organizationId)}`
         : undefined
 
-  return {
+  const base = {
     action: rule.action,
     comment: rule.comment ?? undefined,
-    dport: rule.protocol === "icmp" ? undefined : (rule.portRange ?? undefined),
     enable: rule.enabled ? 1 : 0,
-    proto: rule.protocol === "any" ? undefined : rule.protocol,
     source,
     type: "in",
+  } as const
+
+  const dport =
+    rule.protocol === "icmp" ? undefined : toProxmoxPorts(rule.portRange)
+
+  if (rule.protocol !== "any") {
+    return [{ ...base, dport, proto: rule.protocol }]
   }
+  if (!dport) {
+    return [{ ...base, dport: undefined, proto: undefined }]
+  }
+  return (["tcp", "udp"] as const).map((proto) => ({ ...base, dport, proto }))
 }
 
 /**
