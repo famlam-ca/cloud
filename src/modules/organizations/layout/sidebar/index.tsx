@@ -4,11 +4,9 @@ import {
   IconActivity,
   IconApi,
   IconApiApp,
-  IconChevronRight,
   IconKey,
   IconLayoutDashboard,
   IconMail,
-  IconPlus,
   IconServer2,
   IconSettings2,
   IconShield,
@@ -29,18 +27,11 @@ import { FooterNav } from "@/components/sidebar/footer-nav"
 import { MainNav } from "@/components/sidebar/main-nav"
 import type { NavItem } from "@/components/sidebar/types"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
   SidebarMenu,
-  SidebarMenuAction,
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -49,6 +40,10 @@ import { APP_NAME } from "@/constants/app"
 import { api } from "@/lib/api/client"
 import { organizationPath } from "@/lib/organization-path"
 import { getApiVersion, getBaseUrl } from "@/lib/utils"
+import {
+  CreateMenu,
+  type CreateMenuItem,
+} from "@/modules/organizations/layout/sidebar/create-menu"
 import { OrgSwitcher } from "@/modules/organizations/layout/sidebar/org-switcher"
 import type { PermissionKey } from "@/server/permissions/registry"
 
@@ -74,8 +69,9 @@ const NAV_CLASSES = cn(
 
 type NavItems = {
   footer: NavItem[]
-  main: NavItem[]
-  settings: NavItem[]
+  infrastructure: NavItem[]
+  organization: NavItem[]
+  overview: NavItem[]
 }
 
 interface DashboardSidebarProps {
@@ -112,6 +108,23 @@ export function DashboardSidebar({
       (p) => p === "apiKey:create" || p === "apiKey:read",
     ) ?? false
 
+  const navItem = (
+    path: string,
+    label: string,
+    icon: NavItem["icon"],
+    extra?: Partial<NavItem>,
+  ): NavItem => ({
+    href: orgPath(path),
+    icon,
+    isActive: pathname.startsWith(orgPath(path)),
+    label,
+    ...extra,
+  })
+
+  /**
+   * Sidebar rows are places to go. Sub-items are only for real sub-pages
+   * (Members > Roles); quick-create shortcuts go in `CREATE_ITEMS`.
+   */
   const NAV_ITEMS: NavItems = {
     footer: [
       {
@@ -134,159 +147,80 @@ export function DashboardSidebar({
         label: "API Docs",
       },
     ],
-    main: [
+    infrastructure: [
+      ...(canViewInstances
+        ? [navItem("instances", "Instances", IconServer2)]
+        : []),
+      ...(canViewSecurityGroups
+        ? [navItem("security-groups", "Security groups", IconShield)]
+        : []),
+      ...(canViewSshKeys ? [navItem("ssh-keys", "SSH keys", IconKey)] : []),
+    ],
+    organization: [
+      ...(canViewMembers
+        ? [
+            navItem("members", "Members", IconUsers, {
+              subItems: [
+                navItem("members/roles", "Roles", IconShieldLock),
+                navItem("members/invitations", "Invitations", IconMail),
+              ],
+            }),
+          ]
+        : []),
+      ...(canUseApiKeys ? [navItem("api-keys", "API keys", IconApiApp)] : []),
+      ...(canViewActivity
+        ? [navItem("activity", "Activity", IconActivity)]
+        : []),
+      ...(canEditOrg ? [navItem("settings", "Settings", IconSettings2)] : []),
+    ],
+    overview: [
       {
         href: orgPath(),
         icon: IconLayoutDashboard,
         isActive: pathname === orgPath(),
         label: "Overview",
       },
-      ...(canViewInstances
-        ? [
-            {
-              href: orgPath("instances"),
-              icon: IconServer2,
-              isActive: pathname.startsWith(orgPath("instances")),
-              label: "Instances",
-              subItems: canCreateInstances
-                ? [
-                    {
-                      href: orgPath("instances/create"),
-                      icon: IconPlus,
-                      isActive: pathname.startsWith(
-                        orgPath("instances/create"),
-                      ),
-                      label: "New instance",
-                    },
-                  ]
-                : undefined,
-            },
-          ]
-        : []),
-      ...(canViewSshKeys
-        ? [
-            {
-              extra: canCreateSshKeys
-                ? {
-                    render: (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger render={<SidebarMenuAction />}>
-                          <IconChevronRight className="text-sidebar-foreground" />
-                          <span className="sr-only">Create SSH Key</span>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start" side="right">
-                          <DropdownMenuItem
-                            render={
-                              <Link
-                                href={
-                                  `${orgPath("ssh-keys")}?new=generate` as Route
-                                }
-                              />
-                            }
-                          >
-                            <IconSparkles2 /> Generate New
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            render={
-                              <Link
-                                href={
-                                  `${orgPath("ssh-keys")}?new=import` as Route
-                                }
-                              />
-                            }
-                          >
-                            <IconUpload /> Import Existing
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    ),
-                  }
-                : undefined,
-              href: orgPath("ssh-keys"),
-              icon: IconKey,
-              isActive: pathname.startsWith(orgPath("ssh-keys")),
-              label: "SSH keys",
-            },
-          ]
-        : []),
-      ...(canViewSecurityGroups
-        ? [
-            {
-              extra: canCreateSecurityGroups
-                ? {
-                    render: (
-                      <SidebarMenuAction
-                        render={<Link href={orgPath("security-groups/new")} />}
-                      >
-                        <IconPlus className="text-sidebar-foreground" />
-                        <span className="sr-only">Create Security Group</span>
-                      </SidebarMenuAction>
-                    ),
-                  }
-                : undefined,
-              href: orgPath("security-groups"),
-              icon: IconShield,
-              isActive: pathname.startsWith(orgPath("security-groups")),
-              label: "Security groups",
-            },
-          ]
-        : []),
-      ...(canUseApiKeys
-        ? [
-            {
-              href: orgPath("api-keys"),
-              icon: IconApiApp,
-              isActive: pathname.startsWith(orgPath("api-keys")),
-              label: "API keys",
-            },
-          ]
-        : []),
-      ...(canViewMembers
-        ? [
-            {
-              href: orgPath("members"),
-              icon: IconUsers,
-              isActive: pathname.startsWith(orgPath("members")),
-              label: "Members",
-              subItems: [
-                {
-                  href: orgPath("members/roles"),
-                  icon: IconShieldLock,
-                  isActive: pathname.startsWith(orgPath("members/roles")),
-                  label: "Roles",
-                },
-                {
-                  href: orgPath("members/invitations"),
-                  icon: IconMail,
-                  isActive: pathname.startsWith(orgPath("members/invitations")),
-                  label: "Invitations",
-                },
-              ],
-            },
-          ]
-        : []),
-      ...(canViewActivity
-        ? [
-            {
-              href: orgPath("activity"),
-              icon: IconActivity,
-              isActive: pathname.startsWith(orgPath("activity")),
-              label: "Activity",
-            },
-          ]
-        : []),
     ],
-    settings: canEditOrg
+  }
+
+  const CREATE_ITEMS: CreateMenuItem[] = [
+    ...(canCreateInstances
       ? [
           {
-            href: orgPath("settings"),
-            icon: IconSettings2,
-            isActive: pathname.startsWith(orgPath("settings")),
-            label: "General Settings",
+            description: "Deploy a new virtual machine",
+            href: orgPath("instances/create"),
+            icon: IconServer2,
+            label: "Instance",
           },
         ]
-      : [],
-  }
+      : []),
+    ...(canCreateSecurityGroups
+      ? [
+          {
+            description: "Reusable set of firewall rules",
+            href: orgPath("security-groups/new"),
+            icon: IconShield,
+            label: "Security group",
+          },
+        ]
+      : []),
+    ...(canCreateSshKeys
+      ? [
+          {
+            description: "Create a new key pair",
+            href: `${orgPath("ssh-keys")}?new=generate` as Route,
+            icon: IconSparkles2,
+            label: "Generate SSH key",
+          },
+          {
+            description: "Add a public key you already have",
+            href: `${orgPath("ssh-keys")}?new=import` as Route,
+            icon: IconUpload,
+            label: "Import SSH key",
+          },
+        ]
+      : []),
+  ]
 
   return (
     <Sidebar
@@ -321,16 +255,20 @@ export function DashboardSidebar({
       </SidebarHeader>
       <SidebarContent className="group-data-[collapsible=icon]:overflow-y-auto">
         <OrgSwitcher org={org} />
-        <MainNav
-          className={NAV_CLASSES}
-          items={NAV_ITEMS.main}
-          title="Organization"
-        />
-        {NAV_ITEMS.settings.length > 0 && (
+        <CreateMenu items={CREATE_ITEMS} />
+        <MainNav className={NAV_CLASSES} items={NAV_ITEMS.overview} />
+        {NAV_ITEMS.infrastructure.length > 0 && (
           <MainNav
             className={NAV_CLASSES}
-            items={NAV_ITEMS.settings}
-            title="Settings"
+            items={NAV_ITEMS.infrastructure}
+            title="Infrastructure"
+          />
+        )}
+        {NAV_ITEMS.organization.length > 0 && (
+          <MainNav
+            className={NAV_CLASSES}
+            items={NAV_ITEMS.organization}
+            title="Organization"
           />
         )}
       </SidebarContent>
