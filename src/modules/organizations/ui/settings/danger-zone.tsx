@@ -5,8 +5,8 @@ import { cn } from "cn"
 import type { Route } from "next"
 import Link from "next/link"
 import * as React from "react"
-import { toast } from "sonner"
 
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -78,32 +78,33 @@ export function OrgDangerZone() {
   const utils = api.useUtils()
   const [org] = api.organization.get.useSuspenseQuery()
   const [blockers] = api.organization.deletionBlockers.useSuspenseQuery()
-  const { switchTo } = useSwitchOrganization()
+  const { switchToDefault } = useSwitchOrganization()
 
   const [open, setOpen] = React.useState(false)
   const [confirmation, setConfirmation] = React.useState("")
 
   const remove = api.organization.delete.useMutation({
-    onError(error) {
-      toast.error(error.message)
+    onError() {
+      // The checklist may be out of date; refresh it next to the error.
       void utils.organization.deletionBlockers.invalidate()
     },
     async onSuccess() {
-      toast.success(`Deleted ${org.name}`)
-      // Deleting re-points the default of anyone who had this org.
-      const next = await utils.organization.getDefault
-        .fetch(undefined, { staleTime: 0 })
-        .catch(() => null)
-      const fallback =
-        next ??
-        (await utils.organization.list.fetch(undefined, { staleTime: 0 }))[0]
-      if (fallback) await switchTo(fallback.slug)
+      // This org was the active one, and the default can not be deleted, so
+      // land in the default organization.
+      await switchToDefault()
     },
   })
 
   const matches = confirmation.trim() === org.name
   const stranded = blockers.strandedMembers
   const checks: Check[] = [
+    {
+      done: !blockers.isActorDefault,
+      href: "/u/settings",
+      label: blockers.isActorDefault
+        ? "This is your default organization, choose another one"
+        : "Not your default organization",
+    },
     {
       done: blockers.activeInstanceCount === 0,
       href: organizationPath(org.slug, "instances"),
@@ -146,7 +147,10 @@ export function OrgDangerZone() {
           onOpenChange={(next) => {
             if (remove.isPending) return
             setOpen(next)
-            if (!next) setConfirmation("")
+            if (!next) {
+              setConfirmation("")
+              remove.reset()
+            }
           }}
           open={open}
           variant="alert"
@@ -186,6 +190,11 @@ export function OrgDangerZone() {
                   value={confirmation}
                 />
               </Field>
+              {remove.error && (
+                <Alert className="mt-4" variant="destructive">
+                  <AlertDescription>{remove.error.message}</AlertDescription>
+                </Alert>
+              )}
             </ResponsiveDialogBody>
             <ResponsiveDialogFooter>
               <ResponsiveDialogCancel disabled={remove.isPending}>
@@ -197,7 +206,7 @@ export function OrgDangerZone() {
                 variant="destructive"
               >
                 {remove.isPending && <Spinner />}
-                Delete organization
+                {remove.isPending ? "Deleting…" : "Delete organization"}
               </Button>
             </ResponsiveDialogFooter>
           </ResponsiveDialogContent>

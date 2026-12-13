@@ -21,6 +21,7 @@ import {
 } from "@/modules/organizations/services/organization"
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
 import { auth } from "@/server/auth"
+import { resolveActiveOrganizationId } from "@/server/auth/organization"
 import {
   apiKeyCreatorTable,
   apikey,
@@ -132,12 +133,41 @@ export const organizationRouter = createTRPCRouter({
         userId: ctx.session.session.userId,
       })
 
-      const org = await deleteOrganization(ctx.db, input.id)
+      const org = await deleteOrganization(
+        ctx.db,
+        input.id,
+        ctx.session.session.userId,
+      )
       if (!org) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Organization not found",
         })
+      }
+
+      // Move the caller's session off the deleted org right away. Requests
+      // resolve a stale active org to the default anyway, so a failure here
+      // only leaves the stored session behind; the deletion already happened.
+      if (
+        !ctx.viaApiKey &&
+        ctx.session.session.activeOrganizationId === org.id
+      ) {
+        const next = await resolveActiveOrganizationId(
+          ctx.session.session.userId,
+        )
+        if (next) {
+          await auth.api
+            .setActiveOrganization({
+              body: { organizationId: next },
+              headers: ctx.headers,
+            })
+            .catch((error: unknown) => {
+              console.error(
+                `Failed to move session off deleted organization ${org.id}:`,
+                error,
+              )
+            })
+        }
       }
 
       // The org's own activity is gone with it, so this is platform-level.
@@ -170,6 +200,7 @@ export const organizationRouter = createTRPCRouter({
     .output(
       z.object({
         activeInstanceCount: z.number(),
+        isActorDefault: z.boolean(),
         strandedMembers: z.array(
           z.object({ id: z.string(), name: z.string() }),
         ),
@@ -182,7 +213,11 @@ export const organizationRouter = createTRPCRouter({
         userId: ctx.session.session.userId,
       })
 
-      return findDeletionBlockers(ctx.db, ctx.organizationId)
+      return findDeletionBlockers(
+        ctx.db,
+        ctx.organizationId,
+        ctx.session.session.userId,
+      )
     }),
 
   get: protectedProcedure

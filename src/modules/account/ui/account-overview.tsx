@@ -7,6 +7,7 @@ import {
   IconStarFilled,
 } from "@tabler/icons-react"
 
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -35,7 +36,7 @@ import { DetailRows } from "./detail-rows"
 export function AccountOverview() {
   const [account] = api.account.me.useSuspenseQuery()
   const { memberships, signIn, user } = account
-  const { pendingSlug, switchTo } = useSwitchOrganization()
+  const { error, pendingSlug, switchTo } = useSwitchOrganization()
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
@@ -114,7 +115,12 @@ export function AccountOverview() {
             Where you are a member and the role you hold there.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-3">
+          {error && (
+            <Alert variant="destructive">
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
           {memberships.length === 0 ? (
             <Empty className="border border-dashed bg-muted/40 py-12">
               <EmptyHeader>

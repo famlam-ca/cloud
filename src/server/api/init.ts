@@ -7,6 +7,7 @@ import { ZodError } from "zod"
 
 import { getApiKeyFromHeaders } from "@/modules/api-keys/queries/api-key"
 import { auth } from "@/server/auth"
+import { resolveActiveOrganizationId } from "@/server/auth/organization"
 import { db } from "@/server/db"
 
 export async function createTRPCContext(opts: { headers: Headers }) {
@@ -105,8 +106,10 @@ const authMiddleware = t.middleware(async ({ ctx, next }) => {
   }
 
   const organizationId =
-    ctx.session.session.activeOrganizationId ??
-    ctx.session.user.defaultOrganizationId
+    (await resolveActiveOrganizationId(
+      ctx.session.user.id,
+      ctx.session.session.activeOrganizationId,
+    )) ?? ctx.session.session.activeOrganizationId
 
   return next({
     ctx: {

@@ -51,7 +51,11 @@ export const adminOrganizationRouter = createTRPCRouter({
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      const org = await deleteOrganization(ctx.db, input.id)
+      const org = await deleteOrganization(
+        ctx.db,
+        input.id,
+        ctx.session.session.userId,
+      )
       if (!org) notFound("Organization")
 
       // The org's own activity is gone with it, so this is platform-level.

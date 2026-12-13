@@ -14,6 +14,7 @@ import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { Hint } from "@/components/hint"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -41,6 +42,9 @@ import { DeleteOrgModal } from "@/modules/organizations/ui/modals/delete-modal"
 import { UpdateOrgModal } from "@/modules/organizations/ui/modals/update-modal"
 
 type OrganizationSummary = Pick<Organization, "id" | "name" | "slug" | "logo">
+
+const DEFAULT_ORG_HINT =
+  "Your default organization canot be deleted. Choose another default first."
 
 const RESOURCE_SECTIONS = new Set(["activity", "instances"])
 const STATIC_RESOURCE_CHILDREN = new Set(["create"])
@@ -108,6 +112,28 @@ function OrgInfo({
     // oxlint-enable perfectionist/sort-objects
   })
 
+  const isDefaultOrg = defaultOrg.data?.id === org.id
+  const canDelete = !defaultOrg.isPending && !isDefaultOrg
+
+  const deleteButton = (
+    <Button
+      className={cn(
+        "relative z-10 text-destructive! aria-disabled:cursor-not-allowed aria-disabled:opacity-50 dark:text-destructive!",
+        canDelete &&
+          "hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive dark:hover:bg-destructive/20 dark:focus:bg-destructive/20 dark:focus:text-destructive",
+      )}
+      disabled={!canDelete}
+      focusableWhenDisabled
+      size="icon-sm"
+      variant="ghost"
+    >
+      <IconTrash />
+      <span className="sr-only">
+        {isDefaultOrg ? DEFAULT_ORG_HINT : "Delete Organization"}
+      </span>
+    </Button>
+  )
+
   return (
     <div className="relative flex w-full min-w-0 items-center gap-3">
       <Avatar className="shrink-0 after:border-foreground/5">
@@ -155,13 +181,13 @@ function OrgInfo({
               size="icon-sm"
               variant="ghost"
             >
-              {defaultOrg.data?.id === org.id ? (
+              {isDefaultOrg ? (
                 <IconStarFilled className="text-yellow-500 dark:text-yellow-400" />
               ) : (
                 <IconStar />
               )}
               <span className="sr-only">
-                {defaultOrg.data?.id === org.id
+                {isDefaultOrg
                   ? "Default organization"
                   : "Set as default organization"}
               </span>
@@ -185,21 +211,23 @@ function OrgInfo({
                 </Button>
               }
             />
-            <DeleteOrgModal
-              onOpenChange={setOpenDeleteOrg}
-              open={openDeleteOrg}
-              org={{ id: org.id }}
-              render={
-                <Button
-                  className="relative z-10 text-destructive! hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive dark:text-destructive! dark:hover:bg-destructive/20 dark:focus:bg-destructive/20 dark:focus:text-destructive"
-                  size="icon-sm"
-                  variant="ghost"
-                >
-                  <IconTrash />
-                  <span className="sr-only">Delete Organization</span>
-                </Button>
-              }
-            />
+            {canDelete ? (
+              <DeleteOrgModal
+                isActive={isActive}
+                onOpenChange={setOpenDeleteOrg}
+                open={openDeleteOrg}
+                org={{ id: org.id }}
+                render={deleteButton}
+              />
+            ) : isDefaultOrg ? (
+              <Hint
+                className="text-center"
+                content={DEFAULT_ORG_HINT}
+                render={deleteButton}
+              />
+            ) : (
+              deleteButton
+            )}
           </span>
         </>
       )}

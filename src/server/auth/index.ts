@@ -20,7 +20,7 @@ import { db } from "@/server/db"
 import { apikey, instanceTable, user as userTable } from "@/server/db/schema"
 
 import { ac, adminRole, memberRole, ownerRole } from "./ac"
-import { getInitialOrganizationId } from "./organization"
+import { resolveActiveOrganizationId } from "./organization"
 
 const incrementScript = `
 local value = redis.call("INCR", KEYS[1])
@@ -48,7 +48,7 @@ export const auth = betterAuth({
     session: {
       create: {
         async before(session) {
-          const orgId = await getInitialOrganizationId(session.userId)
+          const orgId = await resolveActiveOrganizationId(session.userId)
           return {
             data: { ...session, activeOrganizationId: orgId },
           }

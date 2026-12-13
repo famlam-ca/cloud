@@ -13,9 +13,8 @@ import {
 import type { DB } from "@/server/db/utils"
 
 export interface DeletionBlockers {
-  /** Instances that are not deleted yet. */
   activeInstanceCount: number
-  /** Members for whom this is their only organization. */
+  isActorDefault: boolean
   strandedMembers: { id: string; name: string }[]
 }
 
@@ -32,13 +31,23 @@ async function loadMembers(db: DB, organizationId: string) {
   })
 }
 
+async function isDefaultFor(db: DB, userId: string, organizationId: string) {
+  const user = await db.query.user.findFirst({
+    columns: { defaultOrganizationId: true },
+    where: (u, { eq }) => eq(u.id, userId),
+  })
+  return user?.defaultOrganizationId === organizationId
+}
+
 function blockersFrom(
   organizationId: string,
   activeInstanceCount: number,
+  isActorDefault: boolean,
   members: Awaited<ReturnType<typeof loadMembers>>,
 ): DeletionBlockers {
   return {
     activeInstanceCount,
+    isActorDefault,
     // Every user needs an organization to land in.
     strandedMembers: members
       .filter((m) =>
@@ -60,21 +69,29 @@ async function countActiveInstances(db: DB, organizationId: string) {
   )
 }
 
-/** What currently stops the organization from being deleted. */
+/** What currently stops `actorId` from deleting the organization. */
 export async function findDeletionBlockers(
   db: DB,
   organizationId: string,
+  actorId: string,
 ): Promise<DeletionBlockers> {
-  const [activeInstanceCount, members] = await Promise.all([
+  const [activeInstanceCount, isActorDefault, members] = await Promise.all([
     countActiveInstances(db, organizationId),
+    isDefaultFor(db, actorId, organizationId),
     loadMembers(db, organizationId),
   ])
-  return blockersFrom(organizationId, activeInstanceCount, members)
+  return blockersFrom(
+    organizationId,
+    activeInstanceCount,
+    isActorDefault,
+    members,
+  )
 }
 
 export async function deleteOrganization(
   db: DB,
   organizationId: string,
+  actorId: string,
 ): Promise<{ id: string; name: string } | null> {
   const org = await db.query.organization.findFirst({
     columns: { id: true, name: true },
@@ -82,12 +99,25 @@ export async function deleteOrganization(
   })
   if (!org) return null
 
-  const [activeInstanceCount, members] = await Promise.all([
+  const [activeInstanceCount, isActorDefault, members] = await Promise.all([
     countActiveInstances(db, org.id),
+    isDefaultFor(db, actorId, org.id),
     loadMembers(db, org.id),
   ])
-  const blockers = blockersFrom(org.id, activeInstanceCount, members)
+  const blockers = blockersFrom(
+    org.id,
+    activeInstanceCount,
+    isActorDefault,
+    members,
+  )
 
+  if (blockers.isActorDefault) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message:
+        "This is your default organization. Choose another default before deleting it.",
+    })
+  }
   if (blockers.activeInstanceCount > 0) {
     throw new TRPCError({
       code: "CONFLICT",

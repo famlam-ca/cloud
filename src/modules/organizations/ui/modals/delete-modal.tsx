@@ -7,9 +7,9 @@ import { cn } from "cn"
 import { useRouter } from "next/navigation"
 import * as React from "react"
 import { Controller, useForm } from "react-hook-form"
-import { toast } from "sonner"
 import type * as z from "zod"
 
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   ResponsiveDialog,
@@ -24,18 +24,25 @@ import {
 } from "@/components/ui/responsive-dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { api } from "@/lib/api/client"
+import { useSwitchOrganization } from "@/modules/organizations/hooks/use-switch-organization"
 import { deleteOrganizationSchema } from "@/modules/organizations/schemas/organization"
 
 type OrganizationSummary = Pick<Organization, "id">
 
 interface DeleteOrgFormProps {
+  isActive?: boolean
   onOpenChange?: (open: boolean) => void
   org: OrganizationSummary
 }
 
-export function DeleteOrgForm({ onOpenChange, org }: DeleteOrgFormProps) {
+export function DeleteOrgForm({
+  isActive = false,
+  onOpenChange,
+  org,
+}: DeleteOrgFormProps) {
   const router = useRouter()
   const utils = api.useUtils()
+  const { switchToDefault } = useSwitchOrganization()
 
   const form = useForm<z.infer<typeof deleteOrganizationSchema>>({
     defaultValues: {
@@ -45,18 +52,15 @@ export function DeleteOrgForm({ onOpenChange, org }: DeleteOrgFormProps) {
   })
 
   const deleteOrganization = api.organization.delete.useMutation({
-    onError(error) {
-      toast.error("Failed to delete organization:", {
-        description: error.message,
-      })
-    },
     async onSuccess() {
+      if (isActive) {
+        await switchToDefault()
+      } else {
+        await utils.organization.list.invalidate()
+        router.refresh()
+      }
       form.reset()
       onOpenChange?.(false)
-
-      await utils.organization.list.invalidate()
-
-      router.refresh()
     },
   })
 
@@ -77,6 +81,14 @@ export function DeleteOrgForm({ onOpenChange, org }: DeleteOrgFormProps) {
         )}
       />
 
+      {deleteOrganization.error && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            {deleteOrganization.error.message}
+          </AlertDescription>
+        </Alert>
+      )}
+
       <ResponsiveDialogFooter>
         <ResponsiveDialogCancel disabled={isDisabled} type="button">
           Cancel
@@ -93,6 +105,7 @@ export function DeleteOrgForm({ onOpenChange, org }: DeleteOrgFormProps) {
 interface DeleteOrgModalProps {
   children?: React.ReactNode
   className?: string
+  isActive?: boolean
   onOpenChange?: (open: boolean) => void
   open?: boolean
   org: OrganizationSummary
@@ -103,6 +116,7 @@ interface DeleteOrgModalProps {
 export function DeleteOrgModal({
   children,
   className,
+  isActive,
   onOpenChange,
   open,
   org,
@@ -142,7 +156,11 @@ export function DeleteOrgModal({
             Are you sure you want to delete this organization?
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <DeleteOrgForm onOpenChange={onOpenChange} org={org} />
+        <DeleteOrgForm
+          isActive={isActive}
+          onOpenChange={onOpenChange}
+          org={org}
+        />
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )
