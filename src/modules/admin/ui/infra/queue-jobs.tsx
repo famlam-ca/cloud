@@ -12,6 +12,7 @@ import Link from "next/link"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { JsonCodeBlock } from "@/components/json-code-block"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -37,7 +38,6 @@ import type { AppRouter } from "@/server/api/root"
 
 import { timeAgo } from "../../helpers/format"
 import { DetailList } from "../shared/detail-list"
-import { JsonBlock } from "../shared/json-block"
 import { QueryError } from "../shared/query-states"
 
 type Job = inferRouterOutputs<AppRouter>["admin"]["infra"]["jobs"][number]
@@ -280,12 +280,18 @@ export function QueueJobs({
                 ) : null}
                 <div className="space-y-2">
                   <p className="text-sm font-medium">Data</p>
-                  <JsonBlock value={selected.data} />
+                  <JsonCodeBlock
+                    contentClassName="max-h-80"
+                    value={selected.data}
+                  />
                 </div>
                 {selected.returnValue ? (
                   <div className="space-y-2">
                     <p className="text-sm font-medium">Result</p>
-                    <JsonBlock value={selected.returnValue} />
+                    <JsonCodeBlock
+                      contentClassName="max-h-80"
+                      value={selected.returnValue}
+                    />
                   </div>
                 ) : null}
                 {jobActions(selected)}

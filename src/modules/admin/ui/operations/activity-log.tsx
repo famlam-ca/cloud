@@ -8,6 +8,7 @@ import Link from "next/link"
 import * as React from "react"
 
 import { InfiniteScroll } from "@/components/infinite-scroll"
+import { JsonCodeBlock } from "@/components/json-code-block"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
@@ -40,7 +41,6 @@ import type { AppRouter } from "@/server/api/root"
 
 import { ActivityRow, activityText } from "../shared/activity-row"
 import { DetailList } from "../shared/detail-list"
-import { JsonBlock } from "../shared/json-block"
 
 type Item =
   inferRouterOutputs<AppRouter>["admin"]["activity"]["list"]["items"][number]
@@ -142,7 +142,10 @@ function ActivityDetailSheet({
               />
               <div className="space-y-2">
                 <p className="text-sm font-medium">Metadata</p>
-                <JsonBlock value={item.metadata} />
+                <JsonCodeBlock
+                  contentClassName="max-h-80"
+                  value={item.metadata}
+                />
               </div>
             </div>
           </>

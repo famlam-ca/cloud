@@ -1,5 +1,6 @@
 import { formatDate, formatDistanceToNowStrict } from "date-fns"
 
+import { JsonCodeBlock } from "@/components/json-code-block"
 import { PageBody, PageHeader } from "@/components/page-header"
 import {
   Card,
@@ -91,9 +92,7 @@ export default async function Page({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <pre className="overflow-x-auto rounded-lg border bg-muted/50 p-4 text-xs leading-relaxed">
-              {JSON.stringify(metadata, null, 2)}
-            </pre>
+            <JsonCodeBlock value={metadata} />
           </CardContent>
         </Card>
       </div>
