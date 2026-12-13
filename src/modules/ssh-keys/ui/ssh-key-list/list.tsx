@@ -1,273 +1,120 @@
 "use client"
 
-import {
-  IconCopy,
-  IconKeyFilled,
-  IconSparkles2,
-  IconTrash,
-  IconUpload,
-} from "@tabler/icons-react"
-import { formatDistanceToNowStrict } from "date-fns"
+import { IconKey, IconSparkles2, IconUpload } from "@tabler/icons-react"
 import type { Route } from "next"
 import { useRouter } from "next/navigation"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { PageBody, PageHeader } from "@/components/page-header"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  Item,
-  ItemContent,
-  ItemDescription,
-  ItemTitle,
-} from "@/components/ui/item"
-import {
-  ResponsiveDialog,
-  ResponsiveDialogAction,
-  ResponsiveDialogCancel,
-  ResponsiveDialogContent,
-  ResponsiveDialogDescription,
-  ResponsiveDialogFooter,
-  ResponsiveDialogHeader,
-  ResponsiveDialogMedia,
-  ResponsiveDialogTitle,
-} from "@/components/ui/responsive-dialog"
-import { Spinner } from "@/components/ui/spinner"
-import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { api } from "@/lib/api/client"
-import type { SSHKey } from "@/modules/ssh-keys/schemas/ssh-key"
+import { useSshKeyAccess } from "@/modules/ssh-keys/hooks/use-ssh-key-access"
 
 import { GenerateSSHKeyModal } from "./generate-ssh-key-modal"
 import { ImportSSHKeyModal } from "./import-ssh-key-modal"
+import { SshKeyRow } from "./row"
+
+type OpenModal = "generate" | "import" | null
 
 export function SshKeysList({ new: newParam }: { new?: string }) {
   const router = useRouter()
-
   const [sshKeys] = api.sshKey.list.useSuspenseQuery()
+  const { canCreate, canDelete } = useSshKeyAccess()
 
-  const [openModal, setOpenModal] = React.useState<
-    "generate" | "import" | null
-  >(newParam === "generate" || newParam === "import" ? newParam : null)
+  const requested: OpenModal =
+    canCreate && (newParam === "generate" || newParam === "import")
+      ? newParam
+      : null
+  const [openModal, setOpenModal] = React.useState<OpenModal>(requested)
 
   React.useEffect(() => {
-    if (newParam !== "generate" && newParam !== "import") return
+    if (!requested) return
     // oxlint-disable-next-line react/set-state-in-effect
-    setOpenModal(newParam)
+    setOpenModal(requested)
     const url = new URL(window.location.href)
     if (!url.searchParams.has("new")) return
     url.searchParams.delete("new")
     router.replace(`${url.pathname}${url.search}${url.hash}` as Route, {
       scroll: false,
     })
-  }, [newParam, router])
+  }, [requested, router])
 
   return (
     <PageBody>
       <PageHeader
         actions={
-          <>
-            <ImportSSHKeyModal
-              onOpenChange={(open) => setOpenModal(open ? "import" : null)}
-              open={openModal === "import"}
-              render={<Button variant="outline" />}
-            >
-              <IconUpload /> Import key
-            </ImportSSHKeyModal>
-            <GenerateSSHKeyModal
-              onOpenChange={(open) => setOpenModal(open ? "generate" : null)}
-              open={openModal === "generate"}
-              render={<Button />}
-            >
-              <IconSparkles2 /> Generate key
-            </GenerateSSHKeyModal>
-          </>
+          canCreate ? (
+            <>
+              <ImportSSHKeyModal
+                onOpenChange={(open) => setOpenModal(open ? "import" : null)}
+                open={openModal === "import"}
+                render={<Button variant="outline" />}
+              >
+                <IconUpload /> Import key
+              </ImportSSHKeyModal>
+              <GenerateSSHKeyModal
+                onOpenChange={(open) => setOpenModal(open ? "generate" : null)}
+                open={openModal === "generate"}
+                render={<Button />}
+              >
+                <IconSparkles2 /> Generate key
+              </GenerateSSHKeyModal>
+            </>
+          ) : null
         }
         description="Use SSH keys to securely connect to your instances."
         title="SSH keys"
       />
-      <Card size="sm">
-        <CardContent>
-          {sshKeys.length === 0 ? (
+      <Card className="gap-0 py-0" size="sm">
+        {sshKeys.length === 0 ? (
+          <CardContent className="py-4">
             <Empty className="border border-dashed bg-muted/40 py-16">
               <EmptyHeader>
                 <EmptyMedia variant="icon">
-                  <IconKeyFilled />
+                  <IconKey />
                 </EmptyMedia>
-                <EmptyTitle>Add your first SSH key</EmptyTitle>
+                <EmptyTitle>
+                  {canCreate ? "Add your first SSH key" : "No SSH keys yet"}
+                </EmptyTitle>
                 <EmptyDescription>
-                  SSH keys let you connect to your instances without sharing a
-                  password. Generate a new key or import one you already use.
+                  {canCreate
+                    ? "SSH keys let you connect to your instances without sharing a password. Generate a new key or import one you already use."
+                    : "Keys that members of this organization add show up here."}
                 </EmptyDescription>
               </EmptyHeader>
-              <div className="flex justify-center gap-2">
-                <Button onClick={() => setOpenModal("generate")} size="sm">
-                  <IconSparkles2 /> Generate key
-                </Button>
-                <Button
-                  onClick={() => setOpenModal("import")}
-                  size="sm"
-                  variant="outline"
-                >
-                  <IconUpload /> Import key
-                </Button>
-              </div>
+              {canCreate ? (
+                <EmptyContent className="flex-row flex-wrap justify-center gap-2">
+                  <Button onClick={() => setOpenModal("generate")} size="sm">
+                    <IconSparkles2 /> Generate key
+                  </Button>
+                  <Button
+                    onClick={() => setOpenModal("import")}
+                    size="sm"
+                    variant="outline"
+                  >
+                    <IconUpload /> Import key
+                  </Button>
+                </EmptyContent>
+              ) : null}
             </Empty>
-          ) : (
-            <div className="divide-y overflow-hidden">
-              {sshKeys.map((key) => (
-                <SshKeyRow key={key.id} sshKey={key} />
-              ))}
-            </div>
-          )}
-        </CardContent>
+          </CardContent>
+        ) : (
+          <ul className="divide-y">
+            {sshKeys.map((key) => (
+              <SshKeyRow canDelete={canDelete} key={key.id} sshKey={key} />
+            ))}
+          </ul>
+        )}
       </Card>
     </PageBody>
-  )
-}
-
-function SshKeyRow({ sshKey }: { sshKey: SSHKey }) {
-  const utils = api.useUtils()
-  const { copyToClipboard } = useCopyToClipboard()
-  const [open, setOpen] = React.useState(false)
-
-  const deleteKey = api.sshKey.delete.useMutation({
-    onError: (error) => {
-      toast.error(error.message)
-    },
-    onSuccess: () => {
-      toast.success(`Deleted "${sshKey.name}"`)
-      void utils.sshKey.list.invalidate()
-    },
-  })
-
-  function copyPublicKey() {
-    void copyToClipboard(sshKey.publicKey)
-    toast.success("Public key copied")
-  }
-
-  function copyFingerprint() {
-    void copyToClipboard(sshKey.fingerprint)
-    toast.success("Fingerprint copied")
-  }
-
-  return (
-    <div className="group grid grid-cols-[minmax(0,1fr)_auto] gap-3 py-3 transition-colors xl:grid-cols-[minmax(11rem,0.8fr)_minmax(0,1.2fr)_auto] xl:items-center">
-      <Item size="sm">
-        <ItemContent>
-          <div className="flex items-center gap-2">
-            <ItemTitle>{sshKey.name}</ItemTitle>
-            <Badge variant="secondary">{sshKey.type}</Badge>
-            <span
-              className="shrink-0 text-xs whitespace-nowrap text-muted-foreground"
-              suppressHydrationWarning
-            >
-              Added{" "}
-              {sshKey.createdAt
-                ? formatDistanceToNowStrict(new Date(sshKey.createdAt), {
-                    addSuffix: true,
-                  })
-                : "—"}
-            </span>
-          </div>
-          <ItemDescription className="flex flex-wrap items-center gap-x-1 truncate font-mono text-xs">
-            {sshKey.comment ?? "No comment"}
-          </ItemDescription>
-        </ItemContent>
-      </Item>
-
-      <div className="col-span-full row-start-2 grid gap-1 rounded-lg border bg-muted/40 p-1 xl:col-span-1 xl:row-start-auto xl:grid-cols-2">
-        <div className="flex items-center gap-2 overflow-hidden rounded-md bg-background/70 px-2 py-1">
-          <span className="shrink-0 text-xs text-muted-foreground">
-            Fingerprint
-          </span>
-          <span className="flex-1 truncate font-mono text-xs text-muted-foreground">
-            {sshKey.fingerprint}
-          </span>
-          <Button
-            aria-label="Copy fingerprint"
-            onClick={copyFingerprint}
-            size="icon-xs"
-            title="Copy fingerprint"
-            type="button"
-            variant="ghost"
-          >
-            <IconCopy />
-          </Button>
-        </div>
-        <div className="flex items-center gap-2 overflow-hidden rounded-md bg-background/70 px-2 py-1">
-          <span className="shrink-0 text-xs text-muted-foreground">
-            Public key
-          </span>
-          <span className="flex-1 truncate font-mono text-xs text-muted-foreground">
-            {sshKey.publicKey}
-          </span>
-          <Button
-            aria-label="Copy public key"
-            onClick={copyPublicKey}
-            size="icon-xs"
-            title="Copy public key"
-            type="button"
-            variant="ghost"
-          >
-            <IconCopy />
-          </Button>
-        </div>
-      </div>
-
-      <div className="col-start-2 row-start-1 flex justify-self-end xl:col-start-auto xl:row-start-auto">
-        <Button
-          aria-label="Delete SSH key"
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive dark:hover:bg-destructive/20"
-          disabled={deleteKey.isPending}
-          onClick={() => setOpen(true)}
-          size="icon"
-          title="Delete SSH key"
-          type="button"
-          variant="ghost"
-        >
-          <IconTrash />
-        </Button>
-
-        <ResponsiveDialog onOpenChange={setOpen} open={open} variant="alert">
-          <ResponsiveDialogContent>
-            <ResponsiveDialogHeader>
-              <ResponsiveDialogMedia variant="destructive">
-                <IconTrash />
-              </ResponsiveDialogMedia>
-              <ResponsiveDialogTitle>
-                Delete &quot;{sshKey.name}&quot;?
-              </ResponsiveDialogTitle>
-              <ResponsiveDialogDescription>
-                Any instance using this key for authentication will need a
-                different key configured, or it may become inaccessible. This
-                cannot be undone.
-              </ResponsiveDialogDescription>
-            </ResponsiveDialogHeader>
-            <ResponsiveDialogFooter>
-              <ResponsiveDialogCancel disabled={deleteKey.isPending}>
-                Cancel
-              </ResponsiveDialogCancel>
-              <ResponsiveDialogAction
-                disabled={deleteKey.isPending}
-                onClick={() => deleteKey.mutate({ id: sshKey.id })}
-                variant="destructive"
-              >
-                {deleteKey.isPending && <Spinner />}
-                Delete
-              </ResponsiveDialogAction>
-            </ResponsiveDialogFooter>
-          </ResponsiveDialogContent>
-        </ResponsiveDialog>
-      </div>
-    </div>
   )
 }

@@ -321,6 +321,7 @@ export const sshKeyRouter = createTRPCRouter({
       })
 
       const sshKeys = await ctx.db.query.sshKeyTable.findMany({
+        orderBy: (sshKey, { desc }) => [desc(sshKey.createdAt)],
         where: (sshKey, { eq }) =>
           eq(sshKey.organizationId, ctx.organizationId),
       })

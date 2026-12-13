@@ -17,7 +17,7 @@ export default async function Page({
   const { new: newParamValue } = await searchParams
   const newParam = typeof newParamValue === "string" ? newParamValue : undefined
 
-  await api.sshKey.list.prefetch()
+  await Promise.all([api.access.forOrg.prefetch(), api.sshKey.list.prefetch()])
 
   return (
     <HydrateClient>
