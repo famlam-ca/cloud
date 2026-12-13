@@ -29,7 +29,10 @@ vi.mock("@/env", () => ({
       "https://auth.example.test/application/o/hhn/.well-known/openid-configuration",
   },
 }))
-vi.mock("@/server/auth", () => ({ auth: { api: {} } }))
+const { setActiveOrganization } = vi.hoisted(() => ({
+  setActiveOrganization: vi.fn(async () => ({})),
+}))
+vi.mock("@/server/auth", () => ({ auth: { api: { setActiveOrganization } } }))
 vi.mock("@/lib/redis", () => ({
   getRedisClient: () => ({ del: async () => 0 }),
 }))
@@ -208,6 +211,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
       it("lists members who have no other organization", async () => {
         const blockers = await org("owner").deletionBlockers()
         expect(blockers.activeInstanceCount).toBe(0)
+        expect(blockers.isActorDefault).toBe(true)
         expect(blockers.strandedMembers.map((m) => m.id).sort()).toEqual(
           (["admin", "member", "owner"] as const).map(userId).sort(),
         )
@@ -231,10 +235,13 @@ describe.skipIf(!TEST_DATABASE_URL)(
         await removeDeny()
       })
 
-      it("hides other organizations", async () => {
-        await expect(
-          org("outsider", orgA).deletionBlockers(),
-        ).rejects.toMatchObject({ code: "NOT_FOUND" })
+      it("only reports on the caller's own organization", async () => {
+        // A session pointing at an org the caller is not in falls back to one
+        // they are in (orgB), so nothing about orgA comes back.
+        const blockers = await org("outsider", orgA).deletionBlockers()
+        expect(blockers.strandedMembers.map((m) => m.id)).toEqual([
+          userId("outsider"),
+        ])
       })
     })
 
@@ -248,9 +255,17 @@ describe.skipIf(!TEST_DATABASE_URL)(
         ).rejects.toMatchObject({ code: "NOT_FOUND" })
       })
 
-      it("refuses while a member would be left without an organization", async () => {
+      it("refuses to delete the caller's default organization", async () => {
         await expect(org("owner").delete({ id: orgA })).rejects.toMatchObject({
           code: "CONFLICT",
+          message: expect.stringMatching(/default organization/),
+        })
+      })
+
+      it("refuses while a member would be left without an organization", async () => {
+        await expect(org("admin").delete({ id: orgA })).rejects.toMatchObject({
+          code: "CONFLICT",
+          message: expect.stringMatching(/without an organization/),
         })
       })
 
@@ -271,16 +286,26 @@ describe.skipIf(!TEST_DATABASE_URL)(
         for (const person of ["owner", "admin", "member"] as const) {
           await join(person, orgC, "member")
         }
+        await org("owner").setDefault({ organizationId: orgC })
+        await db.execute(
+          sql`update "user" set default_organization_id = ${orgA} where id = ${userId("admin")}`,
+        )
+        setActiveOrganization.mockClear()
 
         await expect(org("owner").delete({ id: orgA })).resolves.toEqual({
           id: orgA,
           name: "A",
         })
 
-        const [owner] = await db.execute(
-          sql`select default_organization_id from "user" where id = ${userId("owner")}`,
+        // The caller's session moves to their default straight away.
+        expect(setActiveOrganization).toHaveBeenCalledWith(
+          expect.objectContaining({ body: { organizationId: orgC } }),
         )
-        expect(owner?.default_organization_id).toBe(orgC)
+
+        const [admin] = await db.execute(
+          sql`select default_organization_id from "user" where id = ${userId("admin")}`,
+        )
+        expect(admin?.default_organization_id).toBe(orgC)
 
         const [entry] = await db.execute(
           sql`select organization_id, metadata from activity where reference_id = ${orgA} and type = 'organization_deleted'`,
@@ -288,6 +313,14 @@ describe.skipIf(!TEST_DATABASE_URL)(
         expect(entry).toMatchObject({
           metadata: { name: "A" },
           organization_id: null,
+        })
+      })
+
+      it("falls back to an organization the user is still in", async () => {
+        // The member's session still points at the deleted org, which the
+        // server can not reach to update.
+        await expect(org("member", orgA).get()).resolves.toMatchObject({
+          id: orgC,
         })
       })
     })

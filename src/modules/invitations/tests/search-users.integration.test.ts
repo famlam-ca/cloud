@@ -240,10 +240,11 @@ describe.skipIf(!TEST_DATABASE_URL)(
         email("member"),
         email("owner"),
       ])
-      // Not a member of A, even with A as the active org.
-      await expect(emails(run, "outsider", orgA)).rejects.toMatchObject({
-        code: "NOT_FOUND",
-      })
+      // Not a member of A: with A as the active org, the session falls back
+      // to B, so the result is B's, never A's.
+      expect(await emails(run, "outsider", orgA)).toEqual(
+        await emails(run, "outsider", orgB),
+      )
     })
   },
 )

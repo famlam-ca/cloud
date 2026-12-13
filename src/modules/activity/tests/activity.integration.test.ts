@@ -251,11 +251,14 @@ describe.skipIf(!TEST_DATABASE_URL)("activity log against Postgres", () => {
     await expect(
       as("outsider", orgB).get({ id: entries.memberA }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" })
-    // Not a member of org A at all.
-    await expect(
-      as("outsider", orgA).listPage({ page: 1, pageSize: 10 }),
-    ).rejects.toMatchObject({
-      code: expect.stringMatching(/FORBIDDEN|NOT_FOUND/),
+    // Not a member of org A at all: a session pointing there falls back to
+    // the outsider's own org and shows nothing of A.
+    const fallback = await as("outsider", orgA).listPage({
+      page: 1,
+      pageSize: 100,
     })
+    expect(fallback.items.map((i) => i.id)).toEqual(
+      outsider.items.map((i) => i.id),
+    )
   })
 })
