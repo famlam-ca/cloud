@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default async function Page() {
   await requireAnyOrgPermission(["apiKey:read", "apiKey:create"])
 
-  await api.apiKey.list.prefetch()
+  await Promise.all([api.access.forOrg.prefetch(), api.apiKey.list.prefetch()])
 
   return (
     <HydrateClient>
