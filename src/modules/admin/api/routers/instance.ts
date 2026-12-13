@@ -22,6 +22,7 @@ import {
   backupStatusEnum,
   firewallSyncStatusEnum,
   instanceFirewallRuleTable,
+  instanceSecurityGroupTable,
   instanceStatusEnum,
   instanceTable,
 } from "@/server/db/schema"
@@ -72,6 +73,7 @@ const adminInstanceDetailSchema = adminInstanceRowSchema.extend({
     }),
   ),
   network: z.object({ id: z.string(), name: z.string() }).nullable(),
+  securityGroupCount: z.number(),
   sshKeys: z.array(
     z.object({ fingerprint: z.string(), id: z.string(), name: z.string() }),
   ),
@@ -275,10 +277,16 @@ export const adminInstanceRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const instance = await loadInstance(ctx.db, input.id)
 
-      const firewallRuleCount = await ctx.db.$count(
-        instanceFirewallRuleTable,
-        eq(instanceFirewallRuleTable.instanceId, instance.id),
-      )
+      const [firewallRuleCount, securityGroupCount] = await Promise.all([
+        ctx.db.$count(
+          instanceFirewallRuleTable,
+          eq(instanceFirewallRuleTable.instanceId, instance.id),
+        ),
+        ctx.db.$count(
+          instanceSecurityGroupTable,
+          eq(instanceSecurityGroupTable.instanceId, instance.id),
+        ),
+      ])
 
       return {
         ...toRow(instance),
@@ -294,6 +302,7 @@ export const adminInstanceRouter = createTRPCRouter({
           macAddress: a.macAddress,
         })),
         network: instance.network ?? null,
+        securityGroupCount,
         sshKeys: instance.sshKeys.map((k) => k.sshKey),
         updatedAt: instance.updatedAt,
       }

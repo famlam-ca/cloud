@@ -29,6 +29,7 @@ import {
   operatingSystemTable,
   organization as organizationTable,
   resourcePlanTable,
+  securityGroupTable,
   sshKeyTable,
   user as userTable,
 } from "@/server/db/schema"
@@ -64,6 +65,7 @@ export const adminOverviewRouter = createTRPCRouter({
         notifications: z.number(),
         orgs: z.number(),
         plans: z.number(),
+        securityGroups: z.number(),
         sshKeys: z.number(),
         templates: z.number(),
         users: z.number(),
@@ -81,6 +83,7 @@ export const adminOverviewRouter = createTRPCRouter({
         networks,
         sshKeys,
         apiKeys,
+        securityGroups,
       ] = await Promise.all([
         ctx.db.$count(instanceTable, isNull(instanceTable.deletedAt)),
         ctx.db.$count(ipAllocationTable),
@@ -92,6 +95,7 @@ export const adminOverviewRouter = createTRPCRouter({
         ctx.db.$count(networkTable),
         ctx.db.$count(sshKeyTable),
         ctx.db.$count(apikeyTable),
+        ctx.db.$count(securityGroupTable),
       ])
 
       return {
@@ -102,6 +106,7 @@ export const adminOverviewRouter = createTRPCRouter({
         notifications,
         orgs,
         plans,
+        securityGroups,
         sshKeys,
         templates,
         users,
@@ -126,6 +131,7 @@ export const adminOverviewRouter = createTRPCRouter({
           failedInstances: z.number(),
           firewallFailures: z.number(),
           pendingDeletion: z.number(),
+          securityGroupFailures: z.number(),
         }),
         backups: z.object({ enabled: z.number(), live: z.number() }),
         capacity: z.object({
@@ -159,6 +165,7 @@ export const adminOverviewRouter = createTRPCRouter({
         backupFailures,
         firewallFailures,
         pendingDeletion,
+        securityGroupFailures,
         users,
         admins,
         banned,
@@ -198,6 +205,10 @@ export const adminOverviewRouter = createTRPCRouter({
             eq(instanceTable.status, "deleting"),
           ),
         ),
+        ctx.db.$count(
+          securityGroupTable,
+          eq(securityGroupTable.syncStatus, "failed"),
+        ),
         ctx.db.$count(userTable),
         ctx.db.$count(userTable, like(userTable.role, "%admin%")),
         ctx.db.$count(userTable, eq(userTable.banned, true)),
@@ -219,6 +230,7 @@ export const adminOverviewRouter = createTRPCRouter({
           failedInstances,
           firewallFailures,
           pendingDeletion,
+          securityGroupFailures,
         },
         backups: { enabled: backupEnabled, live: liveCount },
         capacity: {
