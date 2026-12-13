@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  IconAlertTriangle,
   IconApiApp,
   IconCheck,
   IconCopy,
@@ -8,9 +9,9 @@ import {
   IconTrash,
 } from "@tabler/icons-react"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { PageBody, PageHeader } from "@/components/page-header"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -73,7 +74,6 @@ function CreateKeyDialog({
   const [expiry, setExpiry] = React.useState<string>("never")
 
   const create = api.apiKey.create.useMutation({
-    onError: (error) => toast.error(error.message),
     onSuccess(data) {
       setName("")
       setExpiry("never")
@@ -81,8 +81,14 @@ function CreateKeyDialog({
     },
   })
 
+  function handleOpenChange(next: boolean) {
+    if (!next && create.isPending) return
+    if (!next) create.reset()
+    onOpenChange(next)
+  }
+
   return (
-    <ResponsiveDialog onOpenChange={onOpenChange} open={open}>
+    <ResponsiveDialog onOpenChange={handleOpenChange} open={open}>
       <ResponsiveDialogContent>
         <ResponsiveDialogForm
           onSubmit={(e) => {
@@ -131,11 +137,18 @@ function CreateKeyDialog({
                 </SelectContent>
               </Select>
             </Field>
+            {create.error ? (
+              <Alert variant="destructive">
+                <IconAlertTriangle />
+                <AlertTitle>Couldn&apos;t create the key</AlertTitle>
+                <AlertDescription>{create.error.message}</AlertDescription>
+              </Alert>
+            ) : null}
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter>
             <Button
               disabled={create.isPending}
-              onClick={() => onOpenChange(false)}
+              onClick={() => handleOpenChange(false)}
               type="button"
               variant="ghost"
             >
@@ -143,7 +156,7 @@ function CreateKeyDialog({
             </Button>
             <Button disabled={!name.trim() || create.isPending} type="submit">
               {create.isPending && <Spinner />}
-              Create key
+              {create.isPending ? "Creating…" : "Create key"}
             </Button>
           </ResponsiveDialogFooter>
         </ResponsiveDialogForm>
@@ -214,12 +227,10 @@ export function ApiKeysView() {
   )
 
   const revoke = api.apiKey.revoke.useMutation({
-    onError: (error) => toast.error(error.message),
-    onSuccess() {
-      toast.success("API key revoked")
-      setToRevoke(null)
-      void utils.apiKey.list.invalidate()
+    async onSuccess() {
       void utils.organization.resourceSummary.invalidate()
+      await utils.apiKey.list.invalidate()
+      setToRevoke(null)
     },
   })
 
@@ -329,7 +340,9 @@ export function ApiKeysView() {
 
         <ResponsiveDialog
           onOpenChange={(open) => {
-            if (!open && !revoke.isPending) setToRevoke(null)
+            if (open || revoke.isPending) return
+            setToRevoke(null)
+            revoke.reset()
           }}
           open={toRevoke !== null}
           variant="alert"
@@ -347,6 +360,15 @@ export function ApiKeysView() {
                 be undone.
               </ResponsiveDialogDescription>
             </ResponsiveDialogHeader>
+            {revoke.error ? (
+              <ResponsiveDialogBody>
+                <Alert variant="destructive">
+                  <IconAlertTriangle />
+                  <AlertTitle>Couldn&apos;t revoke the key</AlertTitle>
+                  <AlertDescription>{revoke.error.message}</AlertDescription>
+                </Alert>
+              </ResponsiveDialogBody>
+            ) : null}
             <ResponsiveDialogFooter>
               <ResponsiveDialogCancel disabled={revoke.isPending}>
                 Cancel
@@ -357,7 +379,7 @@ export function ApiKeysView() {
                 variant="destructive"
               >
                 {revoke.isPending && <Spinner />}
-                Revoke
+                {revoke.isPending ? "Revoking…" : "Revoke"}
               </ResponsiveDialogAction>
             </ResponsiveDialogFooter>
           </ResponsiveDialogContent>
