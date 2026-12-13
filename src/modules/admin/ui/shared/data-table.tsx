@@ -19,6 +19,7 @@ import * as React from "react"
 
 import type { DataTableFeatures } from "@/components/data-table/features"
 import { features } from "@/components/data-table/features"
+import { SearchableSelect } from "@/components/searchable-select"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -34,13 +35,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -196,39 +190,22 @@ export function AdminDataTable<T extends RowData>({
           const value = filterValues[filter.id] ?? ALL
 
           return (
-            <Select
+            <SearchableSelect
+              aria-label={`Filter by ${filter.label.toLowerCase()}`}
+              className="w-full sm:w-44"
+              emptyMessage={`No matching ${filter.label.toLowerCase()}.`}
+              items={[
+                { label: `All ${filter.label.toLowerCase()}`, value: ALL },
+                ...filter.options,
+              ]}
               key={filter.id}
               onValueChange={(next) => {
-                setFilterValues((prev) => ({
-                  ...prev,
-                  [filter.id]: next ?? ALL,
-                }))
+                setFilterValues((prev) => ({ ...prev, [filter.id]: next }))
                 resetPage()
               }}
+              searchPlaceholder={`Search ${filter.label.toLowerCase()}…`}
               value={value}
-            >
-              <SelectTrigger
-                aria-label={`Filter by ${filter.label.toLowerCase()}`}
-                className="w-full sm:w-44"
-              >
-                <SelectValue>
-                  {value === ALL
-                    ? `All ${filter.label.toLowerCase()}`
-                    : (filter.options.find((o) => o.value === value)?.label ??
-                      value)}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>
-                  All {filter.label.toLowerCase()}
-                </SelectItem>
-                {filter.options.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           )
         })}
         <div className="flex items-center gap-2 sm:ml-auto">

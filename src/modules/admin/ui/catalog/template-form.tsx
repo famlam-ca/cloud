@@ -3,6 +3,7 @@
 import * as React from "react"
 import { toast } from "sonner"
 
+import { SearchableSelect } from "@/components/searchable-select"
 import {
   Field,
   FieldContent,
@@ -10,19 +11,18 @@ import {
   FieldLabel,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { env } from "@/env"
 import { api } from "@/lib/api/client"
 import { slugify } from "@/lib/slugify"
 
 import { FormDialog, toInt, useChanged } from "../shared/form-dialog"
+
+const STATUS_ITEMS = [
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+  { label: "Deprecated", value: "deprecated" },
+] as const
 
 export type TemplateValues = {
   cloudInitEnabled: boolean
@@ -104,7 +104,10 @@ export function TemplateFormDialog({
   const create = api.admin.template.create.useMutation({ onError, onSuccess })
   const update = api.admin.template.update.useMutation({ onError, onSuccess })
 
-  const release = releases.find((r) => r.id === values.releaseId)
+  const releaseItems = releases.map((r) => ({
+    label: `${r.family} ${r.version}${r.codename ? ` (${r.codename})` : ""}`,
+    value: r.id,
+  }))
   const valid =
     values.name.trim() !== "" &&
     /^[a-z0-9]+([.-][a-z0-9]+)*$/.test(values.slug) &&
@@ -171,45 +174,31 @@ export function TemplateFormDialog({
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-status`}>Status</FieldLabel>
-          <Select
-            onValueChange={(value) => value && set("status", value)}
+          <SearchableSelect
+            emptyMessage="No matching statuses."
+            id={`${id}-status`}
+            items={STATUS_ITEMS}
+            onValueChange={(value) => set("status", value)}
+            searchPlaceholder="Search statuses…"
             value={values.status}
-          >
-            <SelectTrigger className="capitalize" id={`${id}-status`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(["active", "inactive", "deprecated"] as const).map((status) => (
-                <SelectItem className="capitalize" key={status} value={status}>
-                  {status}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </Field>
       </div>
       <Field>
         <FieldLabel htmlFor={`${id}-release`}>Release</FieldLabel>
-        <Select
-          onValueChange={(value) => value && set("releaseId", value)}
-          value={values.releaseId}
-        >
-          <SelectTrigger className="capitalize" id={`${id}-release`}>
-            <SelectValue>
-              {release
-                ? `${release.family} ${release.version}${release.codename ? ` (${release.codename})` : ""}`
-                : "Pick a release"}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {releases.map((r) => (
-              <SelectItem className="capitalize" key={r.id} value={r.id}>
-                {r.family} {r.version}
-                {r.codename ? ` (${r.codename})` : ""}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <SearchableSelect
+          className="capitalize"
+          emptyMessage="No matching releases."
+          id={`${id}-release`}
+          items={releaseItems}
+          onValueChange={(value) => set("releaseId", value)}
+          placeholder="Pick a release"
+          renderItem={(item) => (
+            <span className="capitalize">{item.label}</span>
+          )}
+          searchPlaceholder="Search releases…"
+          value={values.releaseId || null}
+        />
         <FieldDescription>
           Missing one? Add it under Releases first.
         </FieldDescription>

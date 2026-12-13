@@ -11,17 +11,9 @@ import type { Route } from "next"
 import Link from "next/link"
 import { type Control, Controller } from "react-hook-form"
 
+import { SearchableSelect } from "@/components/searchable-select"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Combobox,
-  ComboboxCollection,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@/components/ui/combobox"
 import {
   Empty,
   EmptyContent,
@@ -44,7 +36,6 @@ import {
 } from "@/components/ui/input-group"
 import { api } from "@/lib/api/client"
 import { organizationPath } from "@/lib/organization-path"
-import type { SSHKey } from "@/modules/ssh-keys/schemas/ssh-key"
 
 import type { CreateInstanceValues } from "./steps"
 
@@ -143,49 +134,42 @@ export function BasicsStep({
               )
             }
 
-            const selectedKey =
-              sshKeys.find((key) => key.id === field.value) ?? null
-
             return (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="instance-ssh-key">SSH key</FieldLabel>
-                <Combobox
-                  items={sshKeys}
-                  itemToStringLabel={(key: SSHKey) => key.name}
-                  onValueChange={(key: SSHKey | null) =>
-                    field.onChange(key?.id ?? "")
-                  }
-                  value={selectedKey}
-                >
-                  <ComboboxInput
-                    aria-invalid={fieldState.invalid}
-                    className="w-full"
-                    id="instance-ssh-key"
-                    onBlur={field.onBlur}
-                    placeholder="Search your keys"
-                  >
-                    <InputGroupAddon>
-                      <IconKey />
-                    </InputGroupAddon>
-                  </ComboboxInput>
-                  <ComboboxContent>
-                    <ComboboxEmpty>No matching keys.</ComboboxEmpty>
-                    <ComboboxList>
-                      <ComboboxCollection>
-                        {(key: SSHKey) => (
-                          <ComboboxItem key={key.id} value={key}>
-                            <span className="flex flex-col">
-                              <span className="truncate">{key.name}</span>
-                              <span className="truncate font-mono text-xs text-muted-foreground">
-                                {key.fingerprint}
-                              </span>
-                            </span>
-                          </ComboboxItem>
-                        )}
-                      </ComboboxCollection>
-                    </ComboboxList>
-                  </ComboboxContent>
-                </Combobox>
+                <SearchableSelect
+                  aria-invalid={fieldState.invalid}
+                  className="w-full"
+                  emptyMessage="No matching keys."
+                  id="instance-ssh-key"
+                  items={sshKeys.map((key) => ({
+                    fingerprint: key.fingerprint,
+                    keywords: [key.fingerprint],
+                    label: key.name,
+                    value: key.id,
+                  }))}
+                  onOpenChange={(open) => {
+                    if (!open) field.onBlur()
+                  }}
+                  onValueChange={field.onChange}
+                  placeholder="Choose a key"
+                  renderItem={(key) => (
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate">{key.label}</span>
+                      <span className="truncate font-mono text-xs text-muted-foreground">
+                        {key.fingerprint}
+                      </span>
+                    </span>
+                  )}
+                  renderValue={(key) => (
+                    <>
+                      <IconKey className="text-muted-foreground" />
+                      <span className="truncate">{key.label}</span>
+                    </>
+                  )}
+                  searchPlaceholder="Search your keys…"
+                  value={field.value || null}
+                />
                 <FieldDescription>
                   Installed on the instance so you can connect after launch.{" "}
                   {sshKeys.length} key{sshKeys.length === 1 ? "" : "s"} in this

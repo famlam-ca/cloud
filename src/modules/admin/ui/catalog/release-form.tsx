@@ -3,16 +3,10 @@
 import * as React from "react"
 import { toast } from "sonner"
 
+import { SearchableSelect } from "@/components/searchable-select"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { api } from "@/lib/api/client"
 import type { OperatingSystemFamilyEnum } from "@/modules/catalog/schemas/operating-system"
 
@@ -27,6 +21,10 @@ const FAMILIES: OperatingSystemFamilyEnum[] = [
   "windows",
   "windows server",
 ]
+const FAMILY_ITEMS = FAMILIES.map((family) => ({
+  label: family,
+  value: family,
+}))
 
 export type ReleaseValues = {
   categoryId: string
@@ -100,7 +98,7 @@ export function ReleaseFormDialog({
   })
 
   const payload = { ...values, codename: values.codename?.trim() || null }
-  const category = categories.find((c) => c.id === values.categoryId)
+  const categoryItems = categories.map((c) => ({ label: c.name, value: c.id }))
 
   return (
     <FormDialog
@@ -120,39 +118,34 @@ export function ReleaseFormDialog({
       <div className="grid grid-cols-2 gap-4">
         <Field>
           <FieldLabel htmlFor={`${id}-family`}>Family</FieldLabel>
-          <Select
-            onValueChange={(value) => value && set("family", value)}
+          <SearchableSelect
+            className="capitalize"
+            emptyMessage="No matching families."
+            id={`${id}-family`}
+            items={FAMILY_ITEMS}
+            onValueChange={(value) => set("family", value)}
+            renderItem={(item) => (
+              <span className="capitalize">{item.label}</span>
+            )}
+            searchPlaceholder="Search families…"
             value={values.family}
-          >
-            <SelectTrigger className="capitalize" id={`${id}-family`}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {FAMILIES.map((family) => (
-                <SelectItem className="capitalize" key={family} value={family}>
-                  {family}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-category`}>Category</FieldLabel>
-          <Select
-            onValueChange={(value) => value && set("categoryId", value)}
-            value={values.categoryId}
-          >
-            <SelectTrigger className="capitalize" id={`${id}-category`}>
-              <SelectValue>{category?.name ?? "Pick one"}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {categories.map((c) => (
-                <SelectItem className="capitalize" key={c.id} value={c.id}>
-                  {c.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SearchableSelect
+            className="capitalize"
+            emptyMessage="No matching categories."
+            id={`${id}-category`}
+            items={categoryItems}
+            onValueChange={(value) => set("categoryId", value)}
+            placeholder="Pick one"
+            renderItem={(item) => (
+              <span className="capitalize">{item.label}</span>
+            )}
+            searchPlaceholder="Search categories…"
+            value={values.categoryId || null}
+          />
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-4">

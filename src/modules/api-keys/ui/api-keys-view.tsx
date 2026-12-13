@@ -11,6 +11,7 @@ import {
 import * as React from "react"
 
 import { PageBody, PageHeader } from "@/components/page-header"
+import { SearchableSelect } from "@/components/searchable-select"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -37,13 +38,6 @@ import {
   ResponsiveDialogMedia,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { APP_NAME } from "@/constants/app"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
@@ -119,23 +113,14 @@ function CreateKeyDialog({
             </Field>
             <Field>
               <FieldLabel htmlFor={`${formId}-expiry`}>Expires</FieldLabel>
-              <Select
-                onValueChange={(value) => value && setExpiry(value)}
+              <SearchableSelect
+                emptyMessage="No matching options."
+                id={`${formId}-expiry`}
+                items={EXPIRY_OPTIONS}
+                onValueChange={setExpiry}
+                searchPlaceholder="Search…"
                 value={expiry}
-              >
-                <SelectTrigger id={`${formId}-expiry`}>
-                  <SelectValue>
-                    {EXPIRY_OPTIONS.find((o) => o.value === expiry)?.label}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {EXPIRY_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
             </Field>
             {create.error ? (
               <Alert variant="destructive">

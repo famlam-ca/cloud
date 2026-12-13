@@ -3,6 +3,7 @@
 import { IconAlertTriangle, IconPlus } from "@tabler/icons-react"
 import * as React from "react"
 
+import { SearchableSelect } from "@/components/searchable-select"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,13 +25,6 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { parsePortRange } from "@/modules/instances/helpers/firewall-port"
@@ -51,6 +45,12 @@ import {
   SOURCE_LABELS,
   protocolHasPorts,
 } from "./labels"
+
+const SOURCE_ITEMS = firewallRuleSourceTypeEnum.enumValues.map((type) => ({
+  keywords: [SOURCE_LABELS[type].description],
+  label: SOURCE_LABELS[type].label,
+  value: type,
+}))
 
 export type FirewallRuleInput = Omit<FirewallRuleFields, "enabled">
 
@@ -322,27 +322,15 @@ export function FirewallRuleDialog({
 
               <Field>
                 <FieldLabel htmlFor={`${formId}-source`}>Source</FieldLabel>
-                <Select
-                  onValueChange={(value) => {
-                    if (value) set("sourceType", value)
-                  }}
+                <SearchableSelect
+                  className="w-full"
+                  emptyMessage="No matching sources."
+                  id={`${formId}-source`}
+                  items={SOURCE_ITEMS}
+                  onValueChange={(value) => set("sourceType", value)}
+                  searchPlaceholder="Search sources…"
                   value={draft.sourceType}
-                >
-                  <SelectTrigger className="w-full" id={`${formId}-source`}>
-                    <SelectValue>
-                      {(value: Draft["sourceType"] | null) =>
-                        value ? SOURCE_LABELS[value].label : null
-                      }
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {firewallRuleSourceTypeEnum.enumValues.map((type) => (
-                      <SelectItem key={type} value={type}>
-                        {SOURCE_LABELS[type].label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
                 {draft.sourceType !== "cidr" && (
                   <FieldDescription>
                     {SOURCE_LABELS[draft.sourceType].description}.

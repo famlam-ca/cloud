@@ -4,15 +4,9 @@ import { format } from "date-fns"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { SearchableSelect } from "@/components/searchable-select"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api/client"
 
@@ -136,7 +130,18 @@ export function NotificationFormDialog({
     else create.mutate(payload)
   }
 
-  const recipient = users.find((u) => u.id === values.userId)
+  const audienceItems = React.useMemo(
+    () => [
+      { email: null, label: "Everyone", value: EVERYONE },
+      ...users.map((u) => ({
+        email: u.email,
+        keywords: [u.email],
+        label: u.name,
+        value: u.id,
+      })),
+    ],
+    [users],
+  )
 
   return (
     <FormDialog
@@ -152,47 +157,26 @@ export function NotificationFormDialog({
       <div className="grid grid-cols-2 gap-4">
         <Field>
           <FieldLabel htmlFor={`${id}-type`}>Type</FieldLabel>
-          <Select
-            onValueChange={(v) => v && set("type", v)}
+          <SearchableSelect
+            emptyMessage="No matching types."
+            id={`${id}-type`}
+            items={TYPES}
+            onValueChange={(v) => set("type", v)}
+            searchPlaceholder="Search types…"
             value={values.type}
-          >
-            <SelectTrigger id={`${id}-type`}>
-              <SelectValue>
-                {TYPES.find((t) => t.value === values.type)?.label}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {TYPES.map((t) => (
-                <SelectItem key={t.value} value={t.value}>
-                  {t.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-severity`}>Severity</FieldLabel>
-          <Select
-            onValueChange={(v) => v && set("severity", v)}
+          <SearchableSelect
+            emptyMessage="No matching severities."
+            id={`${id}-severity`}
+            items={SEVERITIES}
+            onValueChange={(v) => set("severity", v)}
+            renderValue={(s) => s.label.split(" ")[0]}
+            searchPlaceholder="Search severities…"
             value={values.severity}
-          >
-            <SelectTrigger id={`${id}-severity`}>
-              <SelectValue>
-                {
-                  SEVERITIES.find(
-                    (s) => s.value === values.severity,
-                  )?.label.split(" ")[0]
-                }
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {SEVERITIES.map((s) => (
-                <SelectItem key={s.value} value={s.value}>
-                  {s.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          />
         </Field>
       </div>
       <Field>
@@ -224,28 +208,31 @@ export function NotificationFormDialog({
       </Field>
       <Field>
         <FieldLabel htmlFor={`${id}-audience`}>Audience</FieldLabel>
-        <Select
-          onValueChange={(v) => set("userId", v ?? EVERYONE)}
+        <SearchableSelect
+          className="w-full"
+          emptyMessage="No matching users."
+          id={`${id}-audience`}
+          items={audienceItems}
+          onValueChange={(v) => set("userId", v)}
+          placeholder="One user"
+          renderItem={(item) =>
+            item.email ? (
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate">{item.label}</span>
+                <span className="truncate text-xs text-muted-foreground">
+                  {item.email}
+                </span>
+              </span>
+            ) : (
+              item.label
+            )
+          }
+          renderValue={(item) =>
+            item.email ? `${item.label} (${item.email})` : item.label
+          }
+          searchPlaceholder="Search by name or email…"
           value={values.userId}
-        >
-          <SelectTrigger id={`${id}-audience`}>
-            <SelectValue>
-              {values.userId === EVERYONE
-                ? "Everyone"
-                : recipient
-                  ? `${recipient.name} (${recipient.email})`
-                  : "One user"}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={EVERYONE}>Everyone</SelectItem>
-            {users.map((u) => (
-              <SelectItem key={u.id} value={u.id}>
-                {u.name} ({u.email})
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
       </Field>
       {values.type === "maintenance" ? (
         <div className="grid grid-cols-2 gap-4">

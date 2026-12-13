@@ -8,8 +8,8 @@ import {
 } from "@tabler/icons-react"
 import { cn } from "cn"
 import { useTheme } from "next-themes"
-import { toast } from "sonner"
 
+import { SearchableSelect } from "@/components/searchable-select"
 import {
   Card,
   CardContent,
@@ -17,19 +17,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { FieldError } from "@/components/ui/field"
+import { Spinner } from "@/components/ui/spinner"
 import { useHydrated } from "@/hooks/use-hydrated"
 import { api } from "@/lib/api/client"
 
 import { SettingRow } from "./setting-row"
-
-const NO_DEFAULT = "__none__"
 
 const THEMES = [
   { icon: IconSun, label: "Light", value: "light" },
@@ -41,11 +34,14 @@ function DefaultOrganizationSetting() {
   const utils = api.useUtils()
   const [{ memberships }] = api.account.me.useSuspenseQuery()
   const current = memberships.find((m) => m.isDefault)
+  const items = memberships.map((org) => ({
+    keywords: [org.slug],
+    label: org.name,
+    value: org.id,
+  }))
 
   const setDefault = api.organization.setDefault.useMutation({
-    onError: (error) => toast.error(error.message),
     async onSuccess() {
-      toast.success("Default organization saved")
       await Promise.all([
         utils.account.me.invalidate(),
         utils.organization.getDefault.invalidate(),
@@ -53,41 +49,50 @@ function DefaultOrganizationSetting() {
     },
   })
 
+  // Show the pick right away; it falls back to the saved default on failure.
+  const selectedId = setDefault.isPending
+    ? setDefault.variables.organizationId
+    : (current?.id ?? null)
+
   return (
     <SettingRow
       description="The organization you land in after signing in."
       htmlFor="default-organization"
       label="Default organization"
     >
-      <Select
-        disabled={setDefault.isPending || memberships.length === 0}
-        onValueChange={(value) => {
-          if (value && value !== NO_DEFAULT && value !== current?.id) {
-            setDefault.mutate({ organizationId: value })
-          }
-        }}
-        value={current?.id ?? NO_DEFAULT}
-      >
-        <SelectTrigger className="w-full sm:w-64" id="default-organization">
-          <SelectValue>
-            {current ? (
-              <span className="flex items-center gap-2">
+      <div className="flex flex-col gap-1.5">
+        <SearchableSelect
+          aria-invalid={setDefault.isError}
+          className="w-full sm:w-64"
+          disabled={setDefault.isPending || memberships.length === 0}
+          emptyMessage="No matching organizations."
+          id="default-organization"
+          items={items}
+          onValueChange={(value) => {
+            if (value !== current?.id) {
+              setDefault.mutate({ organizationId: value })
+            }
+          }}
+          placeholder="None"
+          renderValue={(item) => (
+            <>
+              {setDefault.isPending ? (
+                <Spinner className="size-3.5" />
+              ) : (
                 <IconStarFilled className="size-3.5 shrink-0 text-yellow-500 dark:text-yellow-400" />
-                <span className="truncate">{current.name}</span>
-              </span>
-            ) : (
-              <span className="text-muted-foreground">None</span>
-            )}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {memberships.map((org) => (
-            <SelectItem key={org.id} value={org.id}>
-              {org.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+              )}
+              <span className="truncate">{item.label}</span>
+            </>
+          )}
+          searchPlaceholder="Search organizations…"
+          value={selectedId}
+        />
+        {setDefault.error && (
+          <FieldError className="sm:w-64">
+            {setDefault.error.message}
+          </FieldError>
+        )}
+      </div>
     </SettingRow>
   )
 }

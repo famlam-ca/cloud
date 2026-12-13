@@ -10,6 +10,7 @@ import {
 import Link from "next/link"
 import * as React from "react"
 
+import { SearchableSelect } from "@/components/searchable-select"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -49,13 +50,6 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
 } from "@/components/ui/responsive-dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { api } from "@/lib/api/client"
@@ -300,23 +294,20 @@ function AttachSecurityGroupDialog({
                 <FieldLabel htmlFor={`${formId}-group`}>
                   Security group
                 </FieldLabel>
-                <Select
-                  onValueChange={(value) => setSelected(value)}
+                <SearchableSelect
+                  className="w-full"
+                  emptyMessage="No matching security groups."
+                  id={`${formId}-group`}
+                  items={available.map((group) => ({
+                    keywords: group.description ? [group.description] : [],
+                    label: group.name,
+                    value: group.id,
+                  }))}
+                  onValueChange={setSelected}
+                  placeholder="Choose a group"
+                  searchPlaceholder="Search security groups…"
                   value={selected}
-                >
-                  <SelectTrigger className="w-full" id={`${formId}-group`}>
-                    <SelectValue placeholder="Choose a group">
-                      {selectedGroup?.name}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {available.map((group) => (
-                      <SelectItem key={group.id} value={group.id}>
-                        {group.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
                 {selectedGroup && (
                   <FieldDescription>
                     {plural(selectedGroup.ruleCount, "rule", "rules")}

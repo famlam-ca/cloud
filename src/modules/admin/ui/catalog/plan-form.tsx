@@ -3,15 +3,9 @@
 import * as React from "react"
 import { toast } from "sonner"
 
+import { SearchableSelect } from "@/components/searchable-select"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api/client"
 import { slugify } from "@/lib/slugify"
@@ -38,7 +32,11 @@ const EMPTY: PlanValues = {
   status: "active",
 }
 
-const STATUS_OPTIONS = ["active", "inactive", "deprecated"] as const
+const STATUS_ITEMS = [
+  { label: "Active", value: "active" },
+  { label: "Inactive", value: "inactive" },
+  { label: "Deprecated", value: "deprecated" },
+] as const
 
 export function PlanFormDialog({
   onOpenChange,
@@ -197,21 +195,14 @@ export function PlanFormDialog({
       </div>
       <Field>
         <FieldLabel htmlFor={`${id}-status`}>Status</FieldLabel>
-        <Select
-          onValueChange={(value) => value && set("status", value)}
+        <SearchableSelect
+          emptyMessage="No matching statuses."
+          id={`${id}-status`}
+          items={STATUS_ITEMS}
+          onValueChange={(value) => set("status", value)}
+          searchPlaceholder="Search statuses…"
           value={values.status}
-        >
-          <SelectTrigger className="capitalize" id={`${id}-status`}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((status) => (
-              <SelectItem className="capitalize" key={status} value={status}>
-                {status}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
         <FieldDescription>
           Only active plans can be picked for new instances.
         </FieldDescription>

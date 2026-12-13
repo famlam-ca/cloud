@@ -5,6 +5,7 @@ import { keepPreviousData } from "@tanstack/react-query"
 import type { inferRouterOutputs } from "@trpc/server"
 import * as React from "react"
 
+import { SearchableSelect } from "@/components/searchable-select"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   Autocomplete,
@@ -33,13 +34,6 @@ import {
   ResponsiveDialogTitle,
   ResponsiveDialogTrigger,
 } from "@/components/ui/responsive-dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { initials } from "@/helpers/initials"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
@@ -148,26 +142,18 @@ export function InviteMemberDialog({
             </Field>
             <Field data-invalid={roleError ? true : undefined}>
               <FieldLabel htmlFor={`${formId}-role`}>Base role</FieldLabel>
-              <Select
+              <SearchableSelect
+                aria-invalid={!!roleError}
+                emptyMessage="No matching roles."
+                id={`${formId}-role`}
+                items={ROLE_OPTIONS}
                 onValueChange={(val) => {
-                  if (val) setRole(val as Role)
+                  setRole(val)
                   if (invite.error) invite.reset()
                 }}
+                searchPlaceholder="Search roles…"
                 value={role}
-              >
-                <SelectTrigger id={`${formId}-role`}>
-                  <SelectValue>
-                    {ROLE_OPTIONS.find((o) => o.value === role)?.label}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {ROLE_OPTIONS.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
               <FieldDescription>
                 Only owners can invite admins or owners. Extra access can be
                 added after they join.

@@ -9,6 +9,7 @@ import * as React from "react"
 
 import { InfiniteScroll } from "@/components/infinite-scroll"
 import { JsonCodeBlock } from "@/components/json-code-block"
+import { SearchableSelect } from "@/components/searchable-select"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   Empty,
@@ -18,13 +19,6 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Sheet,
   SheetContent,
@@ -46,9 +40,18 @@ type Item =
   inferRouterOutputs<AppRouter>["admin"]["activity"]["list"]["items"][number]
 
 const ALL = "__all__"
-const ACTIVITY_TYPES = (
-  Object.keys(activityRegistry) as ActivityType[]
-).toSorted()
+const TYPE_ITEMS = [
+  { label: "All types", value: ALL },
+  ...(Object.keys(activityRegistry) as ActivityType[])
+    .toSorted()
+    .map((type) => ({ label: type, value: type })),
+]
+const ACTOR_ITEMS = [
+  { label: "All actors", value: ALL },
+  { label: "User", value: "user" },
+  { label: "System", value: "system" },
+  { label: "External", value: "external" },
+]
 
 function referenceHref(item: Item): string | null {
   switch (item.referenceType) {
@@ -178,71 +181,53 @@ export function AdminActivityLog() {
   )
 
   const items = query.data?.pages.flatMap((page) => page.items) ?? []
-  const orgLabel =
-    organizationId === ALL
-      ? "All organizations"
-      : organizationId === "platform"
-        ? "Platform only"
-        : (orgs.find((o) => o.id === organizationId)?.name ?? "Organization")
+  const orgItems = React.useMemo(
+    () => [
+      { label: "All organizations", value: ALL },
+      { label: "Platform only", value: "platform" },
+      ...orgs.map((o) => ({ keywords: [o.slug], label: o.name, value: o.id })),
+    ],
+    [orgs],
+  )
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <Select
-          onValueChange={(v) => setOrganizationId(v ?? ALL)}
+        <SearchableSelect
+          aria-label="Filter by organization"
+          className="w-full sm:w-52"
+          emptyMessage="No matching organizations."
+          items={orgItems}
+          onValueChange={setOrganizationId}
+          searchPlaceholder="Search organizations…"
           value={organizationId}
-        >
-          <SelectTrigger
-            aria-label="Filter by organization"
-            className="w-full sm:w-52"
-          >
-            <SelectValue>{orgLabel}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All organizations</SelectItem>
-            <SelectItem value="platform">Platform only</SelectItem>
-            {orgs.map((o) => (
-              <SelectItem key={o.id} value={o.id}>
-                {o.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select onValueChange={(v) => setType(v ?? ALL)} value={type}>
-          <SelectTrigger aria-label="Filter by type" className="w-full sm:w-64">
-            <SelectValue>{type === ALL ? "All types" : type}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All types</SelectItem>
-            {ACTIVITY_TYPES.map((t) => (
-              <SelectItem
-                className="font-mono text-xs normal-case"
-                key={t}
-                value={t}
-              >
-                {t}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select onValueChange={(v) => setActorType(v ?? ALL)} value={actorType}>
-          <SelectTrigger
-            aria-label="Filter by actor"
-            className="w-full capitalize sm:w-40"
-          >
-            <SelectValue>
-              {actorType === ALL ? "All actors" : actorType}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All actors</SelectItem>
-            {["user", "system", "external"].map((a) => (
-              <SelectItem className="capitalize" key={a} value={a}>
-                {a}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        />
+        <SearchableSelect
+          aria-label="Filter by type"
+          className="w-full sm:w-64"
+          contentClassName="sm:min-w-80"
+          emptyMessage="No matching activity types."
+          items={TYPE_ITEMS}
+          onValueChange={setType}
+          renderItem={(item) =>
+            item.value === ALL ? (
+              item.label
+            ) : (
+              <span className="font-mono text-xs">{item.label}</span>
+            )
+          }
+          searchPlaceholder="Search activity types…"
+          value={type}
+        />
+        <SearchableSelect
+          aria-label="Filter by actor"
+          className="w-full sm:w-40"
+          emptyMessage="No matching actors."
+          items={ACTOR_ITEMS}
+          onValueChange={setActorType}
+          searchPlaceholder="Search actors…"
+          value={actorType}
+        />
         <div className="flex items-center gap-2 sm:ml-auto">
           <Switch
             checked={failuresOnly}

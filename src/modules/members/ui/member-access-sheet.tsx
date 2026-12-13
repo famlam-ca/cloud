@@ -1,7 +1,7 @@
 "use client"
 
-import { Combobox as BaseCombobox } from "@base-ui/react/combobox"
 import {
+  IconAlertTriangle,
   IconCheck,
   IconPlus,
   IconTrash,
@@ -10,16 +10,10 @@ import {
 import * as React from "react"
 import { toast } from "sonner"
 
+import { SearchableSelect } from "@/components/searchable-select"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-} from "@/components/ui/combobox"
 import {
   Field,
   FieldDescription,
@@ -47,13 +41,6 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Sheet,
   SheetContent,
@@ -177,37 +164,17 @@ function ScopeSelect({
   value: string
 }) {
   const items = React.useMemo(() => scopeItems(instances), [instances])
-  const collection = React.useMemo(
-    () =>
-      BaseCombobox.createItems(items, {
-        getLabel: (item) => item.label,
-        getValue: (item) => item.value,
-      }),
-    [items],
-  )
 
   return (
-    <Combobox
-      items={collection}
-      onValueChange={(next) => onChange(next ?? ORG_SCOPE)}
+    <SearchableSelect
+      aria-labelledby={labelledBy}
+      className="w-full"
+      emptyMessage="No matching scopes."
+      items={items}
+      onValueChange={onChange}
+      searchPlaceholder="Search organization or instances…"
       value={value}
-    >
-      <ComboboxInput
-        aria-labelledby={labelledBy}
-        className="w-full"
-        placeholder="Search organization or instances"
-      />
-      <ComboboxContent>
-        <ComboboxList>
-          {(item) => (
-            <ComboboxItem key={item.value} value={item.value}>
-              {item.label}
-            </ComboboxItem>
-          )}
-        </ComboboxList>
-        <ComboboxEmpty>No matching scopes.</ComboboxEmpty>
-      </ComboboxContent>
-    </Combobox>
+    />
   )
 }
 
@@ -233,22 +200,12 @@ function AddRoleForm({
     () => assignable.map((r) => ({ label: r.label, value: r.name })),
     [assignable],
   )
-  const roleCollection = React.useMemo(
-    () =>
-      BaseCombobox.createItems(roleItems, {
-        getLabel: (item) => item.label,
-        getValue: (item) => item.value,
-      }),
-    [roleItems],
-  )
 
   const [role, setRole] = React.useState<string | null>(null)
   const [scope, setScope] = React.useState<string>(ORG_SCOPE)
 
   const addBinding = api.access.addBinding.useMutation({
-    onError: (error) => toast.error(error.message),
     onSuccess() {
-      toast.success("Role assigned")
       setRole(null)
       onDone()
     },
@@ -279,23 +236,19 @@ function AddRoleForm({
       <FieldGroup className="grid grid-cols-1 gap-4 @lg/role-form:grid-cols-2">
         <div className="space-y-2">
           <FieldTitle id={roleLabelId}>Role</FieldTitle>
-          <Combobox items={roleCollection} onValueChange={setRole} value={role}>
-            <ComboboxInput
-              aria-labelledby={roleLabelId}
-              className="w-full"
-              placeholder="Search roles"
-            />
-            <ComboboxContent>
-              <ComboboxList>
-                {(item) => (
-                  <ComboboxItem key={item.value} value={item.value}>
-                    {item.label}
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-              <ComboboxEmpty>No matching roles.</ComboboxEmpty>
-            </ComboboxContent>
-          </Combobox>
+          <SearchableSelect
+            aria-labelledby={roleLabelId}
+            className="w-full"
+            emptyMessage="No matching roles."
+            items={roleItems}
+            onValueChange={(next) => {
+              setRole(next)
+              addBinding.reset()
+            }}
+            placeholder="Choose a role"
+            searchPlaceholder="Search roles…"
+            value={role}
+          />
         </div>
 
         <div className="space-y-2">
@@ -309,6 +262,14 @@ function AddRoleForm({
         </div>
       </FieldGroup>
 
+      {addBinding.error && (
+        <Alert variant="destructive">
+          <IconAlertTriangle />
+          <AlertTitle>Couldn&apos;t assign the role</AlertTitle>
+          <AlertDescription>{addBinding.error.message}</AlertDescription>
+        </Alert>
+      )}
+
       <div className="flex justify-end">
         <Button
           disabled={!role || addBinding.isPending}
@@ -316,7 +277,7 @@ function AddRoleForm({
           type="submit"
         >
           {addBinding.isPending ? <Spinner /> : <IconPlus />}
-          Assign role
+          {addBinding.isPending ? "Assigning…" : "Assign role"}
         </Button>
       </div>
     </form>
@@ -354,24 +315,15 @@ function AddOverrideForm({
   const permissionItems = React.useMemo(
     () =>
       options.map((key) => ({
+        keywords: [key],
         label: permissionLabel(key),
         value: key,
       })),
     [options],
   )
-  const permissionCollection = React.useMemo(
-    () =>
-      BaseCombobox.createItems(permissionItems, {
-        getLabel: (item) => item.label,
-        getValue: (item) => item.value,
-      }),
-    [permissionItems],
-  )
 
   const setOverride = api.access.setOverride.useMutation({
-    onError: (error) => toast.error(error.message),
     onSuccess() {
-      toast.success("Override saved")
       setPermission(null)
       setReason("")
       onDone()
@@ -436,27 +388,20 @@ function AddOverrideForm({
 
         <div className="space-y-2">
           <FieldTitle id={permissionLabelId}>Permission</FieldTitle>
-          <Combobox
-            items={permissionCollection}
-            onValueChange={setPermission}
+          <SearchableSelect
+            aria-labelledby={permissionLabelId}
+            className="w-full"
+            emptyMessage="No matching permissions."
+            items={permissionItems}
+            listClassName="scroll-fade-y"
+            onValueChange={(next) => {
+              setPermission(next)
+              setOverride.reset()
+            }}
+            placeholder="Choose a permission"
+            searchPlaceholder="Search permissions…"
             value={permission}
-          >
-            <ComboboxInput
-              aria-labelledby={permissionLabelId}
-              className="w-full"
-              placeholder="Search permissions"
-            />
-            <ComboboxContent>
-              <ComboboxList className="scroll-fade-y">
-                {(item) => (
-                  <ComboboxItem key={item.value} value={item.value}>
-                    {item.label}
-                  </ComboboxItem>
-                )}
-              </ComboboxList>
-              <ComboboxEmpty>No matching permissions.</ComboboxEmpty>
-            </ComboboxContent>
-          </Combobox>
+          />
         </div>
 
         <div className="space-y-2">
@@ -496,6 +441,14 @@ function AddOverrideForm({
         </FieldDescription>
       </Field>
 
+      {setOverride.error && (
+        <Alert variant="destructive">
+          <IconAlertTriangle />
+          <AlertTitle>Couldn&apos;t save the override</AlertTitle>
+          <AlertDescription>{setOverride.error.message}</AlertDescription>
+        </Alert>
+      )}
+
       <div className="flex justify-end">
         <Button
           disabled={!permission || setOverride.isPending}
@@ -503,7 +456,7 @@ function AddOverrideForm({
           type="submit"
         >
           {setOverride.isPending ? <Spinner /> : <IconPlus />}
-          Save override
+          {setOverride.isPending ? "Saving…" : "Save override"}
         </Button>
       </div>
     </form>
@@ -543,10 +496,8 @@ function BaseRoleControl({
   const [next, setNext] = React.useState<BaseRole | null>(null)
 
   const setMemberRole = api.access.setMemberRole.useMutation({
-    onError: (error) => toast.error(error.message),
-    onSettled: () => setNext(null),
     onSuccess() {
-      toast.success("Role updated")
+      setNext(null)
       onDone()
     },
   })
@@ -556,24 +507,27 @@ function BaseRoleControl({
 
   return (
     <>
-      <Select
+      <SearchableSelect
+        aria-label={`Role for ${member.name}`}
+        className="w-32"
         disabled={setMemberRole.isPending}
+        emptyMessage="No matching roles."
+        items={BASE_ROLE_OPTIONS}
         onValueChange={(val) => {
-          if (val && val !== current) setNext(val as BaseRole)
+          if (val !== current) {
+            setMemberRole.reset()
+            setNext(val)
+          }
         }}
-        value={current}
-      >
-        <SelectTrigger aria-label={`Role for ${member.name}`} className="w-32">
-          <SelectValue>{label(current)}</SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {BASE_ROLE_OPTIONS.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        renderValue={(item) => (
+          <>
+            {setMemberRole.isPending && <Spinner className="size-3.5" />}
+            {item.label}
+          </>
+        )}
+        searchPlaceholder="Search roles…"
+        value={setMemberRole.isPending && next ? next : current}
+      />
 
       <ResponsiveDialog
         onOpenChange={(open) => {
@@ -594,6 +548,13 @@ function BaseRoleControl({
                 : ""}
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
+          {setMemberRole.error && (
+            <Alert variant="destructive">
+              <IconAlertTriangle />
+              <AlertTitle>Couldn&apos;t change the role</AlertTitle>
+              <AlertDescription>{setMemberRole.error.message}</AlertDescription>
+            </Alert>
+          )}
           <ResponsiveDialogFooter>
             <ResponsiveDialogCancel disabled={setMemberRole.isPending}>
               Cancel
@@ -610,7 +571,7 @@ function BaseRoleControl({
               }}
             >
               {setMemberRole.isPending && <Spinner />}
-              Change role
+              {setMemberRole.isPending ? "Changing…" : "Change role"}
             </ResponsiveDialogAction>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>

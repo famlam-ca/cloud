@@ -13,6 +13,7 @@ import { cn } from "cn"
 import * as React from "react"
 
 import { features } from "@/components/data-table/features"
+import { SearchableSelect } from "@/components/searchable-select"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -35,13 +36,6 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {
   Table,
   TableBody,
@@ -79,10 +73,12 @@ export function MembersList() {
   const selected = members.find((member) => member.id === selectedId) ?? null
 
   const roleOptions = React.useMemo(
-    () =>
-      [...new Set(members.flatMap((member) => memberRoles(member.role)))]
+    () => [
+      { label: "All roles", value: ALL_ROLES },
+      ...[...new Set(members.flatMap((member) => memberRoles(member.role)))]
         .map((value) => ({ label: roleLabel(value), value }))
         .toSorted((a, b) => a.label.localeCompare(b.label)),
+    ],
     [members],
   )
 
@@ -177,32 +173,18 @@ export function MembersList() {
                     </InputGroupAddon>
                   ) : null}
                 </InputGroup>
-                <Select
+                <SearchableSelect
+                  aria-label="Filter by role"
+                  className="w-full sm:w-40"
+                  emptyMessage="No matching roles."
+                  items={roleOptions}
                   onValueChange={(value) => {
-                    setRoleFilter(value ?? ALL_ROLES)
+                    setRoleFilter(value)
                     setPagination((p) => ({ ...p, pageIndex: 0 }))
                   }}
+                  searchPlaceholder="Search roles…"
                   value={roleFilter}
-                >
-                  <SelectTrigger
-                    aria-label="Filter by role"
-                    className="w-full sm:w-40"
-                  >
-                    <SelectValue>
-                      {roleFilter === ALL_ROLES
-                        ? "All roles"
-                        : roleLabel(roleFilter)}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={ALL_ROLES}>All roles</SelectItem>
-                    {roleOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                />
                 <p className="text-sm text-muted-foreground sm:ml-auto">
                   {isFiltering
                     ? `${filtered.length} of ${plural(members.length, "member")}`
