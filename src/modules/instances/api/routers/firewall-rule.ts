@@ -1,23 +1,47 @@
 import { openapi } from "@orpc/openapi"
 import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
-import { eq, sql } from "drizzle-orm"
-import { randomUUID } from "node:crypto"
+import { eq } from "drizzle-orm"
 import * as z from "zod"
 
-import { FIREWALL_RULE_PRIORITY_STEP } from "@/constants/app"
+import type { UserActivityActor } from "@/modules/activity/services/activity"
 import { logActivity } from "@/modules/activity/services/activity"
-import { validateSourcePair } from "@/modules/instances/helpers/firewall-source"
 import { getOrgFirewallRuleOrThrow } from "@/modules/instances/queries/firewall"
 import { addFirewallSyncJob } from "@/modules/instances/queues/firewall-sync-queue"
 import {
   createInstanceFirewallRuleSchema,
-  insertInstanceFirewallRuleSchema,
   selectInstanceFirewallRuleSchema,
+  updateInstanceFirewallRuleSchema,
 } from "@/modules/instances/schemas/firewall-rule"
+import {
+  createInstanceFirewallRule,
+  deleteInstanceFirewallRule,
+  reorderInstanceFirewallRules,
+  updateInstanceFirewallRule,
+} from "@/modules/instances/services/firewall-rule"
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
-import { instanceFirewallRuleTable, instanceTable } from "@/server/db/schema"
+import { instanceTable } from "@/server/db/schema"
 import { assertCan } from "@/server/permissions/guard"
+
+const mutationOutput = z.object({
+  id: z.uuid(),
+  jobId: z.string(),
+  message: z.string(),
+})
+
+function memberActor(ctx: {
+  session: {
+    session: { userId: string }
+    user: UserActivityActor["actorSnapshot"]
+  }
+}): UserActivityActor {
+  return {
+    actorId: ctx.session.session.userId,
+    actorSnapshot: ctx.session.user,
+    actorType: "user",
+    channel: "api",
+  }
+}
 
 export const firewallRuleRouter = createTRPCRouter({
   create: protectedProcedure
@@ -32,13 +56,7 @@ export const firewallRuleRouter = createTRPCRouter({
       ),
     )
     .input(createInstanceFirewallRuleSchema)
-    .output(
-      z.object({
-        id: z.uuid(),
-        jobId: z.string(),
-        message: z.string(),
-      }),
-    )
+    .output(mutationOutput)
     .mutation(async ({ ctx, input }) => {
       await assertCan({
         instanceId: input.instanceId,
@@ -47,78 +65,15 @@ export const firewallRuleRouter = createTRPCRouter({
         userId: ctx.session.session.userId,
       })
 
-      const rule = await ctx.db.transaction(async (tx) => {
-        await tx
-          .update(instanceTable)
-          .set({ firewallSyncStatus: "pending" })
-          .where(eq(instanceTable.id, input.instanceId))
-
-        let priority = input.priority
-        if (priority === undefined) {
-          const [row] = await tx
-            .select({
-              maxPriority: sql<number>`coalesce(max(${instanceFirewallRuleTable.priority}), 0)`,
-            })
-            .from(instanceFirewallRuleTable)
-            .where(eq(instanceFirewallRuleTable.instanceId, input.instanceId))
-          priority = (row?.maxPriority ?? 0) + FIREWALL_RULE_PRIORITY_STEP
-        }
-
-        const [ruleRow] = await tx
-          .insert(instanceFirewallRuleTable)
-          .values({
-            action: input.action,
-            comment: input.comment ?? null,
-            enabled: input.enabled,
-            id: randomUUID(),
-            instanceId: input.instanceId,
-            portRange: input.portRange ?? null,
-            priority,
-            protocol: input.protocol,
-            sourceCidr: input.sourceCidr ?? null,
-            sourceType: input.sourceType,
-          })
-          .returning()
-
-        if (!ruleRow) {
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "Failed to create firewall rule",
-          })
-        }
-
-        return {
-          id: ruleRow.id,
-        }
+      const { instanceId, priority, ...fields } = input
+      const { id, jobId } = await createInstanceFirewallRule(ctx.db, {
+        actor: memberActor(ctx),
+        fields,
+        instance: { id: instanceId, organizationId: ctx.organizationId },
+        priority,
       })
 
-      const { jobId } = await addFirewallSyncJob({
-        instanceId: input.instanceId,
-      })
-
-      if (!jobId) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Create firewall rule job could not be created",
-        })
-      }
-
-      await logActivity(ctx.db, "firewall_rule_created", {
-        actorId: ctx.session.session.userId,
-        actorSnapshot: ctx.session.user,
-        actorType: "user",
-        channel: "api",
-        metadata: {},
-        organizationId: ctx.organizationId,
-        referenceId: input.instanceId,
-        referenceType: "instance",
-      })
-
-      return {
-        id: rule.id,
-        jobId,
-        message: "Firewall rule created successfully",
-      }
+      return { id, jobId, message: "Firewall rule created successfully" }
     }),
 
   delete: protectedProcedure
@@ -133,64 +88,22 @@ export const firewallRuleRouter = createTRPCRouter({
       ),
     )
     .input(z.object({ id: z.string() }))
-    .output(
-      z.object({
-        id: z.uuid(),
-        jobId: z.string(),
-        message: z.string(),
-      }),
-    )
+    .output(mutationOutput)
     .mutation(async ({ ctx, input }) => {
-      const existingRule = await getOrgFirewallRuleOrThrow(
+      const rule = await getOrgFirewallRuleOrThrow(
         input.id,
         ctx.organizationId,
         ctx.session.session.userId,
         "firewall:write",
       )
 
-      const rule = await ctx.db.transaction(async (tx) => {
-        await tx
-          .update(instanceTable)
-          .set({ firewallSyncStatus: "pending" })
-          .where(eq(instanceTable.id, existingRule.instanceId))
-
-        const [ruleRow] = await tx
-          .delete(instanceFirewallRuleTable)
-          .where(eq(instanceFirewallRuleTable.id, input.id))
-          .returning()
-
-        return {
-          id: ruleRow.id,
-        }
-      })
-
-      const { jobId } = await addFirewallSyncJob({
-        instanceId: existingRule.instanceId,
-      })
-
-      if (!jobId) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Delete firewall rule job could not be created",
-        })
-      }
-
-      await logActivity(ctx.db, "firewall_rule_deleted", {
-        actorId: ctx.session.session.userId,
-        actorSnapshot: ctx.session.user,
-        actorType: "user",
-        channel: "api",
-        metadata: {},
+      const { id, jobId } = await deleteInstanceFirewallRule(ctx.db, {
+        actor: memberActor(ctx),
         organizationId: ctx.organizationId,
-        referenceId: existingRule.instanceId,
-        referenceType: "instance",
+        rule,
       })
 
-      return {
-        id: rule.id,
-        jobId,
-        message: "Firewall rule deleted successfully",
-      }
+      return { id, jobId, message: "Firewall rule deleted successfully" }
     }),
 
   list: protectedProcedure
@@ -237,13 +150,7 @@ export const firewallRuleRouter = createTRPCRouter({
         orderedRuleIds: z.array(z.string()).min(1),
       }),
     )
-    .output(
-      z.object({
-        id: z.uuid(),
-        jobId: z.string(),
-        message: z.string(),
-      }),
-    )
+    .output(mutationOutput)
     .mutation(async ({ ctx, input }) => {
       await assertCan({
         instanceId: input.instanceId,
@@ -252,78 +159,13 @@ export const firewallRuleRouter = createTRPCRouter({
         userId: ctx.session.session.userId,
       })
 
-      const rules = await ctx.db.query.instanceFirewallRuleTable.findMany({
-        where: (r, { eq }) => eq(r.instanceId, input.instanceId),
+      const { id, jobId } = await reorderInstanceFirewallRules(ctx.db, {
+        actor: memberActor(ctx),
+        instance: { id: input.instanceId, organizationId: ctx.organizationId },
+        orderedRuleIds: input.orderedRuleIds,
       })
 
-      const ruleIdsSet = new Set(rules.map((r) => r.id))
-
-      if (
-        input.orderedRuleIds.length !== rules.length ||
-        !input.orderedRuleIds.every((id) => ruleIdsSet.has(id))
-      ) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message:
-            "Ordered rule IDs must match the full set of existing rule IDs",
-        })
-      }
-
-      await ctx.db.transaction(async (tx) => {
-        await tx
-          .update(instanceTable)
-          .set({ firewallSyncStatus: "pending" })
-          .where(eq(instanceTable.id, input.instanceId))
-
-        // pass 1 pushes everyting to negative placeholder priorities
-        await Promise.all(
-          input.orderedRuleIds.map((id, idx) =>
-            tx
-              .update(instanceFirewallRuleTable)
-              .set({ priority: -(idx + 1) })
-              .where(eq(instanceFirewallRuleTable.id, id)),
-          ),
-        )
-        // pass 2 writes final priorities
-        await Promise.all(
-          input.orderedRuleIds.map((id, idx) =>
-            tx
-              .update(instanceFirewallRuleTable)
-              .set({ priority: (idx + 1) * FIREWALL_RULE_PRIORITY_STEP })
-              .where(eq(instanceFirewallRuleTable.id, id)),
-          ),
-        )
-      })
-
-      const { jobId } = await addFirewallSyncJob({
-        instanceId: input.instanceId,
-      })
-
-      if (!jobId) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Reorder firewall rules job could not be created",
-        })
-      }
-
-      await logActivity(ctx.db, "firewall_rule_reordered", {
-        actorId: ctx.session.session.userId,
-        actorSnapshot: ctx.session.user,
-        actorType: "user",
-        channel: "api",
-        metadata: {
-          ruleIds: input.orderedRuleIds,
-        },
-        organizationId: ctx.organizationId,
-        referenceId: input.instanceId,
-        referenceType: "instance",
-      })
-
-      return {
-        id: input.instanceId,
-        jobId,
-        message: "Firewall rules reordered successfully",
-      }
+      return { id, jobId, message: "Firewall rules reordered successfully" }
     }),
 
   retrySync: protectedProcedure
@@ -338,13 +180,7 @@ export const firewallRuleRouter = createTRPCRouter({
       ),
     )
     .input(z.object({ instanceId: z.string() }))
-    .output(
-      z.object({
-        id: z.uuid(),
-        jobId: z.string(),
-        message: z.string(),
-      }),
-    )
+    .output(mutationOutput)
     .mutation(async ({ ctx, input }) => {
       await assertCan({
         instanceId: input.instanceId,
@@ -370,10 +206,7 @@ export const firewallRuleRouter = createTRPCRouter({
       }
 
       await logActivity(ctx.db, "firewall_sync_retry_requested", {
-        actorId: ctx.session.session.userId,
-        actorSnapshot: ctx.session.user,
-        actorType: "user",
-        channel: "api",
+        ...memberActor(ctx),
         metadata: {},
         organizationId: ctx.organizationId,
         referenceId: input.instanceId,
@@ -398,85 +231,24 @@ export const firewallRuleRouter = createTRPCRouter({
         }),
       ),
     )
-    .input(
-      insertInstanceFirewallRuleSchema
-        .partial()
-        .omit({
-          createdAt: true,
-          id: true,
-          updatedAt: true,
-        })
-        .and(
-          z.object({
-            id: z.uuid(),
-          }),
-        ),
-    )
+    .input(updateInstanceFirewallRuleSchema)
     .output(selectInstanceFirewallRuleSchema)
     .mutation(async ({ ctx, input }) => {
-      const existingRule = await getOrgFirewallRuleOrThrow(
+      const existing = await getOrgFirewallRuleOrThrow(
         input.id,
         ctx.organizationId,
         ctx.session.session.userId,
         "firewall:write",
       )
 
-      const merged = {
-        sourceCidr:
-          input.sourceCidr !== undefined
-            ? input.sourceCidr
-            : existingRule.sourceCidr,
-        sourceType: input.sourceType ?? existingRule.sourceType,
-      }
-
-      const error = validateSourcePair(merged.sourceType, merged.sourceCidr)
-      if (error) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: error,
-        })
-      }
-
-      const { id, ...rest } = input
-
-      const [updatedRule] = await ctx.db.transaction(async (tx) => {
-        await tx
-          .update(instanceTable)
-          .set({ firewallSyncStatus: "pending" })
-          .where(eq(instanceTable.id, existingRule.instanceId))
-
-        return await tx
-          .update(instanceFirewallRuleTable)
-          .set(rest)
-          .where(eq(instanceFirewallRuleTable.id, id))
-          .returning()
-      })
-
-      const { jobId } = await addFirewallSyncJob({
-        instanceId: existingRule.instanceId,
-      })
-
-      if (!jobId) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Update firewall rule job could not be created",
-        })
-      }
-
-      await logActivity(ctx.db, "firewall_rule_updated", {
-        actorId: ctx.session.session.userId,
-        actorSnapshot: ctx.session.user,
-        actorType: "user",
-        channel: "api",
-        metadata: {
-          after: updatedRule,
-          before: existingRule,
-        },
+      const { id: _id, ...patch } = input
+      const { rule } = await updateInstanceFirewallRule(ctx.db, {
+        actor: memberActor(ctx),
         organizationId: ctx.organizationId,
-        referenceId: existingRule.instanceId,
-        referenceType: "instance",
+        patch,
+        rule: existing,
       })
 
-      return updatedRule
+      return rule
     }),
 })
