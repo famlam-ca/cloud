@@ -32,6 +32,11 @@ export const firewallRuleFieldsSchema = selectInstanceFirewallRuleSchema.pick({
 
 export type FirewallRuleFields = z.infer<typeof firewallRuleFieldsSchema>
 
+/** A change to a rule: only its own fields, never its instance or position. */
+export const updateInstanceFirewallRuleSchema = firewallRuleFieldsSchema
+  .partial()
+  .extend({ id: z.uuid() })
+
 /** A rule as the rule editor shows it: its fields plus its id and position. */
 export type EditableFirewallRule = FirewallRuleFields & {
   id: string

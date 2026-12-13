@@ -22,6 +22,10 @@ type ActorFields =
       actorType: "system" | "external"
     }
 
+export type UserActivityActor = Extract<ActorFields, { actorType: "user" }> & {
+  channel: "api"
+}
+
 export async function logActivity<T extends ActivityType>(
   db: DB,
   type: T,
