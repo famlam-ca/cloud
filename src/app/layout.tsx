@@ -63,6 +63,7 @@ export default function RootLayout({
         spaceGrotesk.variable,
         robotoMono.variable,
       )}
+      data-scroll-behavior="smooth"
       lang="en"
       suppressHydrationWarning
     >
