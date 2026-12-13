@@ -17,6 +17,7 @@ import {
   IconSitemap,
   IconUsers,
   IconUsersGroup,
+  IconWall,
 } from "@tabler/icons-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -179,6 +180,12 @@ export function AdminSidebar({ user }: { user: User }) {
         icon: IconNetwork,
         isActive: isActive("/admin/allocations"),
         label: "IP Allocations",
+      },
+      {
+        href: "/admin/firewalls",
+        icon: IconWall,
+        isActive: isActive("/admin/firewalls"),
+        label: "Firewalls",
       },
     ],
     operations: [
