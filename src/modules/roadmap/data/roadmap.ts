@@ -13,19 +13,61 @@ export type RoadmapItem = {
 
 export const roadmap: RoadmapItem[] = [
   {
-    note: "Scheduled vzdump per instance through a queue/worker; restore comes later",
-    stage: "shipped",
-    title: "Backups per instance",
-  },
-  {
     note: "Additional pages are planned",
     stage: "building",
     title: "Instance details",
   },
   {
-    note: "Ties into the audit log read permission",
-    stage: "building",
+    stage: "next",
+    title: "`qemu-guest-agent` missing from VM template",
+  },
+  {
+    stage: "next",
+    title: "Multi-network support (VLANs, multiple NICs, etc.)",
+  },
+  {
+    note: "With usage tracking",
+    stage: "next",
+    title: "Resource quotas/limits per user or org",
+  },
+  {
+    stage: "next",
+    title: "Additional instance templates/images",
+  },
+  {
+    stage: "later",
+    title: "SSE upgrade (tRPC v11 + Redis pub/sub)",
+  },
+  {
+    stage: "later",
+    title: "Multi-node Proxmox support",
+  },
+  {
+    stage: "later",
+    title: "Console access (noVNC)",
+  },
+  {
+    note: "Requires physical locations across multiple regions",
+    stage: "wishlist",
+    title: "Compute location selection (multi-region)",
+  },
+  {
+    stage: "wishlist",
+    title: "VM migration between nodes (cold + live)",
+  },
+  {
+    stage: "shipped",
+    title: "Security groups",
+  },
+  {
+    note: "The admin area will expand as the platform grows, but it is essentially ready.",
+    stage: "shipped",
     title: "Audit/admin dashboard",
+  },
+  {
+    note: "Scheduled vzdump per instance through a queue/worker; restore comes later",
+    stage: "shipped",
+    title: "Backups per instance",
   },
   {
     note: "Bell in the header for system announcements, ahead of backups",
@@ -57,50 +99,5 @@ export const roadmap: RoadmapItem[] = [
     note: "Flat 90-day purge, built as a queue/worker",
     stage: "shipped",
     title: "Activity log retention",
-  },
-  {
-    stage: "next",
-    title: "`qemu-guest-agent` missing from VM template",
-  },
-  {
-    stage: "next",
-    title: "Multi-network support (VLANs, multiple NICs, etc.)",
-  },
-  {
-    stage: "next",
-    title: "Resource quotas/limits per user or org",
-  },
-  {
-    stage: "next",
-    title: "Usage tracking",
-  },
-  {
-    stage: "next",
-    title: "Additional instance templates/images",
-  },
-  {
-    stage: "next",
-    title: "SSE upgrade (tRPC v11 + Redis pub/sub)",
-  },
-  {
-    stage: "later",
-    title: "Multi-node Proxmox support",
-  },
-  {
-    stage: "later",
-    title: "Polish/document `apiKey` plugin for API access",
-  },
-  {
-    stage: "later",
-    title: "Console access (noVNC)",
-  },
-  {
-    note: "Requires physical locations across multiple regions",
-    stage: "wishlist",
-    title: "Compute location selection (multi-region)",
-  },
-  {
-    stage: "wishlist",
-    title: "VM migration between nodes (cold + live)",
   },
 ]
