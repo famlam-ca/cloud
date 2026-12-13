@@ -7,11 +7,9 @@ import {
 } from "@/components/ui/tooltip"
 
 type HintProps = React.ComponentProps<typeof TooltipTrigger> &
-  React.ComponentProps<typeof TooltipContent> & {
-    label: string
-  }
+  React.ComponentProps<typeof TooltipContent>
 
-export function Hint({ children, label, render, ...props }: HintProps) {
+export function Hint({ children, content, render, ...props }: HintProps) {
   return (
     <Tooltip>
       {render ? (
@@ -20,7 +18,7 @@ export function Hint({ children, label, render, ...props }: HintProps) {
         <TooltipTrigger>{children}</TooltipTrigger>
       )}
       <TooltipContent {...props}>
-        <p className="font-semibold">{label}</p>
+        <p className="font-semibold">{content}</p>
       </TooltipContent>
     </Tooltip>
   )

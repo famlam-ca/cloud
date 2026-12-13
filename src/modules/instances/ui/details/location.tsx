@@ -44,7 +44,7 @@ export function InstanceLocation({ instanceId }: { instanceId: string }) {
                   {detail.title}
                 </ItemTitle>
                 {detail.description && (
-                  <Hint label={detail.description} side="inline-start">
+                  <Hint content={detail.description} side="inline-start">
                     <ItemDescription className="line-clamp-1 font-medium text-foreground">
                       {detail.description}
                     </ItemDescription>

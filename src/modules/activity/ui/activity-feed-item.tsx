@@ -75,7 +75,7 @@ export function ActivityFeedItem({
               {activityText(item)}
             </p>
             <Hint
-              label={formatDate(timestamp, "PPpp")}
+              content={formatDate(timestamp, "PPpp")}
               render={
                 <time
                   className="shrink-0 pt-px text-xs text-muted-foreground tabular-nums"

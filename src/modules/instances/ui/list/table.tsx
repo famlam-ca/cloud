@@ -68,7 +68,7 @@ export function InstanceTable({
             <TableCell className="hidden text-muted-foreground xl:table-cell">
               {location && (
                 <Hint
-                  label={location.location}
+                  content={location.location}
                   render={
                     <span className="relative z-10 font-mono text-xs">
                       {location.region}
@@ -81,7 +81,7 @@ export function InstanceTable({
             <TableCell className="hidden text-muted-foreground lg:table-cell">
               {instance.createdAt && (
                 <Hint
-                  label={formatDate(instance.createdAt, "PPpp")}
+                  content={formatDate(instance.createdAt, "PPpp")}
                   render={
                     <span className="relative z-10 whitespace-nowrap">
                       {formatDistanceToNowStrict(instance.createdAt, {

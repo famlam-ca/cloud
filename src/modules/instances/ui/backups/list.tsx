@@ -190,10 +190,9 @@ function BackupNowButton({
 
   if (!blocker) return button
 
-  // A disabled button gets no pointer events, so the tooltip sits on a wrapper.
   return (
     <Hint
-      label={blocker}
+      content={blocker}
       render={
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         <span className="inline-flex" tabIndex={0}>
@@ -249,7 +248,7 @@ function BackupRow({
       </span>
       {backup.protected ? (
         <Hint
-          label="Protected backups cannot be deleted"
+          content="Protected backups cannot be deleted"
           render={
             // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
             <span className="inline-flex" tabIndex={0}>
@@ -266,7 +265,7 @@ function BackupRow({
         />
       ) : (
         <Hint
-          label="Delete backup"
+          content="Delete backup"
           render={
             <Button
               aria-label="Delete backup"

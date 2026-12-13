@@ -98,7 +98,7 @@ export function ActivityLogItem({
         </div>
       </div>
       <Hint
-        label={formatDate(timestamp, "PPpp")}
+        content={formatDate(timestamp, "PPpp")}
         render={
           <time
             className="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:block"
