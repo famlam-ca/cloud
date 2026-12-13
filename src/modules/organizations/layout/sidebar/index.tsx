@@ -246,7 +246,7 @@ export function DashboardSidebar({
                   {APP_NAME}
                 </span>
                 <span className="truncate text-xs text-muted-foreground">
-                  Client Area
+                  Client area
                 </span>
               </span>
             </SidebarMenuButton>
