@@ -69,7 +69,7 @@ export function ActivityFeedItem({
         >
           {Icon ? <Icon className="size-4" /> : null}
         </span>
-        <div className="flex flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <div className="flex items-start justify-between gap-3">
             <p className="line-clamp-2 text-sm leading-snug font-medium wrap-break-word">
               {activityText(item)}
