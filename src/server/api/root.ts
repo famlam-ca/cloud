@@ -5,6 +5,7 @@ import { activityRouter } from "@/modules/activity/api/routers/activity"
 import { adminActivityRouter } from "@/modules/admin/api/routers/activity"
 import { adminAllocationRouter } from "@/modules/admin/api/routers/allocation"
 import { adminApiKeyRouter } from "@/modules/admin/api/routers/api-key"
+import { adminFirewallRouter } from "@/modules/admin/api/routers/firewall"
 import { adminInfraRouter } from "@/modules/admin/api/routers/infra"
 import { adminInstanceRouter } from "@/modules/admin/api/routers/instance"
 import { adminNetworkRouter } from "@/modules/admin/api/routers/network"
@@ -12,6 +13,7 @@ import { adminNotificationRouter } from "@/modules/admin/api/routers/notificatio
 import { adminOrganizationRouter } from "@/modules/admin/api/routers/organization"
 import { adminOverviewRouter } from "@/modules/admin/api/routers/overview"
 import { adminPlanRouter } from "@/modules/admin/api/routers/plan"
+import { adminSecurityGroupRouter } from "@/modules/admin/api/routers/security-group"
 import { adminSettingsRouter } from "@/modules/admin/api/routers/settings"
 import { adminSSHKeyRouter } from "@/modules/admin/api/routers/ssh-key"
 import { adminTemplateRouter } from "@/modules/admin/api/routers/template"
@@ -43,6 +45,7 @@ export const appRouter = createTRPCRouter({
     activity: adminActivityRouter,
     allocation: adminAllocationRouter,
     apiKey: adminApiKeyRouter,
+    firewall: adminFirewallRouter,
     infra: adminInfraRouter,
     instance: adminInstanceRouter,
     network: adminNetworkRouter,
@@ -50,6 +53,7 @@ export const appRouter = createTRPCRouter({
     organization: adminOrganizationRouter,
     overview: adminOverviewRouter,
     plan: adminPlanRouter,
+    securityGroup: adminSecurityGroupRouter,
     settings: adminSettingsRouter,
     sshKey: adminSSHKeyRouter,
     template: adminTemplateRouter,
