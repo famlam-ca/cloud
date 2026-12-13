@@ -21,6 +21,7 @@ import {
   IconPlus,
   IconShield,
 } from "@tabler/icons-react"
+import { cn } from "cn"
 import * as React from "react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -61,6 +62,7 @@ export function FirewallRuleEditor({
   dndId,
   emptyDescription,
   error,
+  footerClassName,
   onCreate,
   onDelete,
   onReorder,
@@ -71,6 +73,7 @@ export function FirewallRuleEditor({
   dndId: string
   emptyDescription: string
   error?: string | null
+  footerClassName?: string
   onCreate: (fields: FirewallRuleFields) => Promise<unknown>
   onDelete: (id: string) => Promise<unknown>
   onReorder: (orderedIds: string[]) => void
@@ -195,7 +198,12 @@ export function FirewallRuleEditor({
             </SortableContext>
           </DndContext>
 
-          <CardFooter className="flex-wrap justify-between gap-x-4 gap-y-2 py-3 text-xs text-muted-foreground">
+          <CardFooter
+            className={cn(
+              "flex-wrap justify-between gap-x-4 gap-y-2 py-3 text-xs text-muted-foreground",
+              footerClassName,
+            )}
+          >
             {readOnly ? (
               <span className="flex items-center gap-2">
                 <IconLock className="size-4 shrink-0" />
