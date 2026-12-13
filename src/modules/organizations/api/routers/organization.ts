@@ -32,6 +32,7 @@ import {
   networkTable,
   member as organizationMemberTable,
   organization as organizationTable,
+  securityGroupTable,
   sshKeyTable,
   user as userTable,
 } from "@/server/db/schema"
@@ -403,6 +404,7 @@ export const organizationRouter = createTRPCRouter({
         memberCount: z.number().nullable(),
         networkCount: z.number().nullable(),
         primaryIpCount: z.number().nullable(),
+        securityGroupCount: z.number().nullable(),
         snapshotCount: z.number().nullable(),
         sshKeyCount: z.number().nullable(),
       }),
@@ -447,6 +449,7 @@ export const organizationRouter = createTRPCRouter({
         visibleInstanceIds.includes(id),
       )
       const seeAllKeys = can(access, "apiKey:read")
+      const seeSecurityGroups = can(access, "securityGroup:read")
       const seeSshKeys = can(access, "sshKey:read")
       const seeFirewall = firewallInstanceIds.length > 0
 
@@ -458,6 +461,7 @@ export const organizationRouter = createTRPCRouter({
         memberCount,
         networkCount,
         primaryIpCount,
+        securityGroupCount,
         sshKeyCount,
       ] = await Promise.all([
         ctx.db
@@ -498,6 +502,12 @@ export const organizationRouter = createTRPCRouter({
               .select({ count: count() })
               .from(ipAllocationTable)
               .where(inArray(ipAllocationTable.instanceId, visibleInstanceIds)),
+        seeSecurityGroups
+          ? ctx.db
+              .select({ count: count() })
+              .from(securityGroupTable)
+              .where(eq(securityGroupTable.organizationId, ctx.organizationId))
+          : null,
         seeSshKeys
           ? ctx.db
               .select({ count: count() })
@@ -515,6 +525,9 @@ export const organizationRouter = createTRPCRouter({
         memberCount: memberCount[0]?.count ?? 0,
         networkCount: networkCount[0]?.count ?? 0,
         primaryIpCount: primaryIpCount[0]?.count ?? 0,
+        securityGroupCount: securityGroupCount
+          ? (securityGroupCount[0]?.count ?? 0)
+          : null,
         snapshotCount: 0,
         sshKeyCount: sshKeyCount ? (sshKeyCount[0]?.count ?? 0) : null,
       }

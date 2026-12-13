@@ -5,6 +5,7 @@ import {
   IconKey,
   IconMapPin,
   IconServer2,
+  IconShield,
   IconUsers,
   IconWall,
 } from "@tabler/icons-react"
@@ -40,6 +41,8 @@ export function OverviewStatTiles({
   const has = (permission: string) => orgAccess.permissions.includes(permission)
   const linkIf = (allowed: boolean, path: string) =>
     allowed ? organizationPath(slug, path) : undefined
+  const plural = (n: number, word: string) =>
+    `${n} ${word}${n === 1 ? "" : "s"}`
 
   const tiles: StatTileProps[] = [
     {
@@ -53,15 +56,28 @@ export function OverviewStatTiles({
       value: summary.instanceCount,
     },
     {
+      // TODO: add allocation page and link to it here
       icon: IconMapPin,
       label: "Public IPs",
       value: summary.primaryIpCount,
     },
-    {
-      icon: IconWall,
-      label: "Firewall rules",
-      value: summary.firewallRuleCount,
-    },
+    summary.securityGroupCount !== null
+      ? {
+          hint:
+            summary.firewallRuleCount !== null
+              ? `+ ${plural(summary.firewallRuleCount, "instance rule")}`
+              : undefined,
+          href: organizationPath(slug, "security-groups"),
+          icon: IconShield,
+          label: "Security groups",
+          value: summary.securityGroupCount,
+        }
+      : {
+          href: linkIf(canViewInstances, "instances"),
+          icon: IconWall,
+          label: "Firewall rules",
+          value: summary.firewallRuleCount,
+        },
     {
       href: linkIf(has("sshKey:read"), "ssh-keys"),
       icon: IconKey,
