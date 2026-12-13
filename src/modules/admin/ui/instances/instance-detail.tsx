@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { plural } from "@/helpers/plural"
 import { api } from "@/lib/api/client"
 import { organizationPath } from "@/lib/organization-path"
 import { AdminPageHeader } from "@/modules/admin/layout/page-header"
@@ -176,15 +177,21 @@ export function AdminInstanceDetail({ id }: { id: string }) {
                         {instance.firewallSyncStatus}
                       </Badge>
                       <p className="text-xs text-muted-foreground">
-                        {instance.firewallRuleCount} custom rule
-                        {instance.firewallRuleCount === 1 ? "" : "s"} · synced{" "}
-                        {timeAgo(instance.firewallSyncedAt)}
+                        {plural(instance.firewallRuleCount, "custom rule")} ·{" "}
+                        {plural(instance.securityGroupCount, "security group")}{" "}
+                        · synced {timeAgo(instance.firewallSyncedAt)}
                       </p>
                       {instance.firewallSyncError ? (
                         <p className="text-xs text-destructive">
                           {instance.firewallSyncError}
                         </p>
                       ) : null}
+                      <Link
+                        className="text-xs text-primary hover:underline"
+                        href={`/admin/firewalls/${instance.id}` as Route}
+                      >
+                        View effective rules
+                      </Link>
                     </div>
                   ),
                 },
