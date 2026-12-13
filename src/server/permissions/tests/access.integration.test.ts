@@ -1289,10 +1289,11 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
     it("counts everything for someone who can see everything", async () => {
       const summary = await asOrganization("owner").resourceSummary()
       expect(summary.instanceCount).toBeGreaterThan(0)
+      expect(summary.securityGroupCount).not.toBeNull()
       expect(summary.sshKeyCount).not.toBeNull()
     })
 
-    it("hides instance counts and SSH keys without the permissions", async () => {
+    it("hides instance counts, security groups and SSH keys without the permissions", async () => {
       const denyInstances = await as("owner").setOverride({
         effect: "deny",
         instanceId: null,
@@ -1305,17 +1306,25 @@ describe.skipIf(!TEST_DATABASE_URL)("permissions against Postgres", () => {
         memberId: people.member1.memberId,
         permission: "sshKey:read",
       })
+      const denySecurityGroups = await as("owner").setOverride({
+        effect: "deny",
+        instanceId: null,
+        memberId: people.member1.memberId,
+        permission: "securityGroup:read",
+      })
 
       const summary = await asOrganization("member1").resourceSummary()
       expect(summary).toMatchObject({
         firewallRuleCount: null,
         instanceCount: 0,
         primaryIpCount: 0,
+        securityGroupCount: null,
         sshKeyCount: null,
       })
 
       await as("owner").removeOverride({ id: denyInstances.id })
       await as("owner").removeOverride({ id: denySsh.id })
+      await as("owner").removeOverride({ id: denySecurityGroups.id })
     })
   })
 
