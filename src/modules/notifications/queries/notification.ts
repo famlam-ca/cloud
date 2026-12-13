@@ -1,9 +1,9 @@
-import { and, eq, gt, gte, isNull, lte, or } from "drizzle-orm"
+import { and, eq, gt, isNull, lte, or } from "drizzle-orm"
 
 import type { User } from "@/server/auth/utils"
 import { notificationReadTable, notificationTable } from "@/server/db/schema"
 
-export function visibleNotificationsFor(user: Pick<User, "id" | "createdAt">) {
+export function visibleNotificationsFor(user: Pick<User, "id">) {
   const now = new Date()
 
   return and(
@@ -13,7 +13,6 @@ export function visibleNotificationsFor(user: Pick<User, "id" | "createdAt">) {
       gt(notificationTable.expiresAt, now),
     ),
     or(isNull(notificationTable.userId), eq(notificationTable.userId, user.id)),
-    gte(notificationTable.publishedAt, user.createdAt),
   )
 }
 
