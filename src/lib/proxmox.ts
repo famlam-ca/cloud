@@ -4,6 +4,7 @@ import type { RequestInit as UndiciRequestInit } from "undici"
 import { Agent, fetch as undiciFetch } from "undici"
 
 import { env } from "@/env"
+import { formatProxmoxErrorMessage } from "@/lib/proxmox-error"
 
 let proxmoxClient: ReturnType<typeof proxmoxApi> | null = null
 
@@ -62,7 +63,9 @@ function wrapProxmoxErrors<T>(target: T): T {
               method: String(prop),
             })
             if (error instanceof Error) {
-              error.message = redactHost(error.message)
+              error.message = redactHost(
+                formatProxmoxErrorMessage(error.message),
+              )
             }
             throw error
           })
