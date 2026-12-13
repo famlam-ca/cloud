@@ -39,3 +39,24 @@ export async function probe(
     }
   }
 }
+
+/**
+ * Queues one job per item and splits the items by whether their job was
+ * created, so a bulk retry can put back the ones that were not queued.
+ */
+export async function enqueueEach<T>(
+  items: readonly T[],
+  enqueue: (item: T) => Promise<{ jobId?: string | null }>,
+) {
+  const results = await Promise.allSettled(items.map(enqueue))
+  const queued: T[] = []
+  const notQueued: T[] = []
+
+  for (const [index, result] of results.entries()) {
+    const item = items[index] as T
+    if (result.status === "fulfilled" && result.value.jobId) queued.push(item)
+    else notQueued.push(item)
+  }
+
+  return { notQueued, queued }
+}

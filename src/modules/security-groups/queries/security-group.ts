@@ -7,6 +7,7 @@ import { db } from "@/server/db"
 import {
   instanceSecurityGroupTable,
   instanceTable,
+  organization,
   securityGroupRuleTable,
   securityGroupTable,
 } from "@/server/db/schema"
@@ -81,6 +82,14 @@ const ruleCountSql = sql<number>`(
   where ${qualified(securityGroupRuleTable, securityGroupRuleTable.securityGroupId)} = ${groupId}
 )`.mapWith(Number)
 
+/** Rules of the outer query's group that are switched off. */
+const disabledRuleCountSql = sql<number>`(
+  select count(*)::int
+  from ${securityGroupRuleTable}
+  where ${qualified(securityGroupRuleTable, securityGroupRuleTable.securityGroupId)} = ${groupId}
+    and not ${qualified(securityGroupRuleTable, securityGroupRuleTable.enabled)}
+)`.mapWith(Number)
+
 /** Instances the outer query's group is attached to, except deleted ones. */
 const attachedCountSql = sql<number>`(
   select count(*)::int
@@ -112,6 +121,30 @@ export async function listSecurityGroupSummaries(
     .from(securityGroupTable)
     .where(eq(securityGroupTable.organizationId, organizationId))
     .orderBy(asc(securityGroupTable.name))
+}
+
+/**
+ * Every organization's groups with their owner, for the platform admin. Not
+ * scoped to an organization: only admin procedures may call it.
+ */
+export async function listSecurityGroupsAcrossOrganizations() {
+  return db
+    .select({
+      ...summaryColumns,
+      disabledRuleCount: disabledRuleCountSql,
+      organization: {
+        id: organization.id,
+        name: organization.name,
+        slug: organization.slug,
+      },
+      pveName: securityGroupTable.pveName,
+    })
+    .from(securityGroupTable)
+    .innerJoin(
+      organization,
+      eq(organization.id, securityGroupTable.organizationId),
+    )
+    .orderBy(asc(organization.name), asc(securityGroupTable.name))
 }
 
 export async function getSecurityGroupSummaryOrThrow(
