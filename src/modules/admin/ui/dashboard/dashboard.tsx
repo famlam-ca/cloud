@@ -22,6 +22,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { plural } from "@/helpers/plural"
 import { api } from "@/lib/api/client"
 
 import {
@@ -173,10 +174,10 @@ export function AdminDashboard() {
     0,
   )
   const { attention } = stats
+  const firewallFailures =
+    attention.firewallFailures + attention.securityGroupFailures
   const needsAttention =
-    attention.failedInstances +
-    attention.firewallFailures +
-    attention.backupFailures
+    attention.failedInstances + firewallFailures + attention.backupFailures
 
   return (
     <div className="flex flex-col gap-4">
@@ -218,11 +219,21 @@ export function AdminDashboard() {
           value={attention.failedInstances}
         />
         <StatCard
-          href="/admin/instances"
+          hint={
+            firewallFailures
+              ? `${plural(attention.firewallFailures, "instance")} · ${plural(attention.securityGroupFailures, "security group")}`
+              : undefined
+          }
+          href={
+            attention.firewallFailures === 0 &&
+            attention.securityGroupFailures > 0
+              ? "/admin/firewalls/security-groups"
+              : "/admin/firewalls"
+          }
           icon={IconWall}
           label="Firewall sync failures"
-          tone={attention.firewallFailures ? "danger" : "success"}
-          value={attention.firewallFailures}
+          tone={firewallFailures ? "danger" : "success"}
+          value={firewallFailures}
         />
         <StatCard
           href="/admin/infra/queues"
