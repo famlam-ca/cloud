@@ -1,7 +1,7 @@
 import { openapi } from "@orpc/openapi"
 import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
-import { and, eq } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull, notInArray } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
@@ -10,6 +10,7 @@ import {
   generateSSHKeySchema,
   importSSHKeySchema,
   selectSSHKeySchema,
+  sshKeyListItemSchema,
 } from "@/modules/ssh-keys/schemas/ssh-key"
 import type { ParsedSSHPublicKey } from "@/modules/ssh-keys/services/ssh-key"
 import {
@@ -25,9 +26,14 @@ import {
   parseSSHPublicKey,
 } from "@/modules/ssh-keys/services/ssh-key"
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
-import { sshKeyTable } from "@/server/db/schema"
+import {
+  instanceSSHKeyTable,
+  instanceTable,
+  sshKeyTable,
+} from "@/server/db/schema"
 import { isUniqueConstraintError } from "@/server/db/utils"
 import { assertCan } from "@/server/permissions/guard"
+import { instanceFilter } from "@/server/permissions/resolve"
 
 export const sshKeyRouter = createTRPCRouter({
   delete: protectedProcedure
@@ -312,20 +318,57 @@ export const sshKeyRouter = createTRPCRouter({
         }),
       ),
     )
-    .output(z.array(selectSSHKeySchema))
+    .output(z.array(sshKeyListItemSchema))
     .query(async ({ ctx }) => {
-      await assertCan({
+      const access = await assertCan({
         organizationId: ctx.organizationId,
         permission: "sshKey:read",
         userId: ctx.session.session.userId,
       })
 
-      const sshKeys = await ctx.db.query.sshKeyTable.findMany({
-        orderBy: (sshKey, { desc }) => [desc(sshKey.createdAt)],
-        where: (sshKey, { eq }) =>
-          eq(sshKey.organizationId, ctx.organizationId),
-      })
+      const visible = instanceFilter(access, "instance:read")
+      const seesNoInstances =
+        visible.kind === "some" && visible.ids.length === 0
 
-      return sshKeys
+      const [sshKeys, usage] = await Promise.all([
+        ctx.db.query.sshKeyTable.findMany({
+          orderBy: (sshKey, { desc }) => [desc(sshKey.createdAt)],
+          where: (sshKey, { eq }) =>
+            eq(sshKey.organizationId, ctx.organizationId),
+        }),
+        seesNoInstances
+          ? []
+          : ctx.db
+              .select({
+                hostname: instanceTable.hostname,
+                id: instanceTable.id,
+                sshKeyId: instanceSSHKeyTable.sshKeyId,
+                status: instanceTable.status,
+              })
+              .from(instanceSSHKeyTable)
+              .innerJoin(
+                instanceTable,
+                eq(instanceTable.id, instanceSSHKeyTable.instanceId),
+              )
+              .where(
+                and(
+                  eq(instanceTable.organizationId, ctx.organizationId),
+                  isNull(instanceTable.deletedAt),
+                  visible.kind === "some"
+                    ? inArray(instanceTable.id, visible.ids)
+                    : visible.exceptIds.length > 0
+                      ? notInArray(instanceTable.id, visible.exceptIds)
+                      : undefined,
+                ),
+              )
+              .orderBy(asc(instanceTable.hostname)),
+      ])
+
+      return sshKeys.map((sshKey) => ({
+        ...sshKey,
+        instances: usage
+          .filter((row) => row.sshKeyId === sshKey.id)
+          .map(({ hostname, id, status }) => ({ hostname, id, status })),
+      }))
     }),
 })

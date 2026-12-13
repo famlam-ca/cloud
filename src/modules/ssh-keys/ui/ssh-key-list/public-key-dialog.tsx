@@ -15,7 +15,9 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
-import type { SSHKey } from "@/modules/ssh-keys/schemas/ssh-key"
+import type { SSHKeyListItem } from "@/modules/ssh-keys/schemas/ssh-key"
+
+import { KeyInstancesList } from "./key-instances"
 
 function CopyableValue({
   label,
@@ -63,7 +65,7 @@ export function PublicKeyDialog({
 }: {
   onOpenChange: (open: boolean) => void
   open: boolean
-  sshKey: SSHKey
+  sshKey: SSHKeyListItem
 }) {
   return (
     <ResponsiveDialog onOpenChange={onOpenChange} open={open}>
@@ -95,6 +97,15 @@ export function PublicKeyDialog({
               <p className="text-sm break-all">{sshKey.comment}</p>
             </div>
           ) : null}
+          <div className="grid gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Instances
+              {sshKey.instances.length > 0
+                ? ` (${sshKey.instances.length})`
+                : null}
+            </span>
+            <KeyInstancesList instances={sshKey.instances} />
+          </div>
         </ResponsiveDialogBody>
         <ResponsiveDialogFooter>
           <ResponsiveDialogCancel>Close</ResponsiveDialogCancel>

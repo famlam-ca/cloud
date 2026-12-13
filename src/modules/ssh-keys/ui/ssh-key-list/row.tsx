@@ -44,8 +44,9 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { api } from "@/lib/api/client"
-import type { SSHKey } from "@/modules/ssh-keys/schemas/ssh-key"
+import type { SSHKeyListItem } from "@/modules/ssh-keys/schemas/ssh-key"
 
+import { KeyInstancesInline } from "./key-instances"
 import { PublicKeyDialog } from "./public-key-dialog"
 
 function FingerprintButton({ fingerprint }: { fingerprint: string }) {
@@ -84,8 +85,10 @@ function DeleteSshKeyDialog({
   onOpenChange: (open: boolean) => void
   open: boolean
   pending: boolean
-  sshKey: SSHKey
+  sshKey: SSHKeyListItem
 }) {
+  const [first, ...rest] = sshKey.instances
+
   return (
     <ResponsiveDialog
       onOpenChange={(next) => {
@@ -103,8 +106,19 @@ function DeleteSshKeyDialog({
             Delete &quot;{sshKey.name}&quot;?
           </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            New instances can no longer use this key. Instances that already
-            have it keep it in their authorized keys until you remove it there.
+            {first ? (
+              <>
+                It is on <strong>{first.hostname}</strong>
+                {rest.length > 0
+                  ? ` and ${rest.length} more instance${rest.length === 1 ? "" : "s"}`
+                  : null}
+                . {rest.length > 0 ? "They keep" : "It keeps"} the key in
+                authorized keys until you remove it there. New instances can no
+                longer use it.
+              </>
+            ) : (
+              "New instances can no longer use this key."
+            )}{" "}
             This cannot be undone.
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
@@ -138,7 +152,7 @@ export function SshKeyRow({
   sshKey,
 }: {
   canDelete: boolean
-  sshKey: SSHKey
+  sshKey: SSHKeyListItem
 }) {
   const utils = api.useUtils()
   const { copyToClipboard, isCopied } = useCopyToClipboard()
@@ -192,7 +206,18 @@ export function SshKeyRow({
             {formatDistanceToNowStrict(createdAt, { addSuffix: true })}
           </time>
         </p>
+        <KeyInstancesInline
+          className="mt-1 lg:hidden"
+          instances={sshKey.instances}
+          onShowAll={() => setDialog("view")}
+        />
       </ItemContent>
+
+      <KeyInstancesInline
+        className="hidden w-64 shrink-0 lg:flex"
+        instances={sshKey.instances}
+        onShowAll={() => setDialog("view")}
+      />
 
       <ItemActions className="shrink-0 gap-1">
         <Button
@@ -226,7 +251,7 @@ export function SshKeyRow({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => setDialog("view")}>
               <IconEye />
-              View public key
+              View details
             </DropdownMenuItem>
             {canDelete ? (
               <>
