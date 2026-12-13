@@ -5,6 +5,7 @@ import { env } from "@/env"
 import { isProxmoxAlreadyExistsError } from "@/lib/proxmox"
 import type { ResourcePlan } from "@/modules/catalog/schemas/resource-plan"
 import {
+  INSTANCE_FIREWALL_POLICY,
   ensureOrgIpset,
   orgIpsetName,
   syncPlatformFirewallRules,
@@ -128,8 +129,8 @@ export async function configureInstanceFirewall(
     .firewall.options.$put({
       enable: true,
       ipfilter: true,
-      policy_in: "DROP",
-      policy_out: "ACCEPT",
+      policy_in: INSTANCE_FIREWALL_POLICY.in,
+      policy_out: INSTANCE_FIREWALL_POLICY.out,
     })
 
   await proxmox.nodes
