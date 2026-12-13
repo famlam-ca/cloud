@@ -43,6 +43,12 @@ interface PlatformRulesInput {
   subnetCidr: string // cloud network
 }
 
+/** What an instance's firewall does with traffic no rule matched. */
+export const INSTANCE_FIREWALL_POLICY = {
+  in: "DROP",
+  out: "ACCEPT",
+} as const satisfies Record<"in" | "out", "ACCEPT" | "DROP">
+
 export function orgIpsetName(organizationId: string) {
   return `org_${organizationId.toLowerCase()}`
 }
