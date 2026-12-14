@@ -113,6 +113,7 @@ A toast is allowed only when the outcome has no place on screen: the action fini
 - Oxlint `perfectionist` is on: object keys (including tRPC router keys) are naturally sorted, and imports are ordered. Run `bunx vp lint src` and fix instead of disabling rules.
 - After writing template literals, check that `${...}` survived intact.
 - No `import("...")` type annotations; use `import type`.
+- Named functions are function declarations: `function name() {}`, not `const name = () => {}`. This covers components, hooks, helpers, handlers inside components and server code. Arrow functions are fine where a declaration isn't possible or doesn't fit: inline callbacks (`.map((x) => ...)`, `onClick={() => ...}`), a `const` that needs a type annotation a declaration can't take, or code that relies on lexical `this`. An arrow that only returns an object literal, `const name = () => ({ ... })`, is also fine and preferred over `function name() { return { ... } }`. When you touch a file that still has `const name = () => {}` with a block body, convert it to a function declaration.
 
 ## Definition of done
 
