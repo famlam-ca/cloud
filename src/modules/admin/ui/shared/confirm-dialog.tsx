@@ -1,7 +1,9 @@
 "use client"
 
+import { IconAlertTriangle } from "@tabler/icons-react"
 import * as React from "react"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -17,16 +19,14 @@ import {
 } from "@/components/ui/responsive-dialog"
 import { Spinner } from "@/components/ui/spinner"
 
-/**
- * Controlled confirmation for admin actions. Pass `confirmText` for the
- * destructive ones: the button stays disabled until it is typed exactly.
- */
 export function ConfirmDialog({
   children,
+  confirmDisabled = false,
   confirmLabel,
   confirmText,
   description,
   destructive = false,
+  error,
   onConfirm,
   onOpenChange,
   open,
@@ -34,10 +34,12 @@ export function ConfirmDialog({
   title,
 }: {
   children?: React.ReactNode
+  confirmDisabled?: boolean
   confirmLabel: string
   confirmText?: string
   description: React.ReactNode
   destructive?: boolean
+  error?: string | null
   onConfirm: () => void
   onOpenChange: (open: boolean) => void
   open: boolean
@@ -65,7 +67,7 @@ export function ConfirmDialog({
             {description}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        {children || confirmText ? (
+        {children || confirmText || error ? (
           <ResponsiveDialogBody className="flex flex-col gap-6">
             {children}
             {confirmText ? (
@@ -83,6 +85,15 @@ export function ConfirmDialog({
                 <FieldDescription>This can&apos;t be undone.</FieldDescription>
               </Field>
             ) : null}
+            {error ? (
+              <Alert variant="destructive">
+                <IconAlertTriangle />
+                <AlertTitle>
+                  Couldn&apos;t {confirmLabel.toLowerCase()}
+                </AlertTitle>
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            ) : null}
           </ResponsiveDialogBody>
         ) : null}
         <ResponsiveDialogFooter>
@@ -90,7 +101,7 @@ export function ConfirmDialog({
             Cancel
           </ResponsiveDialogCancel>
           <Button
-            disabled={!matches || pending}
+            disabled={!matches || confirmDisabled || pending}
             onClick={onConfirm}
             variant={destructive ? "destructive" : "default"}
           >

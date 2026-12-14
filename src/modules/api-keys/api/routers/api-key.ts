@@ -5,6 +5,7 @@ import { and, desc, eq } from "drizzle-orm"
 import * as z from "zod"
 
 import { GLOBAL_API_KEY_CONFIG_ID } from "@/constants/auth"
+import { expiresInSeconds, expiryInputSchema } from "@/lib/expiry"
 import type { activityUserSchema } from "@/modules/activity/schemas/activity"
 import { logActivity } from "@/modules/activity/services/activity"
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
@@ -71,7 +72,7 @@ export const apiKeyRouter = createTRPCRouter({
     )
     .input(
       z.object({
-        expiresInDays: z.number().int().min(1).max(365).nullish(),
+        ...expiryInputSchema(365),
         name: z.string().trim().min(1).max(60),
       }),
     )
@@ -89,9 +90,7 @@ export const apiKeyRouter = createTRPCRouter({
       const created = await auth.api.createApiKey({
         body: {
           configId: GLOBAL_API_KEY_CONFIG_ID,
-          expiresIn: input.expiresInDays
-            ? input.expiresInDays * 24 * 60 * 60
-            : undefined,
+          expiresIn: expiresInSeconds(input, { maxDays: 365, minDays: 1 }),
           name: input.name,
           organizationId: ctx.organizationId,
           userId,

@@ -1,9 +1,12 @@
 "use client"
 
-import { format } from "date-fns"
 import * as React from "react"
-import { toast } from "sonner"
 
+import {
+  DateTimePicker,
+  EXPIRY_PRESETS,
+  SCHEDULE_PRESETS,
+} from "@/components/date-time-picker"
 import { SearchableSelect } from "@/components/searchable-select"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -30,38 +33,35 @@ const EVERYONE = "__everyone__"
 type NotificationType = (typeof TYPES)[number]["value"]
 type Severity = (typeof SEVERITIES)[number]["value"]
 
+type DateKey = "endsAt" | "expiresAt" | "publishedAt" | "startsAt"
+
 export type NotificationValues = {
   body: string
-  endsAt: string
-  expiresAt: string
+  endsAt: Date | null
+  expiresAt: Date | null
   href: string
-  publishedAt: string
+  publishedAt: Date | null
   severity: Severity
-  startsAt: string
+  startsAt: Date | null
   title: string
   type: NotificationType
   userId: string
 }
 
-/** `datetime-local` works in local time without a zone. */
-export function toLocalInput(date: Date | string | null | undefined) {
-  if (!date) return ""
-  const d = typeof date === "string" ? new Date(date) : date
-  return Number.isNaN(d.getTime()) ? "" : format(d, "yyyy-MM-dd'T'HH:mm")
-}
-
-function fromLocalInput(value: string) {
-  return value ? new Date(value) : null
+export function toDate(value: Date | string | null | undefined) {
+  if (!value) return null
+  const date = typeof value === "string" ? new Date(value) : value
+  return Number.isNaN(date.getTime()) ? null : date
 }
 
 const EMPTY: NotificationValues = {
   body: "",
-  endsAt: "",
-  expiresAt: "",
+  endsAt: null,
+  expiresAt: null,
   href: "",
-  publishedAt: "",
+  publishedAt: null,
   severity: "info",
-  startsAt: "",
+  startsAt: null,
   title: "",
   type: "announcement",
   userId: EVERYONE,
@@ -87,15 +87,24 @@ export function NotificationFormDialog({
 
   if (useChanged(open) && open) setValues(notification ?? EMPTY)
 
+  const [invalidDates, setInvalidDates] = React.useState<
+    Partial<Record<DateKey, boolean>>
+  >({})
+
   const set = <K extends keyof NotificationValues>(
     key: K,
     value: NotificationValues[K],
   ) => setValues((prev) => ({ ...prev, [key]: value }))
 
-  const onSuccess = async () => {
-    toast.success(
-      notification ? "Notification updated" : "Notification published",
-    )
+  const dateField = (key: DateKey) => ({
+    id: `${id}-${key}`,
+    onChange: (value: Date | null) => set(key, value),
+    onValidityChange: (valid: boolean) =>
+      setInvalidDates((prev) => ({ ...prev, [key]: !valid })),
+    value: values[key],
+  })
+
+  async function onSuccess() {
     onOpenChange(false)
     await Promise.all([
       utils.admin.notification.invalidate(),
@@ -103,25 +112,26 @@ export function NotificationFormDialog({
       utils.notification.invalidate(),
     ])
   }
-  const onError = (error: { message: string }) => toast.error(error.message)
-  const create = api.admin.notification.create.useMutation({
-    onError,
-    onSuccess,
-  })
-  const update = api.admin.notification.update.useMutation({
-    onError,
-    onSuccess,
-  })
+  const create = api.admin.notification.create.useMutation({ onSuccess })
+  const update = api.admin.notification.update.useMutation({ onSuccess })
+
+  function handleOpenChange(next: boolean) {
+    if (!next) {
+      create.reset()
+      update.reset()
+    }
+    onOpenChange(next)
+  }
 
   function submit() {
     const payload = {
       body: values.body.trim() || null,
-      endsAt: fromLocalInput(values.endsAt),
-      expiresAt: fromLocalInput(values.expiresAt),
+      endsAt: values.endsAt,
+      expiresAt: values.expiresAt,
       href: values.href.trim() || null,
-      publishedAt: fromLocalInput(values.publishedAt),
+      publishedAt: values.publishedAt,
       severity: values.severity,
-      startsAt: fromLocalInput(values.startsAt),
+      startsAt: values.startsAt,
       title: values.title.trim(),
       type: values.type,
       userId: values.userId === EVERYONE ? null : values.userId,
@@ -145,9 +155,12 @@ export function NotificationFormDialog({
 
   return (
     <FormDialog
-      canSubmit={values.title.trim() !== ""}
+      canSubmit={
+        values.title.trim() !== "" && !Object.values(invalidDates).some(Boolean)
+      }
       description="Shows up in the bell for everyone, or for one person. Critical ones also get a banner until they expire."
-      onOpenChange={onOpenChange}
+      error={(create.error ?? update.error)?.message}
+      onOpenChange={handleOpenChange}
       onSubmit={submit}
       open={open}
       pending={create.isPending || update.isPending}
@@ -235,45 +248,45 @@ export function NotificationFormDialog({
         />
       </Field>
       {values.type === "maintenance" ? (
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor={`${id}-starts`}>Maintenance starts</FieldLabel>
-            <Input
-              id={`${id}-starts`}
-              onChange={(e) => set("startsAt", e.target.value)}
-              type="datetime-local"
-              value={values.startsAt}
+            <FieldLabel htmlFor={`${id}-startsAt`}>
+              Maintenance starts
+            </FieldLabel>
+            <DateTimePicker
+              {...dateField("startsAt")}
+              placeholder="e.g. Saturday 10pm"
+              presets={SCHEDULE_PRESETS}
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${id}-ends`}>Maintenance ends</FieldLabel>
-            <Input
-              id={`${id}-ends`}
-              onChange={(e) => set("endsAt", e.target.value)}
-              type="datetime-local"
-              value={values.endsAt}
+            <FieldLabel htmlFor={`${id}-endsAt`}>Maintenance ends</FieldLabel>
+            <DateTimePicker
+              {...dateField("endsAt")}
+              min={values.startsAt ?? undefined}
+              placeholder="e.g. Sunday 2am"
+              presets={SCHEDULE_PRESETS}
             />
           </Field>
         </div>
       ) : null}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field>
-          <FieldLabel htmlFor={`${id}-published`}>Publish at</FieldLabel>
-          <Input
-            id={`${id}-published`}
-            onChange={(e) => set("publishedAt", e.target.value)}
-            type="datetime-local"
-            value={values.publishedAt}
+          <FieldLabel htmlFor={`${id}-publishedAt`}>Publish at</FieldLabel>
+          <DateTimePicker
+            {...dateField("publishedAt")}
+            placeholder="Now"
+            presets={SCHEDULE_PRESETS}
           />
           <FieldDescription>Empty means now.</FieldDescription>
         </Field>
         <Field>
-          <FieldLabel htmlFor={`${id}-expires`}>Expires at</FieldLabel>
-          <Input
-            id={`${id}-expires`}
-            onChange={(e) => set("expiresAt", e.target.value)}
-            type="datetime-local"
-            value={values.expiresAt}
+          <FieldLabel htmlFor={`${id}-expiresAt`}>Expires at</FieldLabel>
+          <DateTimePicker
+            {...dateField("expiresAt")}
+            min={values.publishedAt ?? undefined}
+            placeholder="Never"
+            presets={EXPIRY_PRESETS}
           />
           <FieldDescription>Empty means it never expires.</FieldDescription>
         </Field>

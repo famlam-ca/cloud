@@ -38,7 +38,7 @@ import { timeAgo } from "../../helpers/format"
 import { ConfirmDialog } from "../shared/confirm-dialog"
 import { AdminDataTable } from "../shared/data-table"
 import type { NotificationValues } from "./notification-form"
-import { NotificationFormDialog, toLocalInput } from "./notification-form"
+import { NotificationFormDialog, toDate } from "./notification-form"
 
 type Row =
   inferRouterOutputs<AppRouter>["admin"]["notification"]["list"][number]
@@ -211,13 +211,13 @@ function toFormValues(row: Row): NotificationValues & { id: string } {
   const meta = (row.metadata ?? {}) as { endsAt?: string; startsAt?: string }
   return {
     body: row.body ?? "",
-    endsAt: toLocalInput(meta.endsAt),
-    expiresAt: toLocalInput(row.expiresAt),
+    endsAt: toDate(meta.endsAt),
+    expiresAt: toDate(row.expiresAt),
     href: row.href ?? "",
     id: row.id,
-    publishedAt: toLocalInput(row.publishedAt),
+    publishedAt: toDate(row.publishedAt),
     severity: row.severity,
-    startsAt: toLocalInput(meta.startsAt),
+    startsAt: toDate(meta.startsAt),
     title: row.title,
     type: row.type as NotificationValues["type"],
     userId: row.recipient?.id ?? "__everyone__",

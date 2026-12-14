@@ -8,10 +8,11 @@ import {
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react"
+import { addDays, addYears } from "date-fns"
 import * as React from "react"
 
+import { DateTimePicker } from "@/components/date-time-picker"
 import { PageBody, PageHeader } from "@/components/page-header"
-import { SearchableSelect } from "@/components/searchable-select"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,7 +24,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
   ResponsiveDialog,
@@ -41,14 +42,10 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { APP_NAME } from "@/constants/app"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
+import { useNow } from "@/hooks/use-now"
 import { api } from "@/lib/api/client"
 
-const EXPIRY_OPTIONS = [
-  { label: "Never", value: "never" },
-  { label: "30 days", value: "30" },
-  { label: "90 days", value: "90" },
-  { label: "1 year", value: "365" },
-] as const
+const EXPIRY_PRESETS = ["In 30 days", "In 90 days", "In 6 months", "In 1 year"]
 
 function formatDate(value: Date | null) {
   return value ? new Date(value).toLocaleDateString() : "never"
@@ -64,13 +61,15 @@ function CreateKeyDialog({
   open: boolean
 }) {
   const formId = React.useId()
+  const now = useNow()
   const [name, setName] = React.useState("")
-  const [expiry, setExpiry] = React.useState<string>("never")
+  const [expiresAt, setExpiresAt] = React.useState<Date | null>(null)
+  const [expiryValid, setExpiryValid] = React.useState(true)
 
   const create = api.apiKey.create.useMutation({
     onSuccess(data) {
       setName("")
-      setExpiry("never")
+      setExpiresAt(null)
       onCreated(data.key)
     },
   })
@@ -88,7 +87,7 @@ function CreateKeyDialog({
           onSubmit={(e) => {
             e.preventDefault()
             create.mutate({
-              expiresInDays: expiry === "never" ? null : Number(expiry),
+              expiresAt,
               name: name.trim(),
             })
           }}
@@ -113,14 +112,20 @@ function CreateKeyDialog({
             </Field>
             <Field>
               <FieldLabel htmlFor={`${formId}-expiry`}>Expires</FieldLabel>
-              <SearchableSelect
-                emptyMessage="No matching options."
+              <DateTimePicker
                 id={`${formId}-expiry`}
-                items={EXPIRY_OPTIONS}
-                onValueChange={setExpiry}
-                searchPlaceholder="Search…"
-                value={expiry}
+                max={addYears(now, 1)}
+                min={addDays(now, 1)}
+                onChange={setExpiresAt}
+                onValidityChange={setExpiryValid}
+                placeholder="Never"
+                presets={EXPIRY_PRESETS}
+                value={expiresAt}
               />
+              <FieldDescription>
+                Between a day and a year from now. Leave empty for a key that
+                never expires.
+              </FieldDescription>
             </Field>
             {create.error ? (
               <Alert variant="destructive">
@@ -139,7 +144,10 @@ function CreateKeyDialog({
             >
               Cancel
             </Button>
-            <Button disabled={!name.trim() || create.isPending} type="submit">
+            <Button
+              disabled={!name.trim() || !expiryValid || create.isPending}
+              type="submit"
+            >
               {create.isPending && <Spinner />}
               {create.isPending ? "Creating…" : "Create key"}
             </Button>

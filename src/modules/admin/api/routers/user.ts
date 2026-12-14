@@ -5,6 +5,7 @@ import { APIError } from "better-auth/api"
 import { count, eq, like } from "drizzle-orm"
 import * as z from "zod"
 
+import { expiresInSeconds, expiryInputSchema } from "@/lib/expiry"
 import { toTRPCError } from "@/lib/to-trpc-error"
 import { logActivity } from "@/modules/activity/services/activity"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
@@ -68,7 +69,7 @@ export const adminUserRouter = createTRPCRouter({
     )
     .input(
       z.object({
-        expiresInDays: z.int().min(1).max(365).nullish(),
+        ...expiryInputSchema(365),
         id: z.string(),
         reason: z.string().trim().max(200).nullish(),
       }),
@@ -83,6 +84,8 @@ export const adminUserRouter = createTRPCRouter({
         })
       }
 
+      const banExpiresIn = expiresInSeconds(input, { maxDays: 365 })
+
       const target = await ctx.db.query.user.findFirst({
         where: (u, { eq }) => eq(u.id, input.id),
       })
@@ -93,9 +96,7 @@ export const adminUserRouter = createTRPCRouter({
       await callAuth(
         auth.api.banUser({
           body: {
-            banExpiresIn: input.expiresInDays
-              ? input.expiresInDays * 24 * 60 * 60
-              : undefined,
+            banExpiresIn,
             banReason: input.reason || undefined,
             userId: input.id,
           },

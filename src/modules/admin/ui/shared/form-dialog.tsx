@@ -1,7 +1,9 @@
 "use client"
 
+import { IconAlertTriangle } from "@tabler/icons-react"
 import * as React from "react"
 
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
 import {
@@ -16,11 +18,11 @@ import {
 } from "@/components/ui/responsive-dialog"
 import { Spinner } from "@/components/ui/spinner"
 
-/** Create/edit dialog shell: fields go in `children`. */
 export function FormDialog({
   canSubmit = true,
   children,
   description,
+  error,
   onOpenChange,
   onSubmit,
   open,
@@ -31,6 +33,7 @@ export function FormDialog({
   canSubmit?: boolean
   children: React.ReactNode
   description: string
+  error?: string | null
   onOpenChange: (open: boolean) => void
   onSubmit: () => void
   open: boolean
@@ -59,7 +62,16 @@ export function FormDialog({
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
           <ResponsiveDialogBody>
-            <FieldGroup>{children}</FieldGroup>
+            <FieldGroup>
+              {children}
+              {error ? (
+                <Alert variant="destructive">
+                  <IconAlertTriangle />
+                  <AlertTitle>Couldn&apos;t save</AlertTitle>
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              ) : null}
+            </FieldGroup>
           </ResponsiveDialogBody>
           <ResponsiveDialogFooter>
             <Button
@@ -81,17 +93,11 @@ export function FormDialog({
   )
 }
 
-/** Number input value that tolerates an empty field while typing. */
 export function toInt(value: string) {
   const n = Number.parseInt(value, 10)
   return Number.isFinite(n) ? n : 0
 }
 
-/**
- * True on the render where `value` changed, so a form can reset its state
- * from props while rendering instead of in an effect (React's "adjusting
- * state when a prop changes" pattern).
- */
 export function useChanged<T>(value: T) {
   const [previous, setPrevious] = React.useState(value)
   if (!Object.is(previous, value)) {

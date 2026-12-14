@@ -7,12 +7,12 @@ import {
   IconShieldOff,
   IconUserCheck,
 } from "@tabler/icons-react"
-import { formatDate } from "date-fns"
+import { addYears, formatDate } from "date-fns"
 import type { Route } from "next"
 import Link from "next/link"
 import * as React from "react"
-import { toast } from "sonner"
 
+import { DateTimePicker } from "@/components/date-time-picker"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,6 +34,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { initials } from "@/helpers/initials"
+import { useNow } from "@/hooks/use-now"
 import { api } from "@/lib/api/client"
 
 import { timeAgo } from "../../helpers/format"
@@ -43,6 +44,14 @@ import { DetailList } from "../shared/detail-list"
 import { UserBadges } from "./user-list"
 
 type Pending = "admin" | "unadmin" | "ban" | "unban" | "sessions" | null
+
+const BAN_PRESETS = [
+  "Tomorrow",
+  "In 1 week",
+  "In 1 month",
+  "In 3 months",
+  "In 1 year",
+]
 
 export function AdminUserDetail({
   currentUserId,
@@ -55,37 +64,31 @@ export function AdminUserDetail({
   const [user] = api.admin.user.get.useSuspenseQuery({ id })
   const [confirm, setConfirm] = React.useState<Pending>(null)
   const [banReason, setBanReason] = React.useState("")
-  const [banDays, setBanDays] = React.useState("")
+  const [banUntil, setBanUntil] = React.useState<Date | null>(null)
+  const [banUntilValid, setBanUntilValid] = React.useState(true)
   const formId = React.useId()
+  const now = useNow()
 
   const isSelf = currentUserId === user.id
 
-  const done = (message: string) => async () => {
-    toast.success(message)
+  async function onSuccess() {
     setConfirm(null)
     await Promise.all([
       utils.admin.user.invalidate(),
       utils.admin.overview.invalidate(),
     ])
   }
-  const onError = (error: { message: string }) => toast.error(error.message)
 
-  const setRole = api.admin.user.setRole.useMutation({
-    onError,
-    onSuccess: done("Role updated"),
-  })
-  const ban = api.admin.user.ban.useMutation({
-    onError,
-    onSuccess: done("User banned"),
-  })
-  const unban = api.admin.user.unban.useMutation({
-    onError,
-    onSuccess: done("Ban lifted"),
-  })
-  const revoke = api.admin.user.revokeSessions.useMutation({
-    onError,
-    onSuccess: done("Signed out everywhere"),
-  })
+  const setRole = api.admin.user.setRole.useMutation({ onSuccess })
+  const ban = api.admin.user.ban.useMutation({ onSuccess })
+  const unban = api.admin.user.unban.useMutation({ onSuccess })
+  const revoke = api.admin.user.revokeSessions.useMutation({ onSuccess })
+
+  const closeWith = (mutation: { reset: () => void }) => (open: boolean) => {
+    if (open) return
+    setConfirm(null)
+    mutation.reset()
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -136,7 +139,7 @@ export function AdminUserDetail({
                 disabled={isSelf}
                 onClick={() => {
                   setBanReason("")
-                  setBanDays("")
+                  setBanUntil(null)
                   setConfirm("ban")
                 }}
                 variant="destructive"
@@ -162,7 +165,7 @@ export function AdminUserDetail({
                 {
                   label: "Ban",
                   value: user.banned
-                    ? `${user.banReason ?? "No reason given"}${user.banExpires ? ` · until ${formatDate(user.banExpires, "PP")}` : " · permanent"}`
+                    ? `${user.banReason ?? "No reason given"}${user.banExpires ? ` · until ${formatDate(user.banExpires, "PPp")}` : " · permanent"}`
                     : "—",
                 },
                 { label: "SSH keys", value: user.sshKeyCount },
@@ -283,8 +286,9 @@ export function AdminUserDetail({
       <ConfirmDialog
         confirmLabel="Make admin"
         description="Platform admins can see and change everything in this panel, in every organization."
+        error={setRole.error?.message}
         onConfirm={() => setRole.mutate({ id: user.id, role: "admin" })}
-        onOpenChange={(open) => !open && setConfirm(null)}
+        onOpenChange={closeWith(setRole)}
         open={confirm === "admin"}
         pending={setRole.isPending}
         title={`Make ${user.name} a platform admin?`}
@@ -293,8 +297,9 @@ export function AdminUserDetail({
         confirmLabel="Remove admin"
         description="They keep their organizations and roles there, but lose the admin panel."
         destructive
+        error={setRole.error?.message}
         onConfirm={() => setRole.mutate({ id: user.id, role: "user" })}
-        onOpenChange={(open) => !open && setConfirm(null)}
+        onOpenChange={closeWith(setRole)}
         open={confirm === "unadmin"}
         pending={setRole.isPending}
         title={`Remove ${user.name}'s admin role?`}
@@ -302,8 +307,9 @@ export function AdminUserDetail({
       <ConfirmDialog
         confirmLabel="Sign out"
         description="Every session is revoked. They can sign in again unless they're banned."
+        error={revoke.error?.message}
         onConfirm={() => revoke.mutate({ id: user.id })}
-        onOpenChange={(open) => !open && setConfirm(null)}
+        onOpenChange={closeWith(revoke)}
         open={confirm === "sessions"}
         pending={revoke.isPending}
         title={`Sign ${user.name} out everywhere?`}
@@ -311,24 +317,27 @@ export function AdminUserDetail({
       <ConfirmDialog
         confirmLabel="Lift ban"
         description="They can sign in again and their API keys work again."
+        error={unban.error?.message}
         onConfirm={() => unban.mutate({ id: user.id })}
-        onOpenChange={(open) => !open && setConfirm(null)}
+        onOpenChange={closeWith(unban)}
         open={confirm === "unban"}
         pending={unban.isPending}
         title={`Unban ${user.name}?`}
       />
       <ConfirmDialog
+        confirmDisabled={!banUntilValid}
         confirmLabel="Ban user"
         description="They're signed out now, can't sign in, and their API keys stop working. Their instances keep running."
         destructive
+        error={ban.error?.message}
         onConfirm={() =>
           ban.mutate({
-            expiresInDays: banDays ? Number.parseInt(banDays, 10) : null,
+            expiresAt: banUntil,
             id: user.id,
             reason: banReason.trim() || null,
           })
         }
-        onOpenChange={(open) => !open && setConfirm(null)}
+        onOpenChange={closeWith(ban)}
         open={confirm === "ban"}
         pending={ban.isPending}
         title={`Ban ${user.name}?`}
@@ -344,17 +353,20 @@ export function AdminUserDetail({
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor={`${formId}-days`}>Duration (days)</FieldLabel>
-            <Input
-              id={`${formId}-days`}
-              max={365}
-              min={1}
-              onChange={(e) => setBanDays(e.target.value)}
-              placeholder="Leave empty for a permanent ban"
-              type="number"
-              value={banDays}
+            <FieldLabel htmlFor={`${formId}-until`}>Banned until</FieldLabel>
+            <DateTimePicker
+              id={`${formId}-until`}
+              max={addYears(now, 1)}
+              min={now}
+              onChange={setBanUntil}
+              onValidityChange={setBanUntilValid}
+              placeholder="Permanent"
+              presets={BAN_PRESETS}
+              value={banUntil}
             />
-            <FieldDescription>1-365 days.</FieldDescription>
+            <FieldDescription>
+              Up to a year. Leave empty for a permanent ban.
+            </FieldDescription>
           </Field>
         </div>
       </ConfirmDialog>
