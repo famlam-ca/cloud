@@ -56,9 +56,9 @@ export function OverviewStatTiles({
       value: summary.instanceCount,
     },
     {
-      // TODO: add allocation page and link to it here
+      href: linkIf(canViewInstances, "instances"),
       icon: IconMapPin,
-      label: "Public IPs",
+      label: "IP addresses",
       value: summary.primaryIpCount,
     },
     summary.securityGroupCount !== null

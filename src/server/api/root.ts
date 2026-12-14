@@ -26,7 +26,6 @@ import { firewallRuleRouter } from "@/modules/instances/api/routers/firewall-rul
 import { instanceRouter } from "@/modules/instances/api/routers/instance"
 import { invitationRouter } from "@/modules/invitations/api/routers/invitation"
 import { accessRouter } from "@/modules/members/api/routers/access"
-import { ipAllocationRouter } from "@/modules/networking/api/routers/ip-allocation"
 import { networkRouter } from "@/modules/networking/api/routers/network"
 import { notificationRouter } from "@/modules/notifications/api/routers/notification"
 import { organizationRouter } from "@/modules/organizations/api/routers/organization"
@@ -64,7 +63,6 @@ export const appRouter = createTRPCRouter({
   instance: instanceRouter,
   instanceBackup: instanceBackupRouter,
   invitation: invitationRouter,
-  ipAllocation: ipAllocationRouter,
   network: networkRouter,
   notification: notificationRouter,
   operatingSystem: operatingSystemRouter,
