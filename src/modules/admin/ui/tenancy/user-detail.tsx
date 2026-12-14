@@ -127,7 +127,7 @@ export function AdminUserDetail({
             )}
             <Button onClick={() => setConfirm("sessions")} variant="outline">
               <IconLogout />
-              Sign out everywhere
+              {isSelf ? "Sign out everywhere else" : "Sign out everywhere"}
             </Button>
             {user.banned ? (
               <Button onClick={() => setConfirm("unban")} variant="outline">
@@ -306,13 +306,21 @@ export function AdminUserDetail({
       />
       <ConfirmDialog
         confirmLabel="Sign out"
-        description="Every session is revoked. They can sign in again unless they're banned."
+        description={
+          isSelf
+            ? "Every other session is revoked. You stay signed in here."
+            : "Every session is revoked. They can sign in again unless they're banned."
+        }
         error={revoke.error?.message}
         onConfirm={() => revoke.mutate({ id: user.id })}
         onOpenChange={closeWith(revoke)}
         open={confirm === "sessions"}
         pending={revoke.isPending}
-        title={`Sign ${user.name} out everywhere?`}
+        title={
+          isSelf
+            ? "Sign out everywhere else?"
+            : `Sign ${user.name} out everywhere?`
+        }
       />
       <ConfirmDialog
         confirmLabel="Lift ban"

@@ -274,7 +274,8 @@ export const adminUserRouter = createTRPCRouter({
         openapi({
           method: "POST",
           path: "/admin/user/{id}/revoke-sessions",
-          summary: "Sign a user out of every device",
+          summary:
+            "Sign a user out of every device (for yourself: every other device)",
           tags: ["Admin"],
         }),
       ),
@@ -289,16 +290,22 @@ export const adminUserRouter = createTRPCRouter({
       })
       if (!target) notFound("User")
 
-      await callAuth(
-        auth.api.revokeUserSessions({
-          body: { userId: target.id },
-          headers: ctx.headers,
-        }),
-      )
+      // Signing yourself out from here keeps the session you're using.
+      const exceptCurrent = target.id === ctx.session.user.id
+      if (exceptCurrent) {
+        await callAuth(auth.api.revokeOtherSessions({ headers: ctx.headers }))
+      } else {
+        await callAuth(
+          auth.api.revokeUserSessions({
+            body: { userId: target.id },
+            headers: ctx.headers,
+          }),
+        )
+      }
 
       await logActivity(ctx.db, "user_sessions_revoked", {
         ...adminActor(ctx),
-        metadata: { name: target.name },
+        metadata: { exceptCurrent, name: target.name },
         referenceId: target.id,
         referenceType: "user",
       })

@@ -632,8 +632,13 @@ export const activityRegistry = {
   }),
   user_sessions_revoked: activityType({
     icon: IconLogout,
-    metadataSchema: adminNamedSchema,
-    render: (m) => `Signed ${m.name} out everywhere`,
+    metadataSchema: adminNamedSchema.extend({
+      exceptCurrent: z.boolean().optional(),
+    }),
+    render: (m) =>
+      m.exceptCurrent
+        ? `Signed ${m.name} out everywhere else`
+        : `Signed ${m.name} out everywhere`,
   }),
   user_unbanned: activityType({
     icon: IconUserCheck,
