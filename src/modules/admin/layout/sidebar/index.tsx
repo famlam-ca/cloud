@@ -54,9 +54,8 @@ function UserInfo({ user }: { user: User }) {
         <AvatarImage alt={user.name} src={user.image || ""} />
         <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
       </Avatar>
-      <div className="grid flex-1 text-left text-sm leading-tight">
+      <div className="grid flex-1 text-left text-base leading-tight">
         <span className="truncate font-medium">{user.name}</span>
-        <span className="truncate text-xs">{user.email}</span>
       </div>
     </>
   )

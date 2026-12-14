@@ -63,11 +63,8 @@ export function UserMenuContent({ user }: { user: User }) {
             </Avatar>
           </div>
           <div className="flex flex-1 flex-col items-start">
-            <span className="text-lg font-semibold text-foreground">
+            <span className="text-xl font-semibold text-foreground">
               {user.name}
-            </span>
-            <span className="text-base text-muted-foreground">
-              {user.email}
             </span>
           </div>
         </DropdownMenuLabel>
@@ -153,12 +150,6 @@ export function UserMenu({ user }: { user: User }) {
           <AvatarImage alt={user.name} src={user.image || ""} />
           <AvatarFallback>{user.name.at(0)?.toUpperCase()}</AvatarFallback>
         </Avatar>
-        <div className="hidden flex-col items-start gap-0.5 sm:flex">
-          <span className="text-sm font-medium">{user.name}</span>
-          <span className="text-xs text-muted-foreground capitalize">
-            {user.role}
-          </span>
-        </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80" side="bottom">
         <UserMenuContent user={user} />
