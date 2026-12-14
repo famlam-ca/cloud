@@ -43,6 +43,11 @@ const inputGroupAddonVariants = cva(
   },
 )
 
+function focusesInput(e: React.SyntheticEvent<HTMLElement>) {
+  const target = e.target as HTMLElement
+  return e.currentTarget.contains(target) && !target.closest("button")
+}
+
 function InputGroupAddon({
   align = "inline-start",
   className,
@@ -56,18 +61,13 @@ function InputGroupAddon({
       data-align={align}
       data-slot="input-group-addon"
       onClick={(e) => {
-        if ((e.target as HTMLElement).closest("button")) {
-          return
-        }
+        if (!focusesInput(e)) return
         e.currentTarget.parentElement?.querySelector("input")?.focus()
       }}
       onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          if ((e.target as HTMLElement).closest("button")) {
-            return
-          }
-          e.currentTarget.parentElement?.querySelector("input")?.focus()
-        }
+        if (e.key !== "Enter" && e.key !== " ") return
+        if (!focusesInput(e)) return
+        e.currentTarget.parentElement?.querySelector("input")?.focus()
       }}
       {...props}
     />
