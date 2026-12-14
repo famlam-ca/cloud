@@ -307,7 +307,7 @@ export function OrgSwitcher({ org: activeOrgFromProps }: OrgSwitcherProps) {
                 }
               >
                 <OrgInfo org={activeOrg} />
-                <ChevronsUpDown className="ml-auto text-muted-foreground" />
+                <ChevronsUpDown className="ml-auto text-muted-foreground group-data-[collapsible=icon]:hidden" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
