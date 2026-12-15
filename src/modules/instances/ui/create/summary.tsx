@@ -51,7 +51,6 @@ function SummaryRow({
   )
 }
 
-/** Live recap of the choices so far, beside the steps on wide screens. */
 export function CreateInstanceSummary({
   className,
   values,

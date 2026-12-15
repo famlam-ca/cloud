@@ -105,9 +105,7 @@ export function PlanStep({
                       </span>
                       <FieldContent>
                         <FieldTitle>{plan.name}</FieldTitle>
-                        <FieldDescription className="line-clamp-2">
-                          {plan.description}
-                        </FieldDescription>
+                        <FieldDescription>{plan.description}</FieldDescription>
                       </FieldContent>
                       <RadioGroupItem
                         aria-invalid={fieldState.invalid}
