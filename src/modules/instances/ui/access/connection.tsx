@@ -83,14 +83,13 @@ export function InstanceAccessConnection({
             nativeButton={isDisabled}
             render={
               isDisabled ? undefined : (
-                <a href={sshUrl} rel="noopener noreferrer" target="_blank">
+                <a href={sshUrl}>
+                  <IconTerminal /> Open in SSH client
                   <span className="sr-only">Open in SSH client</span>
                 </a>
               )
             }
-          >
-            <IconTerminal /> Open in SSH client
-          </Button>
+          />
           <span className="text-xs text-muted-foreground">
             Opens your system&apos;s default client, if one is registered
           </span>
