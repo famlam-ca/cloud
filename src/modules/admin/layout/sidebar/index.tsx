@@ -42,7 +42,6 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { Skeleton } from "@/components/ui/skeleton"
 import { UserMenuContent } from "@/components/user-menu"
 import { api } from "@/lib/api/client"
 import type { User } from "@/server/auth/utils"
@@ -101,39 +100,25 @@ type NavItems = {
   tenancy: NavItem[]
 }
 
-type CountKey =
-  | "allocations"
-  | "apiKeys"
-  | "instances"
-  | "notifications"
-  | "orgs"
-  | "users"
-
 export function AdminSidebar({ user }: { user: User }) {
   const pathname = usePathname()
 
-  const { data: counts, isPending } = api.admin.overview.counts.useQuery(
-    undefined,
-    { refetchInterval: 60_000, refetchOnWindowFocus: false },
-  )
+  const { data: attention } = api.admin.overview.attention.useQuery(undefined, {
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: false,
+  })
 
-  function resourceCount(resource: CountKey) {
-    if (isPending) {
-      return (
-        <Skeleton className="tap-1/2! absolute right-2 size-4 -translate-y-1/2! rounded-full" />
-      )
-    }
+  function failureBadge(count: number | undefined, noun: string) {
+    if (!count) return null
 
-    const count = counts?.[resource] ?? 0
-
-    return count > 0 ? (
-      <SidebarMenuBadge className="top-1/2! right-2 -translate-y-1/2! rounded-full bg-primary/10">
+    return (
+      <SidebarMenuBadge className="top-1/2! right-2 -translate-y-1/2! rounded-full bg-destructive/10 text-destructive peer-hover/menu-button:text-destructive peer-data-active/menu-button:text-destructive">
         {count}
+        <span className="sr-only"> {noun}</span>
       </SidebarMenuBadge>
-    ) : null
+    )
   }
 
-  /** Detail pages (/admin/instances/123) keep their section highlighted. */
   function isActive(href: string) {
     return href === "/admin"
       ? pathname === "/admin"
@@ -144,7 +129,7 @@ export function AdminSidebar({ user }: { user: User }) {
     compute: [
       {
         extra: {
-          render: resourceCount("instances"),
+          render: failureBadge(attention?.failedInstances, "failed"),
         },
         href: "/admin/instances",
         icon: IconServer2,
@@ -172,15 +157,15 @@ export function AdminSidebar({ user }: { user: User }) {
         label: "Networks",
       },
       {
-        extra: {
-          render: resourceCount("allocations"),
-        },
         href: "/admin/allocations",
         icon: IconNetwork,
         isActive: isActive("/admin/allocations"),
         label: "IP Allocations",
       },
       {
+        extra: {
+          render: failureBadge(attention?.firewallFailures, "failing to sync"),
+        },
         href: "/admin/firewalls",
         icon: IconWall,
         isActive: isActive("/admin/firewalls"),
@@ -195,9 +180,6 @@ export function AdminSidebar({ user }: { user: User }) {
         label: "Activity",
       },
       {
-        extra: {
-          render: resourceCount("notifications"),
-        },
         href: "/admin/notifications",
         icon: IconBell,
         isActive: isActive("/admin/notifications"),
@@ -226,18 +208,12 @@ export function AdminSidebar({ user }: { user: User }) {
     ],
     tenancy: [
       {
-        extra: {
-          render: resourceCount("users"),
-        },
         href: "/admin/users",
         icon: IconUsers,
         isActive: isActive("/admin/users"),
         label: "Users",
       },
       {
-        extra: {
-          render: resourceCount("orgs"),
-        },
         href: "/admin/orgs",
         icon: IconUsersGroup,
         isActive: isActive("/admin/orgs"),
@@ -250,9 +226,6 @@ export function AdminSidebar({ user }: { user: User }) {
         label: "SSH Keys",
       },
       {
-        extra: {
-          render: resourceCount("apiKeys"),
-        },
         href: "/admin/api-keys",
         icon: IconApi,
         isActive: isActive("/admin/api-keys"),

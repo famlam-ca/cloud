@@ -1,116 +1,84 @@
 import { openapi } from "@orpc/openapi"
 import { toTRPCMeta } from "@orpc/trpc"
-import {
-  and,
-  count,
-  desc,
-  eq,
-  gt,
-  isNull,
-  like,
-  lte,
-  ne,
-  or,
-  sql,
-  sum,
-} from "drizzle-orm"
+import { and, count, desc, eq, isNull, like, ne, or, sum } from "drizzle-orm"
 import * as z from "zod"
 
 import { selectActivitySchema } from "@/modules/activity/schemas/activity"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   activityTable,
-  apikey as apikeyTable,
   instanceStatusEnum,
   instanceTable,
-  ipAllocationTable,
-  networkTable,
-  notificationTable,
-  operatingSystemTable,
   organization as organizationTable,
-  resourcePlanTable,
   securityGroupTable,
-  sshKeyTable,
   user as userTable,
 } from "@/server/db/schema"
 
-// Broadcasts that are live right now (published, not expired).
-const activeNotification = and(
-  lte(notificationTable.publishedAt, sql`now()`),
-  or(
-    isNull(notificationTable.expiresAt),
-    gt(notificationTable.expiresAt, sql`now()`),
-  ),
-  isNull(notificationTable.userId),
-)
-
 export const adminOverviewRouter = createTRPCRouter({
-  counts: adminProcedure
+  attention: adminProcedure
     .meta(
       toTRPCMeta(
         openapi({
           method: "GET",
-          path: "/admin/overview/counts",
-          summary: "Badge counts for the admin sidebar",
+          path: "/admin/overview/attention",
+          summary: "Failures the admin sidebar flags",
           tags: ["Admin"],
         }),
       ),
     )
     .output(
       z.object({
-        allocations: z.number(),
-        apiKeys: z.number(),
-        instances: z.number(),
-        networks: z.number(),
-        notifications: z.number(),
-        orgs: z.number(),
-        plans: z.number(),
-        securityGroups: z.number(),
-        sshKeys: z.number(),
-        templates: z.number(),
-        users: z.number(),
+        failedInstances: z.number(),
+        firewallFailures: z.number(),
       }),
     )
     .query(async ({ ctx }) => {
-      const [
-        instances,
-        allocations,
-        orgs,
-        users,
-        notifications,
-        plans,
-        templates,
-        networks,
-        sshKeys,
-        apiKeys,
-        securityGroups,
-      ] = await Promise.all([
+      const [failedInstances, instanceFirewalls, securityGroups] =
+        await Promise.all([
+          ctx.db.$count(instanceTable, eq(instanceTable.status, "failed")),
+          ctx.db.$count(
+            instanceTable,
+            and(
+              isNull(instanceTable.deletedAt),
+              eq(instanceTable.firewallSyncStatus, "failed"),
+            ),
+          ),
+          ctx.db.$count(
+            securityGroupTable,
+            eq(securityGroupTable.syncStatus, "failed"),
+          ),
+        ])
+
+      return {
+        failedInstances,
+        firewallFailures: instanceFirewalls + securityGroups,
+      }
+    }),
+
+  counts: adminProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "GET",
+          path: "/admin/overview/counts",
+          summary: "Live instance and security group totals",
+          tags: ["Admin"],
+        }),
+      ),
+    )
+    .output(
+      z.object({
+        instances: z.number(),
+        securityGroups: z.number(),
+      }),
+    )
+    .query(async ({ ctx }) => {
+      const [instances, securityGroups] = await Promise.all([
         ctx.db.$count(instanceTable, isNull(instanceTable.deletedAt)),
-        ctx.db.$count(ipAllocationTable),
-        ctx.db.$count(organizationTable),
-        ctx.db.$count(userTable),
-        ctx.db.$count(notificationTable, activeNotification),
-        ctx.db.$count(resourcePlanTable),
-        ctx.db.$count(operatingSystemTable),
-        ctx.db.$count(networkTable),
-        ctx.db.$count(sshKeyTable),
-        ctx.db.$count(apikeyTable),
         ctx.db.$count(securityGroupTable),
       ])
 
-      return {
-        allocations,
-        apiKeys,
-        instances,
-        networks,
-        notifications,
-        orgs,
-        plans,
-        securityGroups,
-        sshKeys,
-        templates,
-        users,
-      }
+      return { instances, securityGroups }
     }),
 
   stats: adminProcedure
