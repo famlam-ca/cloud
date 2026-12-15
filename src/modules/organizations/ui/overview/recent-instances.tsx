@@ -35,6 +35,7 @@ import {
   getInstanceStatusColor,
 } from "@/modules/instances/helpers/status"
 import type { Instance } from "@/modules/instances/schemas/instance"
+import { IPAddress } from "@/modules/instances/ui/shared/ip-address"
 import { RECENT_INSTANCES_INPUT } from "@/modules/organizations/helpers/overview"
 
 const RECENT_LIMIT = 5
@@ -43,10 +44,7 @@ function InstanceRow({ instance, slug }: { instance: Instance; slug: string }) {
   const ip = instance.ipAllocations.find((a) => a.isPrimary)?.ipAddress
 
   return (
-    <Link
-      className="group/row -mx-3 flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/60"
-      href={organizationPath(slug, `instances/${instance.id}`) as Route}
-    >
+    <div className="group/row relative -mx-3 flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-muted/60">
       <span className="relative flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
         <IconServer2 className="size-4" />
         <span
@@ -57,15 +55,27 @@ function InstanceRow({ instance, slug }: { instance: Instance; slug: string }) {
           )}
         />
       </span>
-      <div className="flex-1">
-        <p className="truncate font-medium">{instance.hostname}</p>
+      <div className="min-w-0 flex-1">
+        <Link
+          className="block truncate rounded-sm font-medium outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          href={organizationPath(slug, `instances/${instance.id}`) as Route}
+        >
+          {instance.hostname}
+        </Link>
         <p className="truncate text-xs text-muted-foreground">
           {formatInstanceStatus(instance.status)} · {instance.cores} vCPU ·{" "}
           {(instance.memory / 1024).toFixed(1)} GB · {instance.disk} GB
         </p>
       </div>
-      <div className="hidden text-right sm:block">
-        {ip && <p className="font-mono text-xs">{ip}</p>}
+      <div className="hidden flex-col items-end sm:flex">
+        {ip && (
+          <IPAddress
+            className="relative z-10 -mr-1"
+            ipAddress={ip}
+            showGlobe={false}
+            size="sm"
+          />
+        )}
         {instance.createdAt && (
           <p className="text-xs text-muted-foreground">
             {formatDistanceToNowStrict(instance.createdAt, { addSuffix: true })}
@@ -73,7 +83,7 @@ function InstanceRow({ instance, slug }: { instance: Instance; slug: string }) {
         )}
       </div>
       <IconChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover/row:translate-x-0.5" />
-    </Link>
+    </div>
   )
 }
 
