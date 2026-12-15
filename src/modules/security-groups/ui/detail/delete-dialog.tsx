@@ -41,6 +41,7 @@ export function DeleteSecurityGroupButton({
   const remove = api.securityGroup.delete.useMutation({
     onSuccess() {
       void utils.securityGroup.list.invalidate()
+      void utils.organization.resourceSummary.invalidate()
       router.push(organizationPath(slug, "security-groups"))
     },
   })

@@ -60,6 +60,7 @@ export function CreateSecurityGroupForm({ slug }: { slug: string }) {
     },
     onSuccess(group) {
       void utils.securityGroup.list.invalidate()
+      void utils.organization.resourceSummary.invalidate()
       router.push(organizationPath(slug, `security-groups/${group.id}`))
     },
   })
