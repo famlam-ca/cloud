@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { toast } from "sonner"
 
 import { SearchableSelect } from "@/components/searchable-select"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
@@ -9,13 +8,16 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api/client"
 import { slugify } from "@/lib/slugify"
+import { DEFAULT_PLAN_ICON } from "@/modules/catalog/ui/catalog-icon"
 
 import { FormDialog, toInt, useChanged } from "../shared/form-dialog"
+import { CatalogIconField } from "./icon-field"
 
 export type PlanValues = {
   cores: number
   description: string
   disk: number
+  icon: string | null
   memory: number
   name: string
   slug: string
@@ -26,6 +28,7 @@ const EMPTY: PlanValues = {
   cores: 1,
   description: "",
   disk: 20,
+  icon: null,
   memory: 1024,
   name: "",
   slug: "",
@@ -45,7 +48,6 @@ export function PlanFormDialog({
 }: {
   onOpenChange: (open: boolean) => void
   open: boolean
-  /** Omit to create. */
   plan?: PlanValues & { id: string }
 }) {
   const id = React.useId()
@@ -57,6 +59,7 @@ export function PlanFormDialog({
             cores: plan.cores,
             description: plan.description,
             disk: plan.disk,
+            icon: plan.icon,
             memory: plan.memory,
             name: plan.name,
             slug: plan.slug,
@@ -68,14 +71,12 @@ export function PlanFormDialog({
   const [values, setValues] = React.useState<PlanValues>(initial)
   const [slugTouched, setSlugTouched] = React.useState(!!plan)
 
-  // Start from the selected plan (or a blank form) each time it opens.
   if (useChanged(open) && open) {
     setValues(initial())
     setSlugTouched(!!plan)
   }
 
-  const onSuccess = async () => {
-    toast.success(plan ? "Plan updated" : "Plan created")
+  async function onSuccess() {
     onOpenChange(false)
     await Promise.all([
       utils.admin.plan.invalidate(),
@@ -83,11 +84,11 @@ export function PlanFormDialog({
       utils.admin.overview.invalidate(),
     ])
   }
-  const onError = (error: { message: string }) => toast.error(error.message)
 
-  const create = api.admin.plan.create.useMutation({ onError, onSuccess })
-  const update = api.admin.plan.update.useMutation({ onError, onSuccess })
+  const create = api.admin.plan.create.useMutation({ onSuccess })
+  const update = api.admin.plan.update.useMutation({ onSuccess })
   const pending = create.isPending || update.isPending
+  const mutation = plan ? update : create
 
   const set = <K extends keyof PlanValues>(key: K, value: PlanValues[K]) =>
     setValues((prev) => ({ ...prev, [key]: value }))
@@ -111,7 +112,11 @@ export function PlanFormDialog({
           ? "Changing the size only affects instances created from now on."
           : "A size members can pick when they create an instance."
       }
-      onOpenChange={onOpenChange}
+      error={mutation.error?.message}
+      onOpenChange={(next) => {
+        if (!next) mutation.reset()
+        onOpenChange(next)
+      }}
       onSubmit={() =>
         plan ? update.mutate({ id: plan.id, ...values }) : create.mutate(values)
       }
@@ -147,6 +152,14 @@ export function PlanFormDialog({
           />
         </Field>
       </div>
+      <CatalogIconField
+        fallback={DEFAULT_PLAN_ICON}
+        id={`${id}-icon`}
+        onChange={(icon) => set("icon", icon)}
+        prefer="glyph"
+        tone="primary"
+        value={values.icon}
+      />
       <Field>
         <FieldLabel htmlFor={`${id}-description`}>Description</FieldLabel>
         <Textarea

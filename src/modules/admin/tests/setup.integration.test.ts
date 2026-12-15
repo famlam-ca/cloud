@@ -16,6 +16,7 @@ import type * as InitModule from "@/server/api/init"
 import type * as DbModule from "@/server/db"
 import {
   networkTable,
+  operatingSystemFamilyTable,
   operatingSystemReleaseTable,
   operatingSystemTable,
   resourcePlanTable,
@@ -233,10 +234,17 @@ describe.skipIf(!TEST_DATABASE_URL)("admin setup against Postgres", () => {
       ])
       const releases = await tx
         .select({
-          family: operatingSystemReleaseTable.family,
+          family: operatingSystemFamilyTable.slug,
           version: operatingSystemReleaseTable.version,
         })
         .from(operatingSystemReleaseTable)
+        .innerJoin(
+          operatingSystemFamilyTable,
+          eq(
+            operatingSystemFamilyTable.id,
+            operatingSystemReleaseTable.familyId,
+          ),
+        )
         .where(inArray(operatingSystemReleaseTable.version, ["26.04", "13"]))
       expect(releases).toEqual(
         expect.arrayContaining([
@@ -246,8 +254,24 @@ describe.skipIf(!TEST_DATABASE_URL)("admin setup against Postgres", () => {
       )
       expect(releases).toHaveLength(2)
 
+      const families = await tx
+        .select({
+          icon: operatingSystemFamilyTable.icon,
+          name: operatingSystemFamilyTable.name,
+          slug: operatingSystemFamilyTable.slug,
+        })
+        .from(operatingSystemFamilyTable)
+        .where(inArray(operatingSystemFamilyTable.slug, ["ubuntu", "debian"]))
+      expect(families).toEqual(
+        expect.arrayContaining([
+          { icon: "logo:debian", name: "Debian", slug: "debian" },
+          { icon: "logo:ubuntu", name: "Ubuntu", slug: "ubuntu" },
+        ]),
+      )
+
       const plans = await tx
         .select({
+          icon: resourcePlanTable.icon,
           slug: resourcePlanTable.slug,
           status: resourcePlanTable.status,
         })
@@ -262,6 +286,7 @@ describe.skipIf(!TEST_DATABASE_URL)("admin setup against Postgres", () => {
         )
       expect(plans).toHaveLength(4)
       expect(plans.every((p) => p.status === "active")).toBe(true)
+      expect(plans.every((p) => p.icon?.startsWith("glyph:"))).toBe(true)
 
       expect(await networkIn(tx)).toMatchObject({
         cidr: 24,

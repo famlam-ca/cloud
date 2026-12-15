@@ -9,6 +9,8 @@ export default async function Layout({
   await Promise.all([
     api.admin.template.list.prefetch(),
     api.admin.template.release.list.prefetch(),
+    api.admin.template.family.list.prefetch(),
+    api.admin.template.category.list.prefetch(),
   ])
 
   return (
@@ -17,7 +19,7 @@ export default async function Layout({
         header={
           <AdminPageHeader
             actions={<NewTemplateButton />}
-            description="Operating system templates members can deploy, the releases they belong to, and what's sitting in Proxmox."
+            description="Operating system templates members can deploy, the releases, families and categories they belong to, and what's sitting in Proxmox."
             title="Templates"
           >
             <TemplatesNav />

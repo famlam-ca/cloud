@@ -1,7 +1,6 @@
 "use client"
 
 import * as React from "react"
-import { toast } from "sonner"
 
 import { SearchableSelect } from "@/components/searchable-select"
 import {
@@ -15,6 +14,7 @@ import { Switch } from "@/components/ui/switch"
 import { env } from "@/env"
 import { api } from "@/lib/api/client"
 import { slugify } from "@/lib/slugify"
+import { getFamilyIcon } from "@/modules/catalog/ui/catalog-icon"
 
 import { FormDialog, toInt, useChanged } from "../shared/form-dialog"
 
@@ -41,7 +41,6 @@ export function TemplateFormDialog({
   open,
   template,
 }: {
-  /** Prefill for a new template, e.g. from the "In Proxmox" list. */
   defaults?: Partial<TemplateValues>
   onOpenChange: (open: boolean) => void
   open: boolean
@@ -90,8 +89,7 @@ export function TemplateFormDialog({
     value: TemplateValues[K],
   ) => setValues((prev) => ({ ...prev, [key]: value }))
 
-  const onSuccess = async () => {
-    toast.success(template ? "Template updated" : "Template registered")
+  async function onSuccess() {
     onOpenChange(false)
     await Promise.all([
       utils.admin.template.invalidate(),
@@ -99,15 +97,27 @@ export function TemplateFormDialog({
       utils.admin.overview.invalidate(),
     ])
   }
-  const onError = (error: { message: string }) => toast.error(error.message)
 
-  const create = api.admin.template.create.useMutation({ onError, onSuccess })
-  const update = api.admin.template.update.useMutation({ onError, onSuccess })
+  const create = api.admin.template.create.useMutation({ onSuccess })
+  const update = api.admin.template.update.useMutation({ onSuccess })
+  const mutation = template ? update : create
 
   const releaseItems = releases.map((r) => ({
-    label: `${r.family} ${r.version}${r.codename ? ` (${r.codename})` : ""}`,
+    family: r.family,
+    keywords: [r.family.slug, r.codename ?? ""],
+    label: `${r.family.name} ${r.version}${r.codename ? ` (${r.codename})` : ""}`,
     value: r.id,
   }))
+  function renderRelease(item: (typeof releaseItems)[number]) {
+    const Icon = getFamilyIcon(item.family)
+    return (
+      <span className="flex min-w-0 items-center gap-2">
+        <Icon aria-hidden className="size-4" />
+        <span className="truncate">{item.label}</span>
+      </span>
+    )
+  }
+
   const valid =
     values.name.trim() !== "" &&
     /^[a-z0-9]+([.-][a-z0-9]+)*$/.test(values.slug) &&
@@ -119,7 +129,11 @@ export function TemplateFormDialog({
     <FormDialog
       canSubmit={valid}
       description="Points at a Proxmox template members can clone. The VMID is checked against Proxmox when you save."
-      onOpenChange={onOpenChange}
+      error={mutation.error?.message}
+      onOpenChange={(next) => {
+        if (!next) mutation.reset()
+        onOpenChange(next)
+      }}
       onSubmit={() =>
         template
           ? update.mutate({ id: template.id, ...values })
@@ -187,15 +201,13 @@ export function TemplateFormDialog({
       <Field>
         <FieldLabel htmlFor={`${id}-release`}>Release</FieldLabel>
         <SearchableSelect
-          className="capitalize"
           emptyMessage="No matching releases."
           id={`${id}-release`}
           items={releaseItems}
           onValueChange={(value) => set("releaseId", value)}
           placeholder="Pick a release"
-          renderItem={(item) => (
-            <span className="capitalize">{item.label}</span>
-          )}
+          renderItem={renderRelease}
+          renderValue={renderRelease}
           searchPlaceholder="Search releases…"
           value={values.releaseId || null}
         />

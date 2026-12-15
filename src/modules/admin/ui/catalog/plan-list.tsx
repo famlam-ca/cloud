@@ -10,7 +10,6 @@ import {
 import { createColumnHelper } from "@tanstack/react-table"
 import type { inferRouterOutputs } from "@trpc/server"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
 import type { DataTableFeatures } from "@/components/data-table/features"
@@ -23,13 +22,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { api } from "@/lib/api/client"
-import { getResourcePlanIcon } from "@/modules/catalog/helpers/display"
+import { DEFAULT_PLAN_ICON } from "@/modules/catalog/ui/catalog-icon"
 import type { AppRouter } from "@/server/api/root"
 
 import { formatMemory } from "../../helpers/format"
 import { ConfirmDialog } from "../shared/confirm-dialog"
 import { AdminDataTable } from "../shared/data-table"
 import { CatalogStatus } from "../shared/status"
+import { CatalogIconTile } from "./icon-field"
 import { PlanFormDialog } from "./plan-form"
 
 type Row = inferRouterOutputs<AppRouter>["admin"]["plan"]["list"][number]
@@ -42,20 +42,21 @@ function buildColumns(
 ) {
   return columnHelper.columns([
     columnHelper.accessor("name", {
-      cell: ({ row }) => {
-        const PlanIcon = getResourcePlanIcon(row.original.slug)
-        return (
-          <div className="flex items-center gap-3">
-            <PlanIcon className="size-5 shrink-0 stroke-primary" />
-            <div>
-              <p className="font-medium">{row.original.name}</p>
-              <p className="font-mono text-xs text-muted-foreground">
-                {row.original.slug}
-              </p>
-            </div>
+      cell: ({ row }) => (
+        <div className="flex items-center gap-3">
+          <CatalogIconTile
+            fallback={DEFAULT_PLAN_ICON}
+            tone="primary"
+            value={row.original.icon}
+          />
+          <div>
+            <p className="font-medium">{row.original.name}</p>
+            <p className="font-mono text-xs text-muted-foreground">
+              {row.original.slug}
+            </p>
           </div>
-        )
-      },
+        </div>
+      ),
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Plan" />
       ),
@@ -161,9 +162,7 @@ export function AdminPlanList() {
   const [deleting, setDeleting] = React.useState<Row | null>(null)
 
   const remove = api.admin.plan.delete.useMutation({
-    onError: (error) => toast.error(error.message),
     async onSuccess() {
-      toast.success("Plan deleted")
       setDeleting(null)
       await utils.admin.plan.invalidate()
     },
@@ -215,8 +214,13 @@ export function AdminPlanList() {
         confirmLabel="Delete plan"
         description="Nothing has used this plan, so it can be removed for good."
         destructive
+        error={remove.error?.message}
         onConfirm={() => deleting && remove.mutate({ id: deleting.id })}
-        onOpenChange={(open) => !open && setDeleting(null)}
+        onOpenChange={(open) => {
+          if (open) return
+          setDeleting(null)
+          remove.reset()
+        }}
         open={!!deleting}
         pending={remove.isPending}
         title={`Delete ${deleting?.name ?? "plan"}?`}

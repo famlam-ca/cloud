@@ -610,7 +610,17 @@ export const instanceRouter = createTRPCRouter({
           ipAllocations: true,
           operatingSystem: {
             columns: { name: true },
-            with: { release: { columns: { family: true, version: true } } },
+            with: {
+              release: {
+                columns: { version: true },
+                with: {
+                  family: {
+                    columns: { icon: true, name: true, slug: true },
+                    with: { category: { columns: { icon: true } } },
+                  },
+                },
+              },
+            },
           },
           sshKeys: true,
         },

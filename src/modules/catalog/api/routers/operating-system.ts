@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server"
 import * as z from "zod"
 
 import {
+  operatingSystemWith,
   selectOperatingSystemCategorySchema,
   selectOperatingSystemSchema,
 } from "@/modules/catalog/schemas/operating-system"
@@ -51,13 +52,7 @@ export const operatingSystemRouter = createTRPCRouter({
       const operatingSystem = await ctx.db.query.operatingSystemTable.findFirst(
         {
           where: (os, { eq }) => eq(os.id, input.id),
-          with: {
-            release: {
-              with: {
-                category: true,
-              },
-            },
-          },
+          with: operatingSystemWith,
         },
       )
 
@@ -86,13 +81,7 @@ export const operatingSystemRouter = createTRPCRouter({
     .query(async ({ ctx }) => {
       const operatingSystems = await ctx.db.query.operatingSystemTable.findMany(
         {
-          with: {
-            release: {
-              with: {
-                category: true,
-              },
-            },
-          },
+          with: operatingSystemWith,
         },
       )
 

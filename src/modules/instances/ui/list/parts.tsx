@@ -27,10 +27,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { organizationPath } from "@/lib/organization-path"
-import {
-  formatMemory,
-  getOperatingSystemFamilyIcon,
-} from "@/modules/catalog/helpers/display"
+import { formatMemory } from "@/modules/catalog/helpers/display"
+import { getFamilyIcon } from "@/modules/catalog/ui/catalog-icon"
 import {
   canRequestPowerAction,
   formatInstanceStatus,
@@ -108,9 +106,7 @@ export function InstanceIdentity({
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
         <IconSlot
           className="size-5"
-          icon={getOperatingSystemFamilyIcon(
-            instance.operatingSystem?.release.family,
-          )}
+          icon={getFamilyIcon(instance.operatingSystem?.release.family)}
         />
       </span>
       <div>

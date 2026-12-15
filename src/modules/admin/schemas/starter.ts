@@ -4,12 +4,18 @@ import { env } from "@/env"
 
 /** The starter catalog a fresh deployment can add from the admin dashboard. */
 
+export const STARTER_CATEGORY = {
+  icon: "logo:linux",
+  name: "Linux",
+  slug: "linux",
+} as const
+
 export const STARTER_TEMPLATES = [
   {
     codename: "resolute raccoon",
     defaultVmid: 9000,
     description: "Ubuntu Server cloud image",
-    family: "ubuntu",
+    family: { icon: "logo:ubuntu", name: "Ubuntu", slug: "ubuntu" },
     imageUrl:
       "https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img",
     isLts: true,
@@ -21,7 +27,7 @@ export const STARTER_TEMPLATES = [
     codename: "trixie",
     defaultVmid: 9100,
     description: "Debian generic cloud image",
-    family: "debian",
+    family: { icon: "logo:debian", name: "Debian", slug: "debian" },
     imageUrl:
       "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2",
     isLts: false,
@@ -40,6 +46,7 @@ export const STARTER_PLANS = [
     description:
       "Lightweight services, development environments, and simple utilities.",
     disk: 10,
+    icon: "glyph:feather",
     memory: 512,
     name: "Micro",
     slug: "micro",
@@ -49,6 +56,7 @@ export const STARTER_PLANS = [
     description:
       "Small applications, personal projects, and development workloads.",
     disk: 20,
+    icon: "glyph:box",
     memory: 1024,
     name: "Small",
     slug: "small",
@@ -58,6 +66,7 @@ export const STARTER_PLANS = [
     description:
       "General-purpose applications, APIs, and small production services.",
     disk: 40,
+    icon: "glyph:server",
     memory: 2048,
     name: "Medium",
     slug: "medium",
@@ -67,6 +76,7 @@ export const STARTER_PLANS = [
     description:
       "Production workloads, databases, and applications with higher resource demands.",
     disk: 80,
+    icon: "glyph:server-2",
     memory: 4096,
     name: "Large",
     slug: "large",

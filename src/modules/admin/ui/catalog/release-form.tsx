@@ -1,35 +1,20 @@
 "use client"
 
+import Link from "next/link"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { SearchableSelect } from "@/components/searchable-select"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { api } from "@/lib/api/client"
-import type { OperatingSystemFamilyEnum } from "@/modules/catalog/schemas/operating-system"
+import { getFamilyIcon } from "@/modules/catalog/ui/catalog-icon"
 
 import { FormDialog, useChanged } from "../shared/form-dialog"
 
-// Mirrors `operatingSystemFamilyEnum` (client-safe copy).
-const FAMILIES: OperatingSystemFamilyEnum[] = [
-  "ubuntu",
-  "debian",
-  "fedora",
-  "centos",
-  "windows",
-  "windows server",
-]
-const FAMILY_ITEMS = FAMILIES.map((family) => ({
-  label: family,
-  value: family,
-}))
-
 export type ReleaseValues = {
-  categoryId: string
   codename: string | null
-  family: OperatingSystemFamilyEnum
+  familyId: string
   isLts: boolean
   version: string
 }
@@ -45,7 +30,7 @@ export function ReleaseFormDialog({
 }) {
   const id = React.useId()
   const utils = api.useUtils()
-  const { data: categories = [] } = api.admin.template.categories.useQuery(
+  const { data: families = [] } = api.admin.template.family.list.useQuery(
     undefined,
     { enabled: open },
   )
@@ -54,57 +39,64 @@ export function ReleaseFormDialog({
     (): ReleaseValues =>
       release
         ? {
-            categoryId: release.categoryId,
             codename: release.codename,
-            family: release.family,
+            familyId: release.familyId,
             isLts: release.isLts,
             version: release.version,
           }
         : {
-            categoryId: categories.find((c) => c.name === "linux")?.id ?? "",
             codename: "",
-            family: "ubuntu",
+            familyId: families.length === 1 ? families[0].id : "",
             isLts: false,
             version: "",
           },
-    [categories, release],
+    [families, release],
   )
 
   const [values, setValues] = React.useState<ReleaseValues>(initial)
-  // Categories load after opening, so also re-derive once they arrive.
-  const categoriesLoaded = categories.length > 0
   const reopened = useChanged(open)
-  const loaded = useChanged(categoriesLoaded)
+  const loaded = useChanged(families.length > 0)
   if (open && (reopened || (loaded && !release))) setValues(initial())
 
-  const set = <K extends keyof ReleaseValues>(
-    key: K,
-    value: ReleaseValues[K],
-  ) => setValues((prev) => ({ ...prev, [key]: value }))
+  function set<K extends keyof ReleaseValues>(key: K, value: ReleaseValues[K]) {
+    setValues((prev) => ({ ...prev, [key]: value }))
+  }
 
-  const onSuccess = async () => {
-    toast.success(release ? "Release updated" : "Release added")
+  async function onSuccess() {
     onOpenChange(false)
     await utils.admin.template.invalidate()
   }
-  const onError = (error: { message: string }) => toast.error(error.message)
-  const create = api.admin.template.release.create.useMutation({
-    onError,
-    onSuccess,
-  })
-  const update = api.admin.template.release.update.useMutation({
-    onError,
-    onSuccess,
-  })
+  const create = api.admin.template.release.create.useMutation({ onSuccess })
+  const update = api.admin.template.release.update.useMutation({ onSuccess })
+  const mutation = release ? update : create
 
   const payload = { ...values, codename: values.codename?.trim() || null }
-  const categoryItems = categories.map((c) => ({ label: c.name, value: c.id }))
+  const familyItems = families.map((family) => ({
+    family,
+    keywords: [family.slug, family.category?.name ?? ""],
+    label: family.name,
+    value: family.id,
+  }))
+
+  function renderFamily(item: (typeof familyItems)[number]) {
+    const Icon = getFamilyIcon(item.family)
+    return (
+      <>
+        <Icon aria-hidden className="size-4" />
+        <span className="truncate">{item.label}</span>
+      </>
+    )
+  }
 
   return (
     <FormDialog
-      canSubmit={values.version.trim() !== "" && values.categoryId !== ""}
-      description="Releases group templates by distribution and version."
-      onOpenChange={onOpenChange}
+      canSubmit={values.version.trim() !== "" && values.familyId !== ""}
+      description="Releases group templates by family and version."
+      error={mutation.error?.message}
+      onOpenChange={(next) => {
+        if (!next) mutation.reset()
+        onOpenChange(next)
+      }}
       onSubmit={() =>
         release
           ? update.mutate({ id: release.id, ...payload })
@@ -115,39 +107,31 @@ export function ReleaseFormDialog({
       submitLabel={release ? "Save release" : "Add release"}
       title={release ? "Edit release" : "New release"}
     >
-      <div className="grid grid-cols-2 gap-4">
-        <Field>
-          <FieldLabel htmlFor={`${id}-family`}>Family</FieldLabel>
-          <SearchableSelect
-            className="capitalize"
-            emptyMessage="No matching families."
-            id={`${id}-family`}
-            items={FAMILY_ITEMS}
-            onValueChange={(value) => set("family", value)}
-            renderItem={(item) => (
-              <span className="capitalize">{item.label}</span>
-            )}
-            searchPlaceholder="Search families…"
-            value={values.family}
-          />
-        </Field>
-        <Field>
-          <FieldLabel htmlFor={`${id}-category`}>Category</FieldLabel>
-          <SearchableSelect
-            className="capitalize"
-            emptyMessage="No matching categories."
-            id={`${id}-category`}
-            items={categoryItems}
-            onValueChange={(value) => set("categoryId", value)}
-            placeholder="Pick one"
-            renderItem={(item) => (
-              <span className="capitalize">{item.label}</span>
-            )}
-            searchPlaceholder="Search categories…"
-            value={values.categoryId || null}
-          />
-        </Field>
-      </div>
+      <Field>
+        <FieldLabel htmlFor={`${id}-family`}>Family</FieldLabel>
+        <SearchableSelect
+          emptyMessage="No matching families."
+          id={`${id}-family`}
+          items={familyItems}
+          onValueChange={(value) => set("familyId", value)}
+          placeholder="Pick a family"
+          renderItem={(item) => (
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              {renderFamily(item)}
+              <span className="ml-auto shrink-0 pl-2 text-xs text-muted-foreground">
+                {item.family.category?.name}
+              </span>
+            </span>
+          )}
+          renderValue={renderFamily}
+          searchPlaceholder="Search families…"
+          value={values.familyId || null}
+        />
+        <FieldDescription>
+          Missing one?{" "}
+          <Link href="/admin/templates/families">Add a family</Link> first.
+        </FieldDescription>
+      </Field>
       <div className="grid grid-cols-2 gap-4">
         <Field>
           <FieldLabel htmlFor={`${id}-version`}>Version</FieldLabel>

@@ -148,10 +148,12 @@ describe.skipIf(!TEST_DATABASE_URL)("ssh keys against Postgres", () => {
     )
     await db.execute(sql`insert into network (id, name, network, gateway, vlan_id, dns_servers)
       values (${`net-${run}`}, ${`net-${run}`}, '10.0.4.0', '10.0.4.1', 4004, '{1.1.1.1}')`)
-    await db.execute(sql`insert into operating_system_category (id, name)
-      values (${`cat-${run}`}, 'linux')`)
-    await db.execute(sql`insert into operating_system_release (id, category_id, family, version)
-      values (${`rel-${run}`}, ${`cat-${run}`}, 'ubuntu', '24.04')`)
+    await db.execute(sql`insert into operating_system_category (id, name, slug)
+      values (${`cat-${run}`}, ${`Linux ${run}`}, ${`linux-${run}`})`)
+    await db.execute(sql`insert into operating_system_family (id, category_id, name, slug)
+      values (${`fam-${run}`}, ${`cat-${run}`}, 'Ubuntu', ${`ubuntu-${run}`})`)
+    await db.execute(sql`insert into operating_system_release (id, family_id, version)
+      values (${`rel-${run}`}, ${`fam-${run}`}, '24.04')`)
     await db.execute(sql`insert into operating_system (id, name, slug, pve_vmid, release_id, status)
       values (${`os-${run}`}, ${`os-${run}`}, ${`os-${run}`}, ${900000 + Math.floor(Math.random() * 90000)}, ${`rel-${run}`}, 'active')`)
     await db.execute(sql`insert into resource_plan (id, name, slug, description, cores, memory, disk, status)
@@ -198,6 +200,9 @@ describe.skipIf(!TEST_DATABASE_URL)("ssh keys against Postgres", () => {
     )
     await db.execute(
       sql`delete from operating_system_release where id = ${`rel-${run}`}`,
+    )
+    await db.execute(
+      sql`delete from operating_system_family where id = ${`fam-${run}`}`,
     )
     await db.execute(
       sql`delete from operating_system_category where id = ${`cat-${run}`}`,

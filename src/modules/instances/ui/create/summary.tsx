@@ -6,10 +6,7 @@ import { cn } from "cn"
 import type * as React from "react"
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import {
-  getOperatingSystemFamilyIcon,
-  getResourcePlanIcon,
-} from "@/modules/catalog/helpers/display"
+import { getFamilyIcon, getPlanIcon } from "@/modules/catalog/ui/catalog-icon"
 
 import { PlanSpecs } from "./plan-step"
 import type { CreateInstanceValues } from "./steps"
@@ -78,14 +75,12 @@ export function CreateInstanceSummary({
           />
           <SummaryRow icon={IconKey} label="SSH key" value={sshKey?.name} />
           <SummaryRow
-            icon={getOperatingSystemFamilyIcon(
-              operatingSystem?.release?.family,
-            )}
+            icon={getFamilyIcon(operatingSystem?.release?.family)}
             label="Image"
             value={operatingSystem?.name}
           />
           <SummaryRow
-            icon={getResourcePlanIcon(plan?.slug)}
+            icon={getPlanIcon(plan)}
             label="Plan"
             value={plan?.name}
           />

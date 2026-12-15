@@ -62,6 +62,7 @@ export function AdminDataTable<T extends RowData>({
   filters = [],
   getRowId,
   noun,
+  nounPlural = `${noun}s`,
   onRowClick,
   pageSize = 15,
   search,
@@ -74,8 +75,8 @@ export function AdminDataTable<T extends RowData>({
   empty: { description: string; icon: Icon; title: string }
   filters?: AdminTableFilter<T>[]
   getRowId: (row: T) => string
-  /** Singular, for the "3 of 10 users" count. */
   noun: string
+  nounPlural?: string
   onRowClick?: (row: T) => void
   pageSize?: number
   search?: { placeholder: string; text: (row: T) => (string | null)[] }
@@ -139,7 +140,7 @@ export function AdminDataTable<T extends RowData>({
   const pageCount = table.getPageCount()
   const firstRow = pagination.pageIndex * pagination.pageSize + 1
   const lastRow = firstRow + rows.length - 1
-  const plural = (n: number) => `${n} ${noun}${n === 1 ? "" : "s"}`
+  const plural = (n: number) => `${n} ${n === 1 ? noun : nounPlural}`
 
   if (data.length === 0) {
     return (

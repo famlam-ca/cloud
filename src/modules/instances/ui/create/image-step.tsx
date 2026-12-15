@@ -24,9 +24,9 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { api } from "@/lib/api/client"
 import {
-  getOperatingSystemCategoryIcon,
-  getOperatingSystemFamilyIcon,
-} from "@/modules/catalog/helpers/display"
+  getCategoryIcon,
+  getFamilyIcon,
+} from "@/modules/catalog/ui/catalog-icon"
 
 import type { CreateInstanceValues } from "./steps"
 
@@ -39,16 +39,19 @@ export function ImageStep({
   const [operatingSystems] = api.operatingSystem.list.useSuspenseQuery()
   const selectedId = useWatch({ control, name: "operatingSystemId" })
 
-  const images = operatingSystems.filter(
-    (os) => os.status === "active" && os.release,
-  )
+  const images = operatingSystems.flatMap((os) => {
+    const family = os.release?.family
+    return os.status === "active" && os.release && family
+      ? [{ ...os, family, release: os.release }]
+      : []
+  })
   const availableCategories = categories.filter((category) =>
-    images.some((os) => os.release?.categoryId === category.id),
+    images.some((os) => os.family.categoryId === category.id),
   )
 
   const [categoryId, setCategoryId] = React.useState(
     () =>
-      images.find((os) => os.id === selectedId)?.release?.categoryId ??
+      images.find((os) => os.id === selectedId)?.family.categoryId ??
       availableCategories[0]?.id,
   )
 
@@ -69,20 +72,18 @@ export function ImageStep({
     )
   }
 
-  // Families in catalog order, newest version first within each.
   const families = new Map<string, typeof images>()
-  for (const os of images) {
-    if (os.release?.categoryId !== categoryId) continue
-    const family = os.release.family
-    families.set(family, [...(families.get(family) ?? []), os])
+  for (const os of images.toSorted((a, b) =>
+    a.family.name.localeCompare(b.family.name),
+  )) {
+    if (os.family.categoryId !== categoryId) continue
+    families.set(os.family.id, [...(families.get(os.family.id) ?? []), os])
   }
   for (const list of families.values()) {
     list.sort((a, b) =>
-      (b.release?.version ?? "").localeCompare(
-        a.release?.version ?? "",
-        undefined,
-        { numeric: true },
-      ),
+      b.release.version.localeCompare(a.release.version, undefined, {
+        numeric: true,
+      }),
     )
   }
 
@@ -92,10 +93,10 @@ export function ImageStep({
         <Tabs onValueChange={setCategoryId} value={categoryId}>
           <TabsList className="max-sm:w-full">
             {availableCategories.map((category) => {
-              const Icon = getOperatingSystemCategoryIcon(category.name)
+              const Icon = getCategoryIcon(category)
               return (
                 <TabsTrigger
-                  className="gap-2 px-4 capitalize"
+                  className="gap-2 px-4"
                   key={category.id}
                   value={category.id}
                 >
@@ -120,16 +121,15 @@ export function ImageStep({
               onValueChange={field.onChange}
               value={field.value}
             >
-              {[...families].map(([family, list]) => {
-                const FamilyIcon = getOperatingSystemFamilyIcon(
-                  list[0]?.release?.family,
-                )
+              {[...families].map(([familyId, list]) => {
+                const family = list[0]?.family
+                const FamilyIcon = getFamilyIcon(family)
 
                 return (
-                  <section className="flex flex-col gap-3" key={family}>
-                    <h3 className="flex items-center gap-2 text-sm font-medium capitalize">
+                  <section className="flex flex-col gap-3" key={familyId}>
+                    <h3 className="flex items-center gap-2 text-sm font-medium">
                       <FamilyIcon className="size-4" />
-                      {family}
+                      {family?.name}
                     </h3>
                     <div className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-3">
                       {list.map((os) => {
@@ -141,13 +141,13 @@ export function ImageStep({
                               <FieldContent>
                                 <FieldTitle className="flex-wrap">
                                   {os.name}
-                                  {os.release?.isLts && (
+                                  {os.release.isLts && (
                                     <Badge variant="secondary">LTS</Badge>
                                   )}
                                 </FieldTitle>
                                 <FieldDescription className="truncate capitalize">
-                                  {os.release?.codename ??
-                                    `Version ${os.release?.version}`}
+                                  {os.release.codename ??
+                                    `Version ${os.release.version}`}
                                 </FieldDescription>
                               </FieldContent>
                               <RadioGroupItem

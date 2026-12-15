@@ -4,7 +4,9 @@ import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
 import { logActivity } from "@/modules/activity/services/activity"
+import { catalogIconSchema } from "@/modules/catalog/schemas/icon"
 import { selectResourcePlanSchema } from "@/modules/catalog/schemas/resource-plan"
+import { assertCatalogIconExists } from "@/modules/catalog/services/image"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   instanceTable,
@@ -15,11 +17,11 @@ import { isUniqueConstraintError } from "@/server/db/utils"
 
 import { adminActor, notFound } from "../../helpers"
 
-// Same bounds as an instance accepts, so every plan can actually be used.
 export const resourcePlanInputSchema = z.object({
   cores: z.int().min(1).max(64),
   description: z.string().trim().min(1).max(200),
   disk: z.int().min(1).max(1024),
+  icon: catalogIconSchema.optional(),
   memory: z
     .int()
     .min(512)
@@ -54,6 +56,8 @@ export const adminPlanRouter = createTRPCRouter({
     .input(resourcePlanInputSchema)
     .output(selectResourcePlanSchema)
     .mutation(async ({ ctx, input }) => {
+      await assertCatalogIconExists(ctx.db, input.icon)
+
       const [plan] = await ctx.db
         .insert(resourcePlanTable)
         .values({ ...input, id: randomUUID() })
@@ -132,6 +136,7 @@ export const adminPlanRouter = createTRPCRouter({
     .output(selectResourcePlanSchema)
     .mutation(async ({ ctx, input }) => {
       const { id, ...values } = input
+      await assertCatalogIconExists(ctx.db, values.icon)
 
       // Existing instances keep the size they were created with; only new
       // instances pick up changed cores/memory/disk.

@@ -5,6 +5,7 @@ import { activityRouter } from "@/modules/activity/api/routers/activity"
 import { adminActivityRouter } from "@/modules/admin/api/routers/activity"
 import { adminAllocationRouter } from "@/modules/admin/api/routers/allocation"
 import { adminApiKeyRouter } from "@/modules/admin/api/routers/api-key"
+import { adminCatalogImageRouter } from "@/modules/admin/api/routers/catalog-image"
 import { adminFirewallRouter } from "@/modules/admin/api/routers/firewall"
 import { adminInfraRouter } from "@/modules/admin/api/routers/infra"
 import { adminInstanceRouter } from "@/modules/admin/api/routers/instance"
@@ -45,6 +46,7 @@ const adminRouter = createTRPCRouter({
   activity: adminActivityRouter,
   allocation: adminAllocationRouter,
   apiKey: adminApiKeyRouter,
+  catalogImage: adminCatalogImageRouter,
   firewall: adminFirewallRouter,
   infra: adminInfraRouter,
   instance: adminInstanceRouter,

@@ -20,11 +20,9 @@ import {
 } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { api } from "@/lib/api/client"
-import {
-  formatMemory,
-  getResourcePlanIcon,
-} from "@/modules/catalog/helpers/display"
+import { formatMemory } from "@/modules/catalog/helpers/display"
 import type { ResourcePlan } from "@/modules/catalog/schemas/resource-plan"
+import { getPlanIcon } from "@/modules/catalog/ui/catalog-icon"
 
 import type { CreateInstanceValues } from "./steps"
 
@@ -93,7 +91,7 @@ export function PlanStep({
             value={field.value}
           >
             {plans.map((plan) => {
-              const Icon = getResourcePlanIcon(plan.slug)
+              const Icon = getPlanIcon(plan)
               const id = `plan-${plan.slug}`
 
               return (

@@ -2,10 +2,11 @@ import { createInsertSchema, createSelectSchema } from "drizzle-zod"
 import * as z from "zod"
 
 import { env } from "@/env"
+import { catalogIconOutputSchema } from "@/modules/catalog/schemas/icon"
 import { selectInstanceSSHKeySchema } from "@/modules/instances/schemas/instance-ssh-key"
 import { selectIpAllocationSchema } from "@/modules/networking/schemas/ip-allocation"
 import type { instanceStatusEnum } from "@/server/db/schema"
-import { instanceTable, operatingSystemFamilyEnum } from "@/server/db/schema"
+import { instanceTable } from "@/server/db/schema"
 
 const instanceSchemaConstraints = {
   cores: z.int().min(1).max(64),
@@ -39,12 +40,16 @@ export const instanceListItemSchema = selectInstanceSchema.extend({
     .object({
       name: z.string(),
       release: z.object({
-        family: z.enum(operatingSystemFamilyEnum.enumValues),
+        family: z.object({
+          category: z.object({ icon: catalogIconOutputSchema }),
+          icon: catalogIconOutputSchema,
+          name: z.string(),
+          slug: z.string(),
+        }),
         version: z.string(),
       }),
     })
     .nullable(),
-  /** The caller's effective permissions on this instance. */
   permissions: z.array(z.string()),
 })
 
@@ -66,9 +71,7 @@ const createInstanceSchema = insertInstanceSchema
     updatedAt: true,
   })
   .extend({
-    // inject a custom operatingSystemId to allow both uuid and slug
     operatingSystemId: z.union([z.uuid(), z.string()]),
-    // inject a custom resourcePlanId to allow both uuid and slug
     resourcePlanId: z.union([z.uuid(), z.string()]),
     sshKeyId: z.string(),
   })

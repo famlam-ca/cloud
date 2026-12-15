@@ -7,21 +7,25 @@ import { env } from "@/env"
 import { getProxmoxClient } from "@/lib/proxmox"
 import { logActivity } from "@/modules/activity/services/activity"
 import {
-  selectOperatingSystemCategorySchema,
+  operatingSystemWith,
+  selectOperatingSystemFamilySchema,
   selectOperatingSystemSchema,
 } from "@/modules/catalog/schemas/operating-system"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import {
   instanceTable,
-  operatingSystemFamilyEnum,
+  operatingSystemFamilyTable,
   operatingSystemReleaseTable,
   operatingSystemStatusEnum,
   operatingSystemTable,
 } from "@/server/db/schema"
+import type { DB } from "@/server/db/utils"
 import { isUniqueConstraintError } from "@/server/db/utils"
 
 import { adminActor, notFound } from "../../helpers"
 import { getProxmoxTemplateState } from "../../services/proxmox-template"
+import { adminOsCategoryRouter } from "./os-category"
+import { adminOsFamilyRouter } from "./os-family"
 
 const proxmox = getProxmoxClient()
 const [TEMPLATE_VMID_MIN, TEMPLATE_VMID_MAX] =
@@ -45,26 +49,41 @@ export const templateInputSchema = z.object({
 })
 
 export const releaseInputSchema = z.object({
-  categoryId: z.string().min(1),
   codename: z.string().trim().max(60).nullable(),
-  family: z.enum(operatingSystemFamilyEnum.enumValues),
+  familyId: z.string().min(1),
   isLts: z.boolean(),
   version: z.string().trim().min(1).max(20),
 })
 
 const releaseRowSchema = z.object({
-  category: selectOperatingSystemCategorySchema,
-  categoryId: z.string(),
   codename: z.string().nullable(),
-  family: z.enum(operatingSystemFamilyEnum.enumValues),
+  family: selectOperatingSystemFamilySchema,
+  familyId: z.string(),
   id: z.string(),
   isLts: z.boolean(),
   templateCount: z.number(),
   version: z.string(),
 })
 
-function releaseLabel(release: { family: string; version: string }) {
-  return `${release.family} ${release.version}`
+async function familyName(db: DB, familyId: string) {
+  const [family] = await db
+    .select({ name: operatingSystemFamilyTable.name })
+    .from(operatingSystemFamilyTable)
+    .where(eq(operatingSystemFamilyTable.id, familyId))
+  if (!family) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "That family doesn't exist",
+    })
+  }
+  return family.name
+}
+
+async function releaseLabel(
+  db: DB,
+  release: { familyId: string; version: string },
+) {
+  return `${await familyName(db, release.familyId)} ${release.version}`
 }
 
 /**
@@ -97,7 +116,7 @@ function uniqueConflict(error: unknown): never {
       message: "Another template already uses this slug or VMID",
     })
   }
-  if (isUniqueConstraintError(error, "os_release_family_version_uniq")) {
+  if (isUniqueConstraintError(error, "os_release_family_id_version_uniq")) {
     throw new TRPCError({
       code: "CONFLICT",
       message: "This family and version already exist",
@@ -107,13 +126,7 @@ function uniqueConflict(error: unknown): never {
 }
 
 export const adminTemplateRouter = createTRPCRouter({
-  categories: adminProcedure
-    .output(z.array(selectOperatingSystemCategorySchema))
-    .query(async ({ ctx }) => {
-      return await ctx.db.query.operatingSystemCategoryTable.findMany({
-        orderBy: (c, { asc }) => asc(c.name),
-      })
-    }),
+  category: adminOsCategoryRouter,
 
   create: adminProcedure
     .input(templateInputSchema)
@@ -169,6 +182,8 @@ export const adminTemplateRouter = createTRPCRouter({
       return { id: template.id }
     }),
 
+  family: adminOsFamilyRouter,
+
   list: adminProcedure
     .output(
       z.array(
@@ -179,7 +194,7 @@ export const adminTemplateRouter = createTRPCRouter({
       const [templates, usage] = await Promise.all([
         ctx.db.query.operatingSystemTable.findMany({
           orderBy: (os, { asc }) => asc(os.name),
-          with: { release: { with: { category: true } } },
+          with: operatingSystemWith,
         }),
         ctx.db
           .select({ count: count(), id: instanceTable.operatingSystemId })
@@ -247,6 +262,7 @@ export const adminTemplateRouter = createTRPCRouter({
       .input(releaseInputSchema)
       .output(z.object({ id: z.string() }))
       .mutation(async ({ ctx, input }) => {
+        const name = await releaseLabel(ctx.db, input)
         const [release] = await ctx.db
           .insert(operatingSystemReleaseTable)
           .values({ ...input, id: randomUUID() })
@@ -255,7 +271,7 @@ export const adminTemplateRouter = createTRPCRouter({
 
         await logActivity(ctx.db, "os_release_created", {
           ...adminActor(ctx),
-          metadata: { name: releaseLabel(release) },
+          metadata: { name },
           referenceId: release.id,
           referenceType: "platform",
         })
@@ -286,7 +302,7 @@ export const adminTemplateRouter = createTRPCRouter({
 
         await logActivity(ctx.db, "os_release_deleted", {
           ...adminActor(ctx),
-          metadata: { name: releaseLabel(release) },
+          metadata: { name: await releaseLabel(ctx.db, release) },
           referenceId: release.id,
           referenceType: "platform",
         })
@@ -299,8 +315,7 @@ export const adminTemplateRouter = createTRPCRouter({
       .query(async ({ ctx }) => {
         const [releases, usage] = await Promise.all([
           ctx.db.query.operatingSystemReleaseTable.findMany({
-            orderBy: (r, { asc }) => [asc(r.family), asc(r.version)],
-            with: { category: true },
+            with: { family: { with: { category: true } } },
           }),
           ctx.db
             .select({ count: count(), id: operatingSystemTable.releaseId })
@@ -308,16 +323,21 @@ export const adminTemplateRouter = createTRPCRouter({
             .groupBy(operatingSystemTable.releaseId),
         ])
 
-        return releases.map((release) => ({
-          category: release.category,
-          categoryId: release.categoryId,
-          codename: release.codename,
-          family: release.family,
-          id: release.id,
-          isLts: release.isLts,
-          templateCount: usage.find((u) => u.id === release.id)?.count ?? 0,
-          version: release.version,
-        }))
+        return releases
+          .toSorted(
+            (a, b) =>
+              a.family.name.localeCompare(b.family.name) ||
+              b.version.localeCompare(a.version, undefined, { numeric: true }),
+          )
+          .map((release) => ({
+            codename: release.codename,
+            family: release.family,
+            familyId: release.familyId,
+            id: release.id,
+            isLts: release.isLts,
+            templateCount: usage.find((u) => u.id === release.id)?.count ?? 0,
+            version: release.version,
+          }))
       }),
 
     update: adminProcedure
@@ -325,6 +345,8 @@ export const adminTemplateRouter = createTRPCRouter({
       .output(z.object({ id: z.string() }))
       .mutation(async ({ ctx, input }) => {
         const { id, ...values } = input
+        if (values.familyId) await familyName(ctx.db, values.familyId)
+
         const [release] = await ctx.db
           .update(operatingSystemReleaseTable)
           .set(values)
@@ -335,7 +357,7 @@ export const adminTemplateRouter = createTRPCRouter({
 
         await logActivity(ctx.db, "os_release_updated", {
           ...adminActor(ctx),
-          metadata: { name: releaseLabel(release) },
+          metadata: { name: await releaseLabel(ctx.db, release) },
           referenceId: release.id,
           referenceType: "platform",
         })

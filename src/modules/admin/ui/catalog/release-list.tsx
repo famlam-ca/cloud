@@ -10,7 +10,6 @@ import {
 import { createColumnHelper } from "@tanstack/react-table"
 import type { inferRouterOutputs } from "@trpc/server"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
 import type { DataTableFeatures } from "@/components/data-table/features"
@@ -24,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { api } from "@/lib/api/client"
-import { getOperatingSystemFamilyIcon } from "@/modules/catalog/helpers/display"
+import { getFamilyIcon } from "@/modules/catalog/ui/catalog-icon"
 import type { AppRouter } from "@/server/api/root"
 
 import { ConfirmDialog } from "../shared/confirm-dialog"
@@ -41,17 +40,17 @@ function buildColumns(
   onDelete: (row: Row) => void,
 ) {
   return columnHelper.columns([
-    columnHelper.accessor("family", {
+    columnHelper.accessor((row) => `${row.family.name} ${row.version}`, {
       cell: ({ row }) => {
-        const FamilyIcon = getOperatingSystemFamilyIcon(row.original.family)
+        const FamilyIcon = getFamilyIcon(row.original.family)
         return (
-          <div className="flex items-center gap-3 capitalize">
-            <FamilyIcon className="size-5 shrink-0" />
+          <div className="flex items-center gap-3">
+            <FamilyIcon aria-hidden className="size-5 shrink-0" />
             <div>
               <p className="font-medium">
-                {row.original.family} {row.original.version}
+                {row.original.family.name} {row.original.version}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground capitalize">
                 {row.original.codename ?? "—"}
               </p>
             </div>
@@ -61,13 +60,14 @@ function buildColumns(
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title="Release" />
       ),
+      id: "release",
       sortFn: "text",
     }),
     columnHelper.display({
       cell: ({ row }) => (
         <div className="flex gap-1">
-          <Badge className="capitalize" variant="secondary">
-            {row.original.category.name}
+          <Badge variant="secondary">
+            {row.original.family.category?.name ?? "—"}
           </Badge>
           {row.original.isLts ? <Badge variant="outline">LTS</Badge> : null}
         </div>
@@ -143,9 +143,7 @@ export function AdminReleaseList() {
   const [deleting, setDeleting] = React.useState<Row | null>(null)
 
   const remove = api.admin.template.release.delete.useMutation({
-    onError: (error) => toast.error(error.message),
     async onSuccess() {
-      toast.success("Release deleted")
       setDeleting(null)
       await utils.admin.template.invalidate()
     },
@@ -169,7 +167,7 @@ export function AdminReleaseList() {
         onRowClick={setEditing}
         search={{
           placeholder: "Search releases…",
-          text: (row) => [row.family, row.version, row.codename],
+          text: (row) => [row.family.name, row.version, row.codename],
         }}
         toolbar={<NewReleaseButton />}
       />
@@ -182,8 +180,13 @@ export function AdminReleaseList() {
         confirmLabel="Delete release"
         description="No template uses this release, so it can be removed."
         destructive
+        error={remove.error?.message}
         onConfirm={() => deleting && remove.mutate({ id: deleting.id })}
-        onOpenChange={(open) => !open && setDeleting(null)}
+        onOpenChange={(open) => {
+          if (open) return
+          setDeleting(null)
+          remove.reset()
+        }}
         open={!!deleting}
         pending={remove.isPending}
         title="Delete release?"

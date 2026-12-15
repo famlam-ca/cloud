@@ -1,11 +1,12 @@
 import { TRPCError } from "@trpc/server"
-import { and, eq } from "drizzle-orm"
+import { and, eq, or } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 
 import { env } from "@/env"
 import {
   networkTable,
   operatingSystemCategoryTable,
+  operatingSystemFamilyTable,
   operatingSystemReleaseTable,
   operatingSystemTable,
   resourcePlanTable,
@@ -18,6 +19,7 @@ import type {
   StarterSeedResult,
 } from "../schemas/starter"
 import {
+  STARTER_CATEGORY,
   STARTER_PLANS,
   STARTER_TEMPLATES,
   parseSubnet,
@@ -65,21 +67,43 @@ export async function seedStarterCatalog(
     if (chosen.length > 0) {
       await tx
         .insert(operatingSystemCategoryTable)
-        .values({ id: randomUUID(), name: "linux" })
+        .values({ ...STARTER_CATEGORY, id: randomUUID() })
         .onConflictDoNothing()
       const [linux] = await tx
         .select({ id: operatingSystemCategoryTable.id })
         .from(operatingSystemCategoryTable)
-        .where(eq(operatingSystemCategoryTable.name, "linux"))
-      if (!linux) throw new Error("The linux category could not be created")
+        .where(
+          or(
+            eq(operatingSystemCategoryTable.slug, STARTER_CATEGORY.slug),
+            eq(operatingSystemCategoryTable.name, STARTER_CATEGORY.name),
+          ),
+        )
+      if (!linux) throw new Error("The Linux category could not be created")
 
       for (const [index, template] of chosen.entries()) {
         await tx
+          .insert(operatingSystemFamilyTable)
+          .values({
+            ...template.family,
+            categoryId: linux.id,
+            id: randomUUID(),
+          })
+          .onConflictDoNothing()
+        const [family] = await tx
+          .select({ id: operatingSystemFamilyTable.id })
+          .from(operatingSystemFamilyTable)
+          .where(eq(operatingSystemFamilyTable.slug, template.family.slug))
+        if (!family) {
+          throw new Error(
+            `The ${template.family.name} family could not be created`,
+          )
+        }
+
+        await tx
           .insert(operatingSystemReleaseTable)
           .values({
-            categoryId: linux.id,
             codename: template.codename,
-            family: template.family,
+            familyId: family.id,
             id: randomUUID(),
             isLts: template.isLts,
             version: template.version,
@@ -90,7 +114,7 @@ export async function seedStarterCatalog(
           .from(operatingSystemReleaseTable)
           .where(
             and(
-              eq(operatingSystemReleaseTable.family, template.family),
+              eq(operatingSystemReleaseTable.familyId, family.id),
               eq(operatingSystemReleaseTable.version, template.version),
             ),
           )

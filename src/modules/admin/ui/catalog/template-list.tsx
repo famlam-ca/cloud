@@ -10,7 +10,6 @@ import {
 import { createColumnHelper } from "@tanstack/react-table"
 import type { inferRouterOutputs } from "@trpc/server"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
 import type { DataTableFeatures } from "@/components/data-table/features"
@@ -24,7 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { api } from "@/lib/api/client"
-import { getOperatingSystemFamilyIcon } from "@/modules/catalog/helpers/display"
+import { getFamilyIcon } from "@/modules/catalog/ui/catalog-icon"
 import type { AppRouter } from "@/server/api/root"
 
 import { ConfirmDialog } from "../shared/confirm-dialog"
@@ -43,12 +42,10 @@ function buildColumns(
   return columnHelper.columns([
     columnHelper.accessor("name", {
       cell: ({ row }) => {
-        const FamilyIcon = getOperatingSystemFamilyIcon(
-          row.original.release?.family,
-        )
+        const FamilyIcon = getFamilyIcon(row.original.release?.family)
         return (
           <div className="flex items-center gap-3">
-            <FamilyIcon className="size-5 shrink-0" />
+            <FamilyIcon aria-hidden className="size-5 shrink-0" />
             <div>
               <p className="font-medium">{row.original.name}</p>
               <p className="font-mono text-xs text-muted-foreground">
@@ -80,8 +77,8 @@ function buildColumns(
       cell: ({ row }) => {
         const release = row.original.release
         return release ? (
-          <div className="flex flex-wrap items-center gap-1.5 text-sm capitalize">
-            {release.family} {release.version}
+          <div className="flex flex-wrap items-center gap-1.5 text-sm">
+            {release.family?.name} {release.version}
             {release.isLts ? <Badge variant="outline">LTS</Badge> : null}
             {row.original.cloudInitEnabled ? (
               <Badge variant="secondary">cloud-init</Badge>
@@ -161,9 +158,7 @@ export function AdminTemplateList() {
   const [deleting, setDeleting] = React.useState<Row | null>(null)
 
   const remove = api.admin.template.delete.useMutation({
-    onError: (error) => toast.error(error.message),
     async onSuccess() {
-      toast.success("Template deleted")
       setDeleting(null)
       await utils.admin.template.invalidate()
     },
@@ -216,8 +211,13 @@ export function AdminTemplateList() {
         confirmLabel="Delete template"
         description="Only templates no instance has ever used can be deleted. The Proxmox template itself is left alone."
         destructive
+        error={remove.error?.message}
         onConfirm={() => deleting && remove.mutate({ id: deleting.id })}
-        onOpenChange={(open) => !open && setDeleting(null)}
+        onOpenChange={(open) => {
+          if (open) return
+          setDeleting(null)
+          remove.reset()
+        }}
         open={!!deleting}
         pending={remove.isPending}
         title={`Delete ${deleting?.name ?? "template"}?`}

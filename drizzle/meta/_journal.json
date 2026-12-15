@@ -302,6 +302,41 @@
       "when": 1796966582092,
       "tag": "0042_security_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797374427136,
+      "tag": "0043_save_os_release_families",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797374437389,
+      "tag": "0044_drop_os_enums",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797374447085,
+      "tag": "0045_os_families",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797374459871,
+      "tag": "0046_catalog_icons_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797374460085,
+      "tag": "0047_os_families_required",
+      "breakpoints": true
     }
   ]
 }

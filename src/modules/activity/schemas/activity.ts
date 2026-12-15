@@ -5,6 +5,7 @@ import {
   IconBox,
   IconCalendarCancel,
   IconCalendarRepeat,
+  IconCategory,
   IconDatabase,
   IconDatabaseExport,
   IconKey,
@@ -418,6 +419,36 @@ export const activityRegistry = {
     icon: IconUsersGroup,
     metadataSchema: z.object({ from: z.string(), to: z.string() }),
     render: (m) => `Renamed organization ${m.from} to ${m.to}`,
+  }),
+  os_category_created: activityType({
+    icon: IconCategory,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Added OS category ${m.name}`,
+  }),
+  os_category_deleted: activityType({
+    icon: IconCategory,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Deleted OS category ${m.name}`,
+  }),
+  os_category_updated: activityType({
+    icon: IconCategory,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Updated OS category ${m.name}`,
+  }),
+  os_family_created: activityType({
+    icon: IconDatabase,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Added OS family ${m.name}`,
+  }),
+  os_family_deleted: activityType({
+    icon: IconDatabase,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Deleted OS family ${m.name}`,
+  }),
+  os_family_updated: activityType({
+    icon: IconDatabase,
+    metadataSchema: adminNamedSchema,
+    render: (m) => `Updated OS family ${m.name}`,
   }),
   os_release_created: activityType({
     icon: IconDatabase,

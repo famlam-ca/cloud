@@ -15,11 +15,8 @@ import type * as React from "react"
 import { StatTile } from "@/components/stat-tile"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  formatMemory,
-  getOperatingSystemFamilyIcon,
-  getResourcePlanIcon,
-} from "@/modules/catalog/helpers/display"
+import { formatMemory } from "@/modules/catalog/helpers/display"
+import { getFamilyIcon, getPlanIcon } from "@/modules/catalog/ui/catalog-icon"
 
 import type { CreateInstanceValues } from "./steps"
 import { useInstanceSelection } from "./use-selection"
@@ -101,7 +98,7 @@ export function ReviewStep({
             </span>
           }
           editLabel="Edit image"
-          icon={getOperatingSystemFamilyIcon(operatingSystem?.release?.family)}
+          icon={getFamilyIcon(operatingSystem?.release?.family)}
           label="Image"
           onEdit={() => onEdit(1)}
           value={operatingSystem?.name}
@@ -109,7 +106,7 @@ export function ReviewStep({
         <ReviewRow
           detail={plan?.description}
           editLabel="Edit plan"
-          icon={getResourcePlanIcon(plan?.slug)}
+          icon={getPlanIcon(plan)}
           label="Plan"
           onEdit={() => onEdit(2)}
           value={plan?.name}

@@ -2,6 +2,7 @@ import { isNotNull, isNull, relations, sql } from "drizzle-orm"
 import type { AnyPgColumn } from "drizzle-orm/pg-core"
 import {
   check,
+  customType,
   foreignKey,
   index,
   pgEnum,
@@ -21,6 +22,10 @@ import type { NotificationType } from "@/modules/notifications/schemas/notificat
 import type { PermissionKey } from "@/server/permissions/registry"
 
 export const createTable = pgTableCreator((name) => name)
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+})
 
 export const notificationSeverityEnum = pgEnum("notification_severity", [
   "info",
@@ -160,17 +165,24 @@ export const sshKeyTable = createTable(
   ],
 )
 
-export const operatingSystemCategoryEnum = pgEnum(
-  "operating_system_category_name",
-  ["linux", "windows"],
-)
+export const catalogImageTable = createTable("catalog_image", (d) => ({
+  contentType: d.text("content_type").notNull(),
+  createdAt: d.timestamp("created_at").defaultNow().notNull(),
+  data: bytea("data").notNull(),
+  id: d.text("id").primaryKey(),
+  name: d.text("name").notNull(),
+  sha256: d.text("sha256").unique().notNull(),
+  size: d.integer("size").notNull(),
+}))
 
 export const operatingSystemCategoryTable = createTable(
   "operating_system_category",
   (d) => ({
     createdAt: d.timestamp("created_at").defaultNow().notNull(),
+    icon: d.text("icon"),
     id: d.text("id").primaryKey(),
-    name: operatingSystemCategoryEnum("name").unique().notNull(),
+    name: d.text("name").unique().notNull(),
+    slug: d.text("slug").unique().notNull(),
     updatedAt: d
       .timestamp("updated_at")
       .defaultNow()
@@ -179,22 +191,37 @@ export const operatingSystemCategoryTable = createTable(
   }),
 )
 
-export const operatingSystemFamilyEnum = pgEnum("operating_system_family", [
-  "ubuntu",
-  "debian",
-  "fedora",
-  "centos",
-  "windows",
-  "windows server",
-])
+export const operatingSystemFamilyTable = createTable(
+  "operating_system_family",
+  (d) => ({
+    categoryId: d.text("category_id").notNull(),
+    createdAt: d.timestamp("created_at").defaultNow().notNull(),
+    icon: d.text("icon"),
+    id: d.text("id").primaryKey(),
+    name: d.text("name").notNull(),
+    slug: d.text("slug").unique().notNull(),
+    updatedAt: d
+      .timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  }),
+  (t) => [
+    index("os_family_category_idx").on(t.categoryId),
+    foreignKey({
+      columns: [t.categoryId],
+      foreignColumns: [operatingSystemCategoryTable.id],
+      name: "os_family_category_fk",
+    }).onDelete("restrict"),
+  ],
+)
 
 export const operatingSystemReleaseTable = createTable(
   "operating_system_release",
   (d) => ({
-    categoryId: d.text("category_id").notNull(),
     codename: d.text("codename"),
     createdAt: d.timestamp("created_at").defaultNow().notNull(),
-    family: operatingSystemFamilyEnum("family").notNull(),
+    familyId: d.text("family_id").notNull(),
     id: d.text("id").primaryKey(),
     isLts: d.boolean("is_lts").default(false).notNull(),
     updatedAt: d
@@ -205,14 +232,13 @@ export const operatingSystemReleaseTable = createTable(
     version: d.text("version").notNull(),
   }),
   (t) => [
-    index("os_release_category_idx").on(t.categoryId),
-    index("os_release_family_version_idx").on(t.family, t.version),
-    unique("os_release_family_version_uniq").on(t.family, t.version),
+    index("os_release_family_idx").on(t.familyId),
+    unique("os_release_family_id_version_uniq").on(t.familyId, t.version),
     foreignKey({
-      columns: [t.categoryId],
-      foreignColumns: [operatingSystemCategoryTable.id],
-      name: "os_release_category_fk",
-    }),
+      columns: [t.familyId],
+      foreignColumns: [operatingSystemFamilyTable.id],
+      name: "os_release_family_fk",
+    }).onDelete("restrict"),
   ],
 )
 
@@ -264,6 +290,7 @@ export const resourcePlanTable = createTable(
     createdAt: d.timestamp("created_at").defaultNow().notNull(),
     description: d.text("description").notNull(),
     disk: d.integer("disk").notNull(),
+    icon: d.text("icon"),
     id: d.text("id").primaryKey(),
     memory: d.integer("memory").notNull(),
     name: d.text("name").notNull(),
@@ -936,6 +963,17 @@ export const instanceSSHKeyRelations = relations(
 export const operatingSystemCategoryRelations = relations(
   operatingSystemCategoryTable,
   ({ many }) => ({
+    families: many(operatingSystemFamilyTable),
+  }),
+)
+
+export const operatingSystemFamilyRelations = relations(
+  operatingSystemFamilyTable,
+  ({ many, one }) => ({
+    category: one(operatingSystemCategoryTable, {
+      fields: [operatingSystemFamilyTable.categoryId],
+      references: [operatingSystemCategoryTable.id],
+    }),
     releases: many(operatingSystemReleaseTable),
   }),
 )
@@ -943,9 +981,9 @@ export const operatingSystemCategoryRelations = relations(
 export const operatingSystemReleaseRelations = relations(
   operatingSystemReleaseTable,
   ({ many, one }) => ({
-    category: one(operatingSystemCategoryTable, {
-      fields: [operatingSystemReleaseTable.categoryId],
-      references: [operatingSystemCategoryTable.id],
+    family: one(operatingSystemFamilyTable, {
+      fields: [operatingSystemReleaseTable.familyId],
+      references: [operatingSystemFamilyTable.id],
     }),
     operatingSystems: many(operatingSystemTable),
   }),
