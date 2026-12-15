@@ -73,6 +73,7 @@ Rules for agents:
 ## tRPC conventions
 
 - Routers live in the feature's `api/routers/` and are registered in `src/server/api/root.ts`. Use `protectedProcedure`, `.meta(toTRPCMeta(openapi({...})))`, `.input(...)` and `.output(...)` on every procedure, and scope by `ctx.organizationId`.
+- **Every API change bumps `API_VERSION`** in `src/constants/api.ts`, in the same change, following semver. This is mandatory and easy to forget: every procedure is part of the public REST API through its OpenAPI meta, admin-only ones included. Major: anything that can break a client (removing or renaming a procedure, path, method, input or output field; making an input stricter or required; changing a field's type or meaning). Minor: backwards-compatible additions (new procedure, new optional input, new output field). Patch: behaviour fixes with the same contract. The URL follows the major version (`/api/v2`, served by `src/app/api/[version]/`); older majors are not kept, so nothing else has to move. Mention the bump and its reason in your summary.
 - Mutations that matter write to the activity log with `logActivity` and a type registered in `src/modules/activity/schemas/activity.ts` (with label, icon, and reference type). There is one registry for all features because the activity feed renders every feature's entries.
 - Invitations are limited to existing users, accepted/declined in-app; no email sending.
 

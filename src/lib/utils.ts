@@ -5,7 +5,3 @@ export function getBaseUrl() {
   if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`
   return env.NEXT_PUBLIC_URL
 }
-
-export function getApiVersion() {
-  return env.NEXT_PUBLIC_API_VERSION.at(0)
-}

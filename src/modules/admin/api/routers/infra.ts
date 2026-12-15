@@ -5,6 +5,7 @@ import type { Job } from "bullmq"
 import { inArray, ne, sql } from "drizzle-orm"
 import * as z from "zod"
 
+import { API_VERSION } from "@/constants/api"
 import { env } from "@/env"
 import { opnsenseClient } from "@/lib/opnsense"
 import { getProxmoxClient } from "@/lib/proxmox"
@@ -199,7 +200,6 @@ export const adminInfraRouter = createTRPCRouter({
       ),
     )
     .query(() => {
-      // Secrets (tokens, keys, passwords, DATABASE_URL) are deliberately absent.
       const range = (r: [number, number]) => `${r[0]} - ${r[1]}`
 
       return [
@@ -209,11 +209,7 @@ export const adminInfraRouter = createTRPCRouter({
           value: env.NEXT_PUBLIC_URL,
         },
         { group: "Platform", key: "NODE_ENV", value: env.NODE_ENV },
-        {
-          group: "Platform",
-          key: "NEXT_PUBLIC_API_VERSION",
-          value: env.NEXT_PUBLIC_API_VERSION,
-        },
+        { group: "Platform", key: "API_VERSION", value: API_VERSION },
         { group: "Proxmox", key: "PROXMOX_HOST", value: env.PROXMOX_HOST },
         { group: "Proxmox", key: "PROXMOX_NODE", value: env.PROXMOX_NODE },
         { group: "Proxmox", key: "PROXMOX_POOL", value: env.PROXMOX_POOL },

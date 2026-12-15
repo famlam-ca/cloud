@@ -6,8 +6,8 @@ import { onError } from "@orpc/server"
 import { ZodToJsonSchemaConverter } from "@orpc/zod"
 import type { NextRequest } from "next/server"
 
+import { API_MAJOR_VERSION, API_PATH, API_VERSION } from "@/constants/api"
 import { GLOBAL_API_KEY_HEADERS } from "@/constants/auth"
-import { env } from "@/env"
 import { getBaseUrl } from "@/lib/utils"
 import { createTRPCContext } from "@/server/api/init"
 import { orpcRouter } from "@/server/api/root"
@@ -47,19 +47,49 @@ const openAPIHandler = new OpenAPIHandler(orpcRouter, {
             },
             info: {
               title: "HHN Cloud API",
-              version: env.NEXT_PUBLIC_API_VERSION,
+              version: API_VERSION,
             },
-            servers: [{ url: `${getBaseUrl()}/api/v1` }],
+            servers: [{ url: `${getBaseUrl()}${API_PATH}` }],
           },
         }),
     }),
   ],
 })
 
-async function handleOpenAPIRequest(request: NextRequest) {
+function retiredVersionResponse(version: string) {
+  const major = /^v(\d+)$/.exec(version)?.[1]
+  if (!major || Number(major) >= Number(API_MAJOR_VERSION)) return null
+
+  const current = `${getBaseUrl()}${API_PATH}`
+
+  return Response.json(
+    {
+      code: "GONE",
+      message: `API ${version} was retired. Use ${API_PATH} (version ${API_VERSION}); docs: ${current}`,
+    },
+    {
+      headers: { Link: `<${current}>; rel="successor-version"` },
+      status: 410,
+    },
+  )
+}
+
+/**
+ * `[version]` takes any /api/vN, but only the current major matches the
+ * prefix. Older majors get 410, anything else 404.
+ */
+async function handleOpenAPIRequest(
+  request: NextRequest,
+  ctx: RouteContext<"/api/[version]/[[...rest]]">,
+) {
+  const { version } = await ctx.params
+
+  const retired = retiredVersionResponse(version)
+  if (retired) return retired
+
   const { matched, response } = await openAPIHandler.handle(request, {
     context: await createContext(request),
-    prefix: "/api/v1",
+    prefix: API_PATH,
   })
 
   if (matched) return response

@@ -36,10 +36,11 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { API_MAJOR_VERSION, API_PATH } from "@/constants/api"
 import { APP_NAME } from "@/constants/app"
 import { api } from "@/lib/api/client"
 import { organizationPath } from "@/lib/organization-path"
-import { getApiVersion, getBaseUrl } from "@/lib/utils"
+import { getBaseUrl } from "@/lib/utils"
 import {
   CreateMenu,
   type CreateMenuItem,
@@ -137,11 +138,11 @@ export function DashboardSidebar({
         extra: {
           render: (
             <SidebarMenuBadge className="rounded-full bg-foreground/5 px-1.5">
-              v{getApiVersion()}
+              v{API_MAJOR_VERSION}
             </SidebarMenuBadge>
           ),
         },
-        href: `${getBaseUrl()}/api/v${getApiVersion()}`,
+        href: `${getBaseUrl()}${API_PATH}`,
         icon: IconApi,
         isActive: false,
         label: "API Docs",

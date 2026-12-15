@@ -6,7 +6,8 @@ import {
   IconHeartHandshake,
 } from "@tabler/icons-react"
 
-import { getApiVersion, getBaseUrl } from "@/lib/utils"
+import { API_PATH } from "@/constants/api"
+import { getBaseUrl } from "@/lib/utils"
 
 interface HelpLink {
   description: string
@@ -30,7 +31,7 @@ const HELP_LINKS: HelpLink[] = [
   },
   {
     description: "REST API docs for developers.",
-    href: `${getBaseUrl()}/api/v${getApiVersion()}`,
+    href: `${getBaseUrl()}${API_PATH}`,
     icon: IconApi,
     title: "API docs",
   },

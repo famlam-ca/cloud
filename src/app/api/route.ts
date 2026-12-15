@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 
-import { getApiVersion, getBaseUrl } from "@/lib/utils"
+import { API_PATH } from "@/constants/api"
+import { getBaseUrl } from "@/lib/utils"
 
 export async function GET() {
-  return NextResponse.redirect(`${getBaseUrl()}/api/v${getApiVersion()}`, 302)
+  return NextResponse.redirect(`${getBaseUrl()}${API_PATH}`, 302)
 }
