@@ -31,6 +31,7 @@ import {
   formatMemory,
   percent,
 } from "../../helpers/format"
+import { StarterSetup } from "../setup/starter-setup"
 import { ActivityRow } from "../shared/activity-row"
 import { StatCard, UsageBar } from "../shared/stat-card"
 import { HealthDot, InstanceStatus } from "../shared/status"
@@ -181,6 +182,7 @@ export function AdminDashboard() {
 
   return (
     <div className="flex flex-col gap-4">
+      <StarterSetup />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
           hint={`${stats.backups.enabled} with backups`}

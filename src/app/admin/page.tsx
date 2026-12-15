@@ -12,6 +12,7 @@ export default async function Page() {
   await Promise.all([
     api.admin.overview.stats.prefetch(),
     api.admin.overview.counts.prefetch(),
+    api.admin.setup.status.prefetch(),
   ])
 
   return (

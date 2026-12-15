@@ -21,22 +21,23 @@ cp .env.example .env        # fill in values, see below
 docker compose up -d        # Postgres on :5432, Redis on :6379
 bun install
 bun db:push
-bun db:seed
 bun dev                     # http://localhost:3000
 ```
 
+On a fresh database, sign in as a platform admin and use **Set up platform** on the admin dashboard. It adds starter OS templates, resource plans and the cloud network, and gives you the commands to create any missing templates in Proxmox.
+
 ## Scripts
 
-| Command                         | What it does                                              |
-| ------------------------------- | --------------------------------------------------------- |
-| `bun dev`                       | Start the dev server                                      |
-| `bun build`                     | Production build                                          |
-| `bun start`                     | Run migrations and seed, then start the production server |
-| `bun db:push`                   | Pushes the current schema to the database                 |
-| `bun db:generate`               | Generate a migration from schema changes                  |
-| `bun db:migrate`                | Apply migrations                                          |
-| `bun db:studio`                 | Open Drizzle Studio                                       |
-| `bun db:reset` / `bun db:clean` | Reset the database (`db:clean` also re-seeds)             |
+| Command           | What it does                                     |
+| ----------------- | ------------------------------------------------ |
+| `bun dev`         | Start the dev server                             |
+| `bun build`       | Production build                                 |
+| `bun start`       | Run migrations, then start the production server |
+| `bun db:push`     | Pushes the current schema to the database        |
+| `bun db:generate` | Generate a migration from schema changes         |
+| `bun db:migrate`  | Apply migrations                                 |
+| `bun db:studio`   | Open Drizzle Studio                              |
+| `bun db:reset`    | Reset the database                               |
 
 ## Tests
 

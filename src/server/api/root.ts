@@ -15,6 +15,7 @@ import { adminOverviewRouter } from "@/modules/admin/api/routers/overview"
 import { adminPlanRouter } from "@/modules/admin/api/routers/plan"
 import { adminSecurityGroupRouter } from "@/modules/admin/api/routers/security-group"
 import { adminSettingsRouter } from "@/modules/admin/api/routers/settings"
+import { adminSetupRouter } from "@/modules/admin/api/routers/setup"
 import { adminSSHKeyRouter } from "@/modules/admin/api/routers/ssh-key"
 import { adminTemplateRouter } from "@/modules/admin/api/routers/template"
 import { adminUserRouter } from "@/modules/admin/api/routers/user"
@@ -54,6 +55,7 @@ const adminRouter = createTRPCRouter({
   plan: adminPlanRouter,
   securityGroup: adminSecurityGroupRouter,
   settings: adminSettingsRouter,
+  setup: adminSetupRouter,
   sshKey: adminSSHKeyRouter,
   template: adminTemplateRouter,
   user: adminUserRouter,

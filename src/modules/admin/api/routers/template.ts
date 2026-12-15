@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
 import { env } from "@/env"
-import { getProxmoxClient, isProxmoxNotFoundError } from "@/lib/proxmox"
+import { getProxmoxClient } from "@/lib/proxmox"
 import { logActivity } from "@/modules/activity/services/activity"
 import {
   selectOperatingSystemCategorySchema,
@@ -21,6 +21,7 @@ import {
 import { isUniqueConstraintError } from "@/server/db/utils"
 
 import { adminActor, notFound } from "../../helpers"
+import { getProxmoxTemplateState } from "../../services/proxmox-template"
 
 const proxmox = getProxmoxClient()
 const [TEMPLATE_VMID_MIN, TEMPLATE_VMID_MAX] =
@@ -71,27 +72,18 @@ function releaseLabel(release: { family: string; version: string }) {
  * later at clone time with a far less helpful error.
  */
 async function assertProxmoxTemplate(vmid: number) {
-  try {
-    const config = await proxmox.nodes
-      .$(env.PROXMOX_NODE)
-      .qemu.$(vmid)
-      .config.$get()
-
-    if (!config.template) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: `VM ${vmid} exists but is not a template`,
-      })
-    }
-  } catch (error) {
-    if (error instanceof TRPCError) throw error
-    if (isProxmoxNotFoundError(error)) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: `No VM ${vmid} on node ${env.PROXMOX_NODE}`,
-      })
-    }
-    throw error
+  const state = await getProxmoxTemplateState(vmid)
+  if (state === "vm") {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `VM ${vmid} exists but is not a template`,
+    })
+  }
+  if (state === "missing") {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `No VM ${vmid} on node ${env.PROXMOX_NODE}`,
+    })
   }
 }
 
