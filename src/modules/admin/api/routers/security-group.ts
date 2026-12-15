@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import { eq, inArray } from "drizzle-orm"
 import * as z from "zod"
@@ -102,16 +100,6 @@ async function loadRule(db: DB, id: string) {
 
 export const adminSecurityGroupRouter = createTRPCRouter({
   createRule: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/security-group/rule/create",
-          summary: "Add a rule to any security group",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(createSecurityGroupRuleSchema)
     .output(ruleMutationOutput)
     .mutation(async ({ ctx, input }) => {
@@ -127,17 +115,6 @@ export const adminSecurityGroupRouter = createTRPCRouter({
     }),
 
   delete: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/security-group/{id}",
-          summary:
-            "Delete any security group that is not attached to a live instance",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -147,16 +124,6 @@ export const adminSecurityGroupRouter = createTRPCRouter({
     }),
 
   deleteRule: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/security-group/rule/{id}",
-          summary: "Remove a rule from any security group",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(ruleMutationOutput)
     .mutation(async ({ ctx, input }) => {
@@ -170,17 +137,6 @@ export const adminSecurityGroupRouter = createTRPCRouter({
     }),
 
   get: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/security-group/{id}",
-          summary:
-            "Get any security group with its rules and the instances it is attached to",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(adminSecurityGroupSchema)
     .query(async ({ ctx, input }) => {
@@ -199,16 +155,6 @@ export const adminSecurityGroupRouter = createTRPCRouter({
     }),
 
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/security-group/list",
-          summary: "List security groups across every organization",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(z.array(adminSecurityGroupRowSchema))
     .query(async () => {
       const groups = await listSecurityGroupsAcrossOrganizations()
@@ -220,16 +166,6 @@ export const adminSecurityGroupRouter = createTRPCRouter({
     }),
 
   reorderRules: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/security-group/rule/reorder",
-          summary: "Reorder any security group's rules",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(
       z.object({
         orderedRuleIds: z.array(z.string()).min(1),
@@ -248,17 +184,6 @@ export const adminSecurityGroupRouter = createTRPCRouter({
     }),
 
   retryFailed: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/security-group/retry-failed",
-          summary:
-            "Queue a sync for every security group whose last sync failed",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(z.object({ queued: z.number() }))
     .mutation(async ({ ctx }) => {
       const failed = await ctx.db
@@ -310,16 +235,6 @@ export const adminSecurityGroupRouter = createTRPCRouter({
     }),
 
   retrySync: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/security-group/{id}/retry-sync",
-          summary: "Push a security group's rules to Proxmox again",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ jobId: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -355,16 +270,6 @@ export const adminSecurityGroupRouter = createTRPCRouter({
     }),
 
   updateRule: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "PUT",
-          path: "/admin/security-group/rule/{id}",
-          summary: "Update a rule of any security group",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(updateSecurityGroupRuleSchema)
     .output(ruleMutationOutput)
     .mutation(async ({ ctx, input }) => {

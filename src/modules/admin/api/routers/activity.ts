@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import type { SQL } from "drizzle-orm"
 import { and, desc, eq, isNull, like, lt, or } from "drizzle-orm"
 import * as z from "zod"
@@ -40,16 +38,6 @@ const adminActivitySchema = selectActivitySchema.extend({
 
 export const adminActivityRouter = createTRPCRouter({
   get: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/activity/{id}",
-          summary: "Get any activity item",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.uuid() }))
     .output(adminActivitySchema)
     .query(async ({ ctx, input }) => {
@@ -77,16 +65,6 @@ export const adminActivityRouter = createTRPCRouter({
     }),
 
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/activity/list",
-          summary: "Platform-wide activity, newest first",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(
       z.object({
         actorId: z.string().optional(),

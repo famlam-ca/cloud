@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import type { Job } from "bullmq"
 import { inArray, ne, sql } from "drizzle-orm"
@@ -74,16 +72,6 @@ function num(value: unknown) {
 
 export const adminInfraRouter = createTRPCRouter({
   drift: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/infra/drift",
-          summary: "Compare instances in the database with VMs in Proxmox",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.object({
         missingVms: z.array(
@@ -180,16 +168,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   environment: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/infra/environment",
-          summary: "Non-secret configuration the platform is running with",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.array(
         z.object({
@@ -277,16 +255,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   health: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/infra/health",
-          summary: "Reachability of every service the platform depends on",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.object({
         database: healthSchema,
@@ -316,16 +284,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   jobs: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/infra/queue/{queue}/jobs",
-          summary: "List jobs in one state of a queue",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(
       z.object({
         limit: z.int().min(1).max(200).default(50),
@@ -343,16 +301,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   node: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/infra/node",
-          summary: "Proxmox node status and storage",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.object({
         cpu: z.number(),
@@ -432,16 +380,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   pauseQueue: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/infra/queue/{queue}/pause",
-          summary: "Pause or resume a queue",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ paused: z.boolean(), queue: queueSlugSchema }))
     .output(z.object({ paused: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
@@ -464,16 +402,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   promoteJob: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/infra/queue/{queue}/jobs/{jobId}/promote",
-          summary: "Run a delayed job now",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ jobId: z.string(), queue: queueSlugSchema }))
     .output(z.object({ jobId: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -497,16 +425,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   queues: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/infra/queues",
-          summary: "Job counts for every BullMQ queue",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.array(
         z.object({
@@ -544,16 +462,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   reconcileBackups: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/infra/schedulers/reconcile-backups",
-          summary: "Make backup schedules match the database",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(z.object({ added: z.number(), removed: z.number() }))
     .mutation(async ({ ctx }) => {
       const result = await reconcileBackupSchedulers()
@@ -569,16 +477,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   removeJob: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/infra/queue/{queue}/jobs/{jobId}",
-          summary: "Remove a job from a queue",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ jobId: z.string(), queue: queueSlugSchema }))
     .output(z.object({ jobId: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -602,16 +500,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   retryJob: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/infra/queue/{queue}/jobs/{jobId}/retry",
-          summary: "Retry a failed job",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ jobId: z.string(), queue: queueSlugSchema }))
     .output(z.object({ jobId: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -635,16 +523,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   runCleanupNow: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/infra/schedulers/cleanup-activity",
-          summary: "Run the activity cleanup now",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(z.object({ jobId: z.string().nullable() }))
     .mutation(async () => {
       // The worker logs activity_cleanup_completed itself.
@@ -653,16 +531,6 @@ export const adminInfraRouter = createTRPCRouter({
     }),
 
   schedulers: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/infra/schedulers",
-          summary: "Repeating jobs (backup schedules, nightly cleanup)",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.array(
         z.object({

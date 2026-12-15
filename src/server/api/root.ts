@@ -36,28 +36,34 @@ import { sshKeyRouter } from "@/modules/ssh-keys/api/routers/ssh-key"
 
 import { createCallerFactory, createTRPCRouter } from "./init"
 
-export const appRouter = createTRPCRouter({
+/**
+ * Session-only never part of the public REST API.
+ * Changing it does not bump `API_VERSION`.
+ */
+const adminRouter = createTRPCRouter({
+  activity: adminActivityRouter,
+  allocation: adminAllocationRouter,
+  apiKey: adminApiKeyRouter,
+  firewall: adminFirewallRouter,
+  infra: adminInfraRouter,
+  instance: adminInstanceRouter,
+  network: adminNetworkRouter,
+  notification: adminNotificationRouter,
+  organization: adminOrganizationRouter,
+  overview: adminOverviewRouter,
+  plan: adminPlanRouter,
+  securityGroup: adminSecurityGroupRouter,
+  settings: adminSettingsRouter,
+  sshKey: adminSSHKeyRouter,
+  template: adminTemplateRouter,
+  user: adminUserRouter,
+})
+
+/** Everything the public REST API (/api/vN) exposes. */
+const publicRouters = {
   access: accessRouter,
   account: accountRouter,
   activity: activityRouter,
-  admin: createTRPCRouter({
-    activity: adminActivityRouter,
-    allocation: adminAllocationRouter,
-    apiKey: adminApiKeyRouter,
-    firewall: adminFirewallRouter,
-    infra: adminInfraRouter,
-    instance: adminInstanceRouter,
-    network: adminNetworkRouter,
-    notification: adminNotificationRouter,
-    organization: adminOrganizationRouter,
-    overview: adminOverviewRouter,
-    plan: adminPlanRouter,
-    securityGroup: adminSecurityGroupRouter,
-    settings: adminSettingsRouter,
-    sshKey: adminSSHKeyRouter,
-    template: adminTemplateRouter,
-    user: adminUserRouter,
-  }),
   apiKey: apiKeyRouter,
   firewallRule: firewallRuleRouter,
   instance: instanceRouter,
@@ -72,10 +78,15 @@ export const appRouter = createTRPCRouter({
   securityGroupAttachment: securityGroupAttachmentRouter,
   securityGroupRule: securityGroupRuleRouter,
   sshKey: sshKeyRouter,
+} satisfies Record<string, unknown> & { admin?: never }
+
+export const appRouter = createTRPCRouter({
+  ...publicRouters,
+  admin: adminRouter,
 })
 
 export type AppRouter = typeof appRouter
 
 export const createCaller = createCallerFactory(appRouter)
 
-export const orpcRouter = toORPCRouter(appRouter)
+export const orpcRouter = toORPCRouter(createTRPCRouter(publicRouters))

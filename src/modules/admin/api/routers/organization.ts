@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { and, count, eq, isNull } from "drizzle-orm"
 import * as z from "zod"
 
@@ -38,16 +36,6 @@ function isOwner(role: string) {
 
 export const adminOrganizationRouter = createTRPCRouter({
   delete: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/orgs/{id}",
-          summary: "Delete an organization that has no active resources",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -71,16 +59,6 @@ export const adminOrganizationRouter = createTRPCRouter({
     }),
 
   get: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/organization/{id}",
-          summary: "Get an organization with members and instances",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(
       orgRowSchema.extend({
@@ -168,61 +146,39 @@ export const adminOrganizationRouter = createTRPCRouter({
       }
     }),
 
-  list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/orgs/list",
-          summary: "List every organization",
-          tags: ["Admin"],
-        }),
-      ),
-    )
-    .output(z.array(orgRowSchema))
-    .query(async ({ ctx }) => {
-      const [orgs, instances] = await Promise.all([
-        ctx.db.query.organization.findMany({
-          orderBy: (o, { asc }) => asc(o.name),
-          with: {
-            members: {
-              columns: { role: true, userId: true },
-              with: { user: { columns: { name: true } } },
-            },
+  list: adminProcedure.output(z.array(orgRowSchema)).query(async ({ ctx }) => {
+    const [orgs, instances] = await Promise.all([
+      ctx.db.query.organization.findMany({
+        orderBy: (o, { asc }) => asc(o.name),
+        with: {
+          members: {
+            columns: { role: true, userId: true },
+            with: { user: { columns: { name: true } } },
           },
-        }),
-        ctx.db
-          .select({ count: count(), id: instanceTable.organizationId })
-          .from(instanceTable)
-          .where(isNull(instanceTable.deletedAt))
-          .groupBy(instanceTable.organizationId),
-      ])
+        },
+      }),
+      ctx.db
+        .select({ count: count(), id: instanceTable.organizationId })
+        .from(instanceTable)
+        .where(isNull(instanceTable.deletedAt))
+        .groupBy(instanceTable.organizationId),
+    ])
 
-      return orgs.map((org) => ({
-        createdAt: org.createdAt,
-        id: org.id,
-        instanceCount: instances.find((i) => i.id === org.id)?.count ?? 0,
-        logo: org.logo,
-        memberCount: org.members.length,
-        name: org.name,
-        owners: org.members
-          .filter((m) => isOwner(m.role))
-          .map((m) => ({ id: m.userId, name: m.user.name })),
-        slug: org.slug,
-      }))
-    }),
+    return orgs.map((org) => ({
+      createdAt: org.createdAt,
+      id: org.id,
+      instanceCount: instances.find((i) => i.id === org.id)?.count ?? 0,
+      logo: org.logo,
+      memberCount: org.members.length,
+      name: org.name,
+      owners: org.members
+        .filter((m) => isOwner(m.role))
+        .map((m) => ({ id: m.userId, name: m.user.name })),
+      slug: org.slug,
+    }))
+  }),
 
   rename: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "PUT",
-          path: "/admin/orgs/{id}",
-          summary: "Rename an organization (the slug stays the same)",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string(), name: z.string().trim().min(1).max(60) }))
     .output(z.object({ id: z.string(), name: z.string() }))
     .mutation(async ({ ctx, input }) => {

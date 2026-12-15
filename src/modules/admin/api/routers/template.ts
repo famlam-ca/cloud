@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import { count, eq, isNull } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
@@ -118,16 +116,6 @@ function uniqueConflict(error: unknown): never {
 
 export const adminTemplateRouter = createTRPCRouter({
   categories: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/template/categories",
-          summary: "List operating system categories",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(z.array(selectOperatingSystemCategorySchema))
     .query(async ({ ctx }) => {
       return await ctx.db.query.operatingSystemCategoryTable.findMany({
@@ -136,16 +124,6 @@ export const adminTemplateRouter = createTRPCRouter({
     }),
 
   create: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/template",
-          summary: "Register a Proxmox template as an operating system",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(templateInputSchema)
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -168,16 +146,6 @@ export const adminTemplateRouter = createTRPCRouter({
     }),
 
   delete: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/template/{id}",
-          summary: "Delete a template no instance has used",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -210,16 +178,6 @@ export const adminTemplateRouter = createTRPCRouter({
     }),
 
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/template/list",
-          summary: "List templates with their release and usage",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.array(
         selectOperatingSystemSchema.extend({ instanceCount: z.number() }),
@@ -245,16 +203,6 @@ export const adminTemplateRouter = createTRPCRouter({
     }),
 
   proxmoxTemplates: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/template/proxmox",
-          summary: "Templates found in Proxmox within the template VMID range",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.object({
         range: z.tuple([z.number(), z.number()]),
@@ -304,16 +252,6 @@ export const adminTemplateRouter = createTRPCRouter({
 
   release: createTRPCRouter({
     create: adminProcedure
-      .meta(
-        toTRPCMeta(
-          openapi({
-            method: "POST",
-            path: "/admin/template/release",
-            summary: "Add an operating system release",
-            tags: ["Admin"],
-          }),
-        ),
-      )
       .input(releaseInputSchema)
       .output(z.object({ id: z.string() }))
       .mutation(async ({ ctx, input }) => {
@@ -334,16 +272,6 @@ export const adminTemplateRouter = createTRPCRouter({
       }),
 
     delete: adminProcedure
-      .meta(
-        toTRPCMeta(
-          openapi({
-            method: "DELETE",
-            path: "/admin/template/release/{id}",
-            summary: "Delete a release no template uses",
-            tags: ["Admin"],
-          }),
-        ),
-      )
       .input(z.object({ id: z.string() }))
       .output(z.object({ id: z.string() }))
       .mutation(async ({ ctx, input }) => {
@@ -375,16 +303,6 @@ export const adminTemplateRouter = createTRPCRouter({
       }),
 
     list: adminProcedure
-      .meta(
-        toTRPCMeta(
-          openapi({
-            method: "GET",
-            path: "/admin/template/release/list",
-            summary: "List operating system releases",
-            tags: ["Admin"],
-          }),
-        ),
-      )
       .output(z.array(releaseRowSchema))
       .query(async ({ ctx }) => {
         const [releases, usage] = await Promise.all([
@@ -411,16 +329,6 @@ export const adminTemplateRouter = createTRPCRouter({
       }),
 
     update: adminProcedure
-      .meta(
-        toTRPCMeta(
-          openapi({
-            method: "PUT",
-            path: "/admin/template/release/{id}",
-            summary: "Update an operating system release",
-            tags: ["Admin"],
-          }),
-        ),
-      )
       .input(releaseInputSchema.partial().extend({ id: z.string() }))
       .output(z.object({ id: z.string() }))
       .mutation(async ({ ctx, input }) => {
@@ -445,16 +353,6 @@ export const adminTemplateRouter = createTRPCRouter({
   }),
 
   update: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "PUT",
-          path: "/admin/template/{id}",
-          summary: "Update a template",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(templateInputSchema.partial().extend({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {

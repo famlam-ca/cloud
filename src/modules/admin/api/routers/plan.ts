@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import { count, eq, isNull } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
@@ -53,16 +51,6 @@ function slugConflict(error: unknown): never {
 
 export const adminPlanRouter = createTRPCRouter({
   create: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/plan",
-          summary: "Create a resource plan",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(resourcePlanInputSchema)
     .output(selectResourcePlanSchema)
     .mutation(async ({ ctx, input }) => {
@@ -83,16 +71,6 @@ export const adminPlanRouter = createTRPCRouter({
     }),
 
   delete: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/plan/{id}",
-          summary: "Delete a resource plan that no instance has used",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -126,52 +104,30 @@ export const adminPlanRouter = createTRPCRouter({
       return { id: plan.id }
     }),
 
-  list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/plan/list",
-          summary: "List resource plans with usage",
-          tags: ["Admin"],
-        }),
-      ),
-    )
-    .output(z.array(planRowSchema))
-    .query(async ({ ctx }) => {
-      const [plans, usage, liveUsage] = await Promise.all([
-        ctx.db.query.resourcePlanTable.findMany({
-          orderBy: (p, { asc }) => [asc(p.cores), asc(p.memory)],
-        }),
-        ctx.db
-          .select({ planId: instanceTable.resourcePlanId, total: count() })
-          .from(instanceTable)
-          .groupBy(instanceTable.resourcePlanId),
-        ctx.db
-          .select({ live: count(), planId: instanceTable.resourcePlanId })
-          .from(instanceTable)
-          .where(isNull(instanceTable.deletedAt))
-          .groupBy(instanceTable.resourcePlanId),
-      ])
+  list: adminProcedure.output(z.array(planRowSchema)).query(async ({ ctx }) => {
+    const [plans, usage, liveUsage] = await Promise.all([
+      ctx.db.query.resourcePlanTable.findMany({
+        orderBy: (p, { asc }) => [asc(p.cores), asc(p.memory)],
+      }),
+      ctx.db
+        .select({ planId: instanceTable.resourcePlanId, total: count() })
+        .from(instanceTable)
+        .groupBy(instanceTable.resourcePlanId),
+      ctx.db
+        .select({ live: count(), planId: instanceTable.resourcePlanId })
+        .from(instanceTable)
+        .where(isNull(instanceTable.deletedAt))
+        .groupBy(instanceTable.resourcePlanId),
+    ])
 
-      return plans.map((plan) => ({
-        ...plan,
-        instanceCount: liveUsage.find((u) => u.planId === plan.id)?.live ?? 0,
-        totalInstanceCount: usage.find((u) => u.planId === plan.id)?.total ?? 0,
-      }))
-    }),
+    return plans.map((plan) => ({
+      ...plan,
+      instanceCount: liveUsage.find((u) => u.planId === plan.id)?.live ?? 0,
+      totalInstanceCount: usage.find((u) => u.planId === plan.id)?.total ?? 0,
+    }))
+  }),
 
   update: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "PUT",
-          path: "/admin/plan/{id}",
-          summary: "Update a resource plan",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(resourcePlanInputSchema.partial().extend({ id: z.string() }))
     .output(selectResourcePlanSchema)
     .mutation(async ({ ctx, input }) => {

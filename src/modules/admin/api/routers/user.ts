@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import { APIError } from "better-auth/api"
 import { count, eq, like } from "drizzle-orm"
@@ -57,16 +55,6 @@ async function callAuth<T>(promise: Promise<T>): Promise<T> {
 
 export const adminUserRouter = createTRPCRouter({
   ban: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/user/{id}/ban",
-          summary: "Ban a user and sign them out",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(
       z.object({
         ...expiryInputSchema(365),
@@ -115,16 +103,6 @@ export const adminUserRouter = createTRPCRouter({
     }),
 
   get: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/user/{id}",
-          summary: "Get a user with memberships and sessions",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(
       userRowSchema.extend({
@@ -229,57 +207,33 @@ export const adminUserRouter = createTRPCRouter({
       }
     }),
 
-  list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/user/list",
-          summary: "List every user",
-          tags: ["Admin"],
-        }),
-      ),
-    )
-    .output(z.array(userRowSchema))
-    .query(async ({ ctx }) => {
-      const [users, memberships] = await Promise.all([
-        ctx.db.query.user.findMany({
-          orderBy: (u, { asc }) => asc(u.name),
-        }),
-        ctx.db
-          .select({ count: count(), userId: member.userId })
-          .from(member)
-          .groupBy(member.userId),
-      ])
+  list: adminProcedure.output(z.array(userRowSchema)).query(async ({ ctx }) => {
+    const [users, memberships] = await Promise.all([
+      ctx.db.query.user.findMany({
+        orderBy: (u, { asc }) => asc(u.name),
+      }),
+      ctx.db
+        .select({ count: count(), userId: member.userId })
+        .from(member)
+        .groupBy(member.userId),
+    ])
 
-      return users.map((u) => ({
-        banExpires: u.banExpires,
-        banned: !!u.banned,
-        banReason: u.banReason,
-        createdAt: u.createdAt,
-        email: u.email,
-        id: u.id,
-        image: u.image,
-        isAdmin: isPlatformAdmin(u.role),
-        name: u.name,
-        organizationCount:
-          memberships.find((m) => m.userId === u.id)?.count ?? 0,
-        role: u.role,
-      }))
-    }),
+    return users.map((u) => ({
+      banExpires: u.banExpires,
+      banned: !!u.banned,
+      banReason: u.banReason,
+      createdAt: u.createdAt,
+      email: u.email,
+      id: u.id,
+      image: u.image,
+      isAdmin: isPlatformAdmin(u.role),
+      name: u.name,
+      organizationCount: memberships.find((m) => m.userId === u.id)?.count ?? 0,
+      role: u.role,
+    }))
+  }),
 
   revokeSessions: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/user/{id}/revoke-sessions",
-          summary:
-            "Sign a user out of every device (for yourself: every other device)",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -314,16 +268,6 @@ export const adminUserRouter = createTRPCRouter({
     }),
 
   setRole: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/user/{id}/role",
-          summary: "Make a user a platform admin, or a regular user",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string(), role: platformRoleSchema }))
     .output(z.object({ id: z.string(), role: platformRoleSchema }))
     .mutation(async ({ ctx, input }) => {
@@ -374,16 +318,6 @@ export const adminUserRouter = createTRPCRouter({
     }),
 
   unban: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/user/{id}/unban",
-          summary: "Lift a user's ban",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {

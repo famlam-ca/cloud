@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import { count, desc, eq } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
@@ -74,16 +72,6 @@ const adminNotificationSchema = z.object({
 
 export const adminNotificationRouter = createTRPCRouter({
   create: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/notification",
-          summary: "Publish a notification to everyone or one user",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(notificationInputSchema)
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -114,16 +102,6 @@ export const adminNotificationRouter = createTRPCRouter({
     }),
 
   delete: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/notification/{id}",
-          summary: "Delete a notification and its read receipts",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.uuid() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -144,16 +122,6 @@ export const adminNotificationRouter = createTRPCRouter({
     }),
 
   expire: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/notification/{id}/expire",
-          summary: "Hide a notification from everyone right away",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.uuid() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -175,16 +143,6 @@ export const adminNotificationRouter = createTRPCRouter({
     }),
 
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/notification/list",
-          summary: "List every notification, including expired ones",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(z.array(adminNotificationSchema))
     .query(async ({ ctx }) => {
       const [notifications, reads, users] = await Promise.all([
@@ -228,16 +186,6 @@ export const adminNotificationRouter = createTRPCRouter({
     }),
 
   update: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "PUT",
-          path: "/admin/notification/{id}",
-          summary: "Edit a notification",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(notificationInputSchema.extend({ id: z.uuid() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {

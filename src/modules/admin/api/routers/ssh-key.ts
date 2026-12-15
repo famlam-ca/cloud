@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { count, eq, isNull } from "drizzle-orm"
 import * as z from "zod"
 
@@ -16,16 +14,6 @@ import { adminActor, notFound } from "../../helpers"
 
 export const adminSSHKeyRouter = createTRPCRouter({
   delete: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/ssh-key/{id}",
-          summary: "Delete any SSH key",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -49,16 +37,6 @@ export const adminSSHKeyRouter = createTRPCRouter({
     }),
 
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/ssh-key/list",
-          summary: "List SSH keys across every organization",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.array(
         z.object({

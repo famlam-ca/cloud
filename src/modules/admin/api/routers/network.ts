@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { count, eq, isNull } from "drizzle-orm"
 import * as z from "zod"
 
@@ -54,16 +52,6 @@ const dnsServerSchema = z.ipv4()
 
 export const adminNetworkRouter = createTRPCRouter({
   dhcp: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/network/dhcp",
-          summary: "Live Kea DHCP state for the cloud VLAN",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.discriminatedUnion("ok", [
         z.object({
@@ -114,16 +102,6 @@ export const adminNetworkRouter = createTRPCRouter({
     }),
 
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/network/list",
-          summary: "List networks with how much of each is in use",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.array(
         selectNetworkSchema.extend({
@@ -157,16 +135,6 @@ export const adminNetworkRouter = createTRPCRouter({
     }),
 
   update: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "PUT",
-          path: "/admin/network/{id}",
-          summary: "Update a network's name, DNS servers or DHCP flag",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(
       z.object({
         dhcpEnabled: z.boolean().optional(),

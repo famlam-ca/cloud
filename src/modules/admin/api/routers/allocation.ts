@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import { eq } from "drizzle-orm"
 import * as z from "zod"
@@ -76,30 +74,10 @@ async function listAllocations(
 
 export const adminAllocationRouter = createTRPCRouter({
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/allocation/list",
-          summary: "List every IP allocation",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(z.array(allocationRowSchema))
     .query(async ({ ctx }) => listAllocations(ctx.db)),
 
   reconcile: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/allocation/reconcile",
-          summary: "Compare allocations with Kea reservations",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.object({
         dhcpError: z.string().nullable(),
@@ -146,16 +124,6 @@ export const adminAllocationRouter = createTRPCRouter({
     }),
 
   release: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/allocation/{id}/release",
-          summary: "Release an orphaned allocation and its DHCP reservation",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ ipAddress: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -187,16 +155,6 @@ export const adminAllocationRouter = createTRPCRouter({
     }),
 
   releaseReservation: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/allocation/release-reservation",
-          summary: "Remove a Kea reservation that has no allocation",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ ipAddress: z.ipv4() }))
     .output(z.object({ ipAddress: z.string() }))
     .mutation(async ({ ctx, input }) => {

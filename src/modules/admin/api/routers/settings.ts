@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import * as z from "zod"
 
@@ -27,16 +25,6 @@ function display(value: unknown) {
 
 export const adminSettingsRouter = createTRPCRouter({
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/settings",
-          summary: "Every platform setting with its effective value",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.array(
         z.object({
@@ -52,16 +40,6 @@ export const adminSettingsRouter = createTRPCRouter({
     .query(async ({ ctx }) => await listPlatformSettings(ctx.db)),
 
   reset: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/settings/{key}/reset",
-          summary: "Return a setting to its default",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ key: platformSettingKeySchema }))
     .output(z.object({ value: settingValueSchema }))
     .mutation(async ({ ctx, input }) => {
@@ -86,16 +64,6 @@ export const adminSettingsRouter = createTRPCRouter({
     }),
 
   update: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "PUT",
-          path: "/admin/settings/{key}",
-          summary: "Change a platform setting",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(
       z.object({ key: platformSettingKeySchema, value: settingValueSchema }),
     )

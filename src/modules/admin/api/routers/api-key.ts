@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { eq } from "drizzle-orm"
 import * as z from "zod"
 
@@ -18,16 +16,6 @@ import { adminActor, notFound } from "../../helpers"
 
 export const adminApiKeyRouter = createTRPCRouter({
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/api-key/list",
-          summary: "List API keys across every organization",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.array(
         z.object({
@@ -116,16 +104,6 @@ export const adminApiKeyRouter = createTRPCRouter({
     }),
 
   revoke: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/api-key/{id}/revoke",
-          summary: "Revoke (delete) any API key",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {

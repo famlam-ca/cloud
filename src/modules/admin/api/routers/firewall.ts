@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import { and, asc, count, eq, inArray, isNull, sql } from "drizzle-orm"
 import * as z from "zod"
@@ -160,16 +158,6 @@ async function loadEditableRule(db: DB, id: string) {
 
 export const adminFirewallRouter = createTRPCRouter({
   createRule: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/firewall/rule/create",
-          summary: "Add a firewall rule to any instance",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(createInstanceFirewallRuleSchema)
     .output(ruleMutationOutput)
     .mutation(async ({ ctx, input }) => {
@@ -185,16 +173,6 @@ export const adminFirewallRouter = createTRPCRouter({
     }),
 
   deleteRule: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/firewall/rule/{id}",
-          summary: "Delete any instance firewall rule",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(ruleMutationOutput)
     .mutation(async ({ ctx, input }) => {
@@ -208,17 +186,6 @@ export const adminFirewallRouter = createTRPCRouter({
     }),
 
   get: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/firewall/{id}",
-          summary:
-            "Every rule an instance's firewall checks, in the order Proxmox checks them",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(adminInstanceFirewallSchema)
     .query(async ({ ctx, input }) => {
@@ -317,17 +284,6 @@ export const adminFirewallRouter = createTRPCRouter({
     }),
 
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/firewall/list",
-          summary:
-            "Every live instance's firewall: its own rules, attached security groups and sync state",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(z.array(adminInstanceFirewallRowSchema))
     .query(async ({ ctx }) => {
       const [instances, ruleCounts, attachments] = await Promise.all([
@@ -416,16 +372,6 @@ export const adminFirewallRouter = createTRPCRouter({
     }),
 
   reorderRules: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/firewall/rule/reorder",
-          summary: "Reorder any instance's firewall rules",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(
       z.object({
         instanceId: z.string(),
@@ -444,16 +390,6 @@ export const adminFirewallRouter = createTRPCRouter({
     }),
 
   retryFailed: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/firewall/retry-failed",
-          summary: "Queue a firewall sync for every instance whose sync failed",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(z.object({ queued: z.number() }))
     .mutation(async ({ ctx }) => {
       const failed = await ctx.db
@@ -510,16 +446,6 @@ export const adminFirewallRouter = createTRPCRouter({
     }),
 
   updateRule: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "PUT",
-          path: "/admin/firewall/rule/{id}",
-          summary: "Update any instance firewall rule",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(updateInstanceFirewallRuleSchema)
     .output(ruleMutationOutput)
     .mutation(async ({ ctx, input }) => {

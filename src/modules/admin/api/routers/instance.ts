@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
 import { and, count, eq, isNull } from "drizzle-orm"
 import * as z from "zod"
@@ -130,16 +128,6 @@ function toRow(instance: Awaited<ReturnType<typeof loadInstance>>) {
 
 export const adminInstanceRouter = createTRPCRouter({
   backupNow: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/instance/{id}/backup-now",
-          summary: "Queue an immediate backup of an instance",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ jobId: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -185,38 +173,16 @@ export const adminInstanceRouter = createTRPCRouter({
       return { jobId }
     }),
 
-  count: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/instance/count",
-          summary: "Get the total number of instances in the system",
-          tags: ["Admin"],
-        }),
-      ),
-    )
-    .output(z.number())
-    .query(async ({ ctx }) => {
-      const [instanceCount] = await ctx.db
-        .select({ count: count() })
-        .from(instanceTable)
-        .where(isNull(instanceTable.deletedAt))
+  count: adminProcedure.output(z.number()).query(async ({ ctx }) => {
+    const [instanceCount] = await ctx.db
+      .select({ count: count() })
+      .from(instanceTable)
+      .where(isNull(instanceTable.deletedAt))
 
-      return instanceCount.count
-    }),
+    return instanceCount.count
+  }),
 
   delete: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "DELETE",
-          path: "/admin/instance/{id}",
-          summary: "Delete any instance (same grace period as members)",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -262,16 +228,6 @@ export const adminInstanceRouter = createTRPCRouter({
     }),
 
   get: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/instance/{id}",
-          summary: "Get any instance with its relations",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(adminInstanceDetailSchema)
     .query(async ({ ctx, input }) => {
@@ -309,16 +265,6 @@ export const adminInstanceRouter = createTRPCRouter({
     }),
 
   list: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/instance/list",
-          summary: "List instances across every organization",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ includeDeleted: z.boolean().default(false) }))
     .output(z.array(adminInstanceRowSchema))
     .query(async ({ ctx, input }) => {
@@ -344,16 +290,6 @@ export const adminInstanceRouter = createTRPCRouter({
     }),
 
   power: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/instance/{id}/power",
-          summary: "Run a power action on any instance",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ action: instancePowerActionEnum, id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -373,16 +309,6 @@ export const adminInstanceRouter = createTRPCRouter({
     }),
 
   refreshStatus: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/instance/{id}/refresh-status",
-          summary: "Re-read an instance's power state from Proxmox",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(
       z.object({
@@ -420,16 +346,6 @@ export const adminInstanceRouter = createTRPCRouter({
     }),
 
   retryFirewallSync: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/instance/{id}/firewall-sync",
-          summary: "Queue a firewall sync for an instance",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ id: z.string() }))
     .output(z.object({ jobId: z.string() }))
     .mutation(async ({ ctx, input }) => {
@@ -460,16 +376,6 @@ export const adminInstanceRouter = createTRPCRouter({
     }),
 
   setBackupEnabled: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "POST",
-          path: "/admin/instance/{id}/toggle-backup",
-          summary: "Turn scheduled backups on or off for any instance",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .input(z.object({ enabled: z.boolean(), id: z.string() }))
     .output(z.object({ backupEnabled: z.boolean(), id: z.string() }))
     .mutation(async ({ ctx, input }) => {

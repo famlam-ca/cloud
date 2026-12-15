@@ -138,6 +138,12 @@ function isPlatformAdmin(role: string | null | undefined) {
 }
 
 export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (ctx.viaApiKey) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "API keys cannot use the admin area",
+    })
+  }
   if (!isPlatformAdmin(ctx.session.user.role)) {
     throw new TRPCError({
       code: "FORBIDDEN",

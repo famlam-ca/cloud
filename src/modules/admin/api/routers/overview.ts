@@ -1,5 +1,3 @@
-import { openapi } from "@orpc/openapi"
-import { toTRPCMeta } from "@orpc/trpc"
 import { and, count, desc, eq, isNull, like, ne, or, sum } from "drizzle-orm"
 import * as z from "zod"
 
@@ -16,16 +14,6 @@ import {
 
 export const adminOverviewRouter = createTRPCRouter({
   attention: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/overview/attention",
-          summary: "Failures the admin sidebar flags",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.object({
         failedInstances: z.number(),
@@ -56,16 +44,6 @@ export const adminOverviewRouter = createTRPCRouter({
     }),
 
   counts: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/overview/counts",
-          summary: "Live instance and security group totals",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.object({
         instances: z.number(),
@@ -82,16 +60,6 @@ export const adminOverviewRouter = createTRPCRouter({
     }),
 
   stats: adminProcedure
-    .meta(
-      toTRPCMeta(
-        openapi({
-          method: "GET",
-          path: "/admin/overview/stats",
-          summary: "Platform-wide numbers for the admin dashboard",
-          tags: ["Admin"],
-        }),
-      ),
-    )
     .output(
       z.object({
         attention: z.object({
