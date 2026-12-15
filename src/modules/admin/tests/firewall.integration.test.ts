@@ -552,6 +552,72 @@ describe.skipIf(!TEST_DATABASE_URL)("admin firewalls against Postgres", () => {
       expect(await activityOf(groupHttp)).toEqual([])
     })
   })
+
+  describe("deleting groups", () => {
+    async function groupExists(id: string) {
+      const row = await db.query.securityGroupTable.findFirst({
+        columns: { id: true },
+        where: (g, { eq }) => eq(g.id, id),
+      })
+      return row !== undefined
+    }
+
+    it("is only for platform admins and changes nothing otherwise", async () => {
+      const spare = randomUUID()
+      await makeGroup(spare, `spare-${run}`, orgB)
+
+      await rejects(groups("user").delete({ id: spare }), "FORBIDDEN")
+
+      expect(await groupExists(spare)).toBe(true)
+      expect(fake.groupJobs).toEqual([])
+      await groups("admin").delete({ id: spare })
+    })
+
+    it("deletes any organization's detached group, queues its removal and logs it to that organization", async () => {
+      const spare = randomUUID()
+      await makeGroup(spare, `spare-${run}`, orgB)
+
+      await expect(groups("admin").delete({ id: spare })).resolves.toEqual({
+        id: spare,
+      })
+
+      expect(await groupExists(spare)).toBe(false)
+      expect(fake.groupJobs).toEqual([spare])
+      const [entry] = await activityOf(spare)
+      expect(entry).toMatchObject({
+        actorId: userId("admin"),
+        organizationId: orgB,
+        referenceType: "security_group",
+        type: "security_group_deleted",
+      })
+    })
+
+    it("refuses while a live instance uses the group and names it", async () => {
+      await expect(groups("admin").delete({ id: groupSsh })).rejects.toThrow(
+        `web-${run}`,
+      )
+      await rejects(groups("admin").delete({ id: groupSsh }), "CONFLICT")
+
+      expect(await groupExists(groupSsh)).toBe(true)
+      expect(fake.groupJobs).toEqual([])
+      expect(await activityOf(groupSsh)).toEqual([])
+    })
+
+    it("ignores attachments on deleted instances", async () => {
+      const spare = randomUUID()
+      await makeGroup(spare, `spare-${run}`, orgA)
+      await attach(gone, spare, orgA, 1)
+
+      await groups("admin").delete({ id: spare })
+
+      expect(await groupExists(spare)).toBe(false)
+    })
+
+    it("answers NOT_FOUND for an unknown group", async () => {
+      await rejects(groups("admin").delete({ id: randomUUID() }), "NOT_FOUND")
+    })
+  })
+
   describe("editing rules", () => {
     const https = {
       action: "ACCEPT",

@@ -30,6 +30,7 @@ import { useInvalidateFirewalls } from "../../hooks/use-invalidate-firewalls"
 import { ActivityFeed } from "../shared/activity-feed"
 import { DetailList } from "../shared/detail-list"
 import { InstanceStatus } from "../shared/status"
+import { DeleteSecurityGroupButton } from "./delete-security-group-button"
 import { AdminRuleEditor } from "./rule-editor"
 import { SyncNowButton, syncRefetchInterval } from "./sync-status"
 
@@ -66,6 +67,12 @@ export function AdminSecurityGroupDetail({ id }: { id: string }) {
               onClick={() => sync.mutate({ id: group.id })}
               pending={sync.isPending}
               status={group.syncStatus}
+            />
+            <DeleteSecurityGroupButton
+              attachedCount={group.instances.length}
+              id={group.id}
+              name={group.name}
+              organizationName={group.organization.name}
             />
           </>
         }

@@ -1,7 +1,7 @@
 import { openapi } from "@orpc/openapi"
 import { toTRPCMeta } from "@orpc/trpc"
 import { TRPCError } from "@trpc/server"
-import { and, eq, inArray, isNotNull } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 import * as z from "zod"
 
@@ -24,30 +24,16 @@ import {
   createProxmoxSecurityGroup,
   deleteProxmoxSecurityGroup,
 } from "@/modules/security-groups/services/proxmox-group"
+import { deleteSecurityGroup } from "@/modules/security-groups/services/security-group"
 import { createTRPCRouter, protectedProcedure } from "@/server/api/init"
-import {
-  instanceSecurityGroupTable,
-  instanceTable,
-  securityGroupTable,
-} from "@/server/db/schema"
-import {
-  isForeignKeyViolationError,
-  isUniqueConstraintError,
-} from "@/server/db/utils"
+import { securityGroupTable } from "@/server/db/schema"
+import { isUniqueConstraintError } from "@/server/db/utils"
 import { assertCan } from "@/server/permissions/guard"
 import { can } from "@/server/permissions/resolve"
 
 const proxmox = getProxmoxClient()
 
 const NAME_TAKEN_MESSAGE = "A security group with this name already exists"
-
-function stillAttachedMessage(visible: string[], hiddenCount: number) {
-  const names = [...visible]
-  if (hiddenCount > 0) {
-    names.push(`${hiddenCount} other instance${hiddenCount === 1 ? "" : "s"}`)
-  }
-  return `Detach this security group from ${names.join(", ")} before deleting it.`
-}
 
 export const securityGroupRouter = createTRPCRouter({
   attachments: protectedProcedure
@@ -185,78 +171,17 @@ export const securityGroupRouter = createTRPCRouter({
         ctx.organizationId,
       )
 
-      const attached = await listAttachedInstances(ctx.db, group.id)
-      if (attached.length > 0) {
-        const visible = attached
-          .filter((i) => can(access, "instance:read", i.id))
-          .map((i) => i.hostname)
-        throw new TRPCError({
-          code: "CONFLICT",
-          message: stillAttachedMessage(
-            visible,
-            attached.length - visible.length,
-          ),
-        })
-      }
-
-      try {
-        await ctx.db.transaction(async (tx) => {
-          // Attachments left on deleted instances don't block deletion.
-          const deletedInstances = tx
-            .select({ id: instanceTable.id })
-            .from(instanceTable)
-            .where(isNotNull(instanceTable.deletedAt))
-          await tx
-            .delete(instanceSecurityGroupTable)
-            .where(
-              and(
-                eq(instanceSecurityGroupTable.securityGroupId, group.id),
-                inArray(
-                  instanceSecurityGroupTable.instanceId,
-                  deletedInstances,
-                ),
-              ),
-            )
-          await tx
-            .delete(securityGroupTable)
-            .where(eq(securityGroupTable.id, group.id))
-        })
-      } catch (error) {
-        // attached by someone else since the check above
-        if (
-          isForeignKeyViolationError(
-            error,
-            "instance_security_group_security_group_fk",
-          )
-        ) {
-          throw new TRPCError({
-            code: "CONFLICT",
-            message:
-              "This security group was just attached to an instance. Detach it before deleting it.",
-          })
-        }
-        throw error
-      }
-
-      // The row is gone, so the worker deletes the Proxmox group.
-      await addSecurityGroupSyncJob({
-        organizationId: group.organizationId,
-        pveName: group.pveName,
-        securityGroupId: group.id,
+      return deleteSecurityGroup(ctx.db, {
+        actor: {
+          actorId: ctx.session.session.userId,
+          actorSnapshot: ctx.session.user,
+          actorType: "user",
+          channel: "api",
+        },
+        canSeeInstance: (instanceId) =>
+          can(access, "instance:read", instanceId),
+        group,
       })
-
-      await logActivity(ctx.db, "security_group_deleted", {
-        actorId: ctx.session.session.userId,
-        actorSnapshot: ctx.session.user,
-        actorType: "user",
-        channel: "api",
-        metadata: { name: group.name },
-        organizationId: ctx.organizationId,
-        referenceId: group.id,
-        referenceType: "security_group",
-      })
-
-      return { id: group.id }
     }),
 
   get: protectedProcedure

@@ -15,6 +15,7 @@ import {
   securityGroupSummarySchema,
   updateSecurityGroupRuleSchema,
 } from "@/modules/security-groups/schemas/security-group"
+import { deleteSecurityGroup } from "@/modules/security-groups/services/security-group"
 import {
   createSecurityGroupRule,
   deleteSecurityGroupRule,
@@ -123,6 +124,26 @@ export const adminSecurityGroupRouter = createTRPCRouter({
         group,
         priority,
       })
+    }),
+
+  delete: adminProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "DELETE",
+          path: "/admin/security-group/{id}",
+          summary:
+            "Delete any security group that is not attached to a live instance",
+          tags: ["Admin"],
+        }),
+      ),
+    )
+    .input(z.object({ id: z.string() }))
+    .output(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const group = await loadGroup(ctx.db, input.id)
+
+      return deleteSecurityGroup(ctx.db, { actor: adminActor(ctx), group })
     }),
 
   deleteRule: adminProcedure
