@@ -37,7 +37,7 @@ export function getResourcePlanIcon(
       return IconStack2Filled
     case "xlarge":
       return IconStack3
-    case "2x-large":
+    case "2xlarge":
       return IconStack3Filled
     default:
       return IconQuestionMark
