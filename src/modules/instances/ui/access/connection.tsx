@@ -89,7 +89,9 @@ export function InstanceAccessConnection({
                 </a>
               )
             }
-          />
+          >
+            <IconTerminal /> Open in SSH client
+          </Button>
           <span className="text-xs text-muted-foreground">
             Opens your system&apos;s default client, if one is registered
           </span>
