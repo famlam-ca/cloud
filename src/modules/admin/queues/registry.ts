@@ -29,6 +29,11 @@ import {
   getSecurityGroupSyncQueue,
 } from "@/modules/security-groups/queues/security-group-sync-queue"
 
+import {
+  TEMPLATE_BUILD_QUEUE_KEY,
+  getTemplateBuildQueue,
+} from "./template-build-queue"
+
 /** Every BullMQ queue the admin panel can inspect, keyed by a stable slug. */
 export const QUEUES = {
   backup: {
@@ -72,6 +77,12 @@ export const QUEUES = {
     get: getSecurityGroupSyncQueue,
     label: "Security group sync",
     name: SECURITY_GROUP_SYNC_QUEUE_KEY,
+  },
+  "template-build": {
+    description: "Builds Proxmox templates from cloud images",
+    get: getTemplateBuildQueue,
+    label: "Template builds",
+    name: TEMPLATE_BUILD_QUEUE_KEY,
   },
 } satisfies Record<
   string,

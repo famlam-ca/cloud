@@ -179,6 +179,7 @@ export const starterSeedResultSchema = z.object({
   templates: z.array(
     z.object({
       created: z.boolean(),
+      id: z.string().nullable(),
       name: z.string(),
       proxmox: proxmoxTemplateStateSchema,
       pveVmid: z.number(),

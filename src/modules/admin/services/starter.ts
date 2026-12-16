@@ -129,6 +129,7 @@ export async function seedStarterCatalog(
           .values({
             cloudInitEnabled: true,
             id: randomUUID(),
+            imageUrl: template.imageUrl,
             name: template.name,
             pveVmid: template.pveVmid,
             releaseId: release.id,
@@ -140,6 +141,7 @@ export async function seedStarterCatalog(
 
         templates.push({
           created: created.length > 0,
+          id: created[0]?.id ?? null,
           name: template.name,
           proxmox,
           pveVmid: template.pveVmid,

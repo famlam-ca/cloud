@@ -23,9 +23,25 @@ import type { DB } from "@/server/db/utils"
 import { isUniqueConstraintError } from "@/server/db/utils"
 
 import { adminActor, notFound } from "../../helpers"
+import { proxmoxTemplateStateSchema } from "../../schemas/starter"
+import type { ProxmoxTemplateState } from "../../schemas/starter"
+import {
+  imageUrlSchema,
+  templateBuildSchema,
+} from "../../schemas/template-build"
+import { templateReleaseInputSchema } from "../../schemas/template-release"
 import { getProxmoxTemplateState } from "../../services/proxmox-template"
+import {
+  failLostBuilds,
+  hasActiveBuild,
+  latestBuilds,
+  suggestNewTemplateVmid,
+  toTemplateBuild,
+} from "../../services/template-build"
+import { ensureTemplateRelease } from "../../services/template-release"
 import { adminOsCategoryRouter } from "./os-category"
 import { adminOsFamilyRouter } from "./os-family"
+import { adminTemplateBuildRouter } from "./template-build"
 
 const proxmox = getProxmoxClient()
 const [TEMPLATE_VMID_MIN, TEMPLATE_VMID_MAX] =
@@ -33,6 +49,7 @@ const [TEMPLATE_VMID_MIN, TEMPLATE_VMID_MAX] =
 
 export const templateInputSchema = z.object({
   cloudInitEnabled: z.boolean(),
+  imageUrl: imageUrlSchema.nullable(),
   name: z.string().trim().min(1).max(60),
   pveVmid: z.int().min(TEMPLATE_VMID_MIN).max(TEMPLATE_VMID_MAX),
   releaseId: z.string().min(1),
@@ -47,6 +64,16 @@ export const templateInputSchema = z.object({
     ),
   status: z.enum(operatingSystemStatusEnum.enumValues),
 })
+
+export const templateCreateInputSchema = templateInputSchema
+  .extend({
+    newRelease: templateReleaseInputSchema.nullish(),
+    releaseId: z.string().min(1).nullable(),
+  })
+  .refine((v) => (v.releaseId === null) !== !v.newRelease, {
+    message: "Pick a release or create one",
+    path: ["releaseId"],
+  })
 
 export const releaseInputSchema = z.object({
   codename: z.string().trim().max(60).nullable(),
@@ -87,10 +114,15 @@ async function releaseLabel(
 }
 
 /**
- * The VMID has to be a template in Proxmox, otherwise provisioning would fail
- * later at clone time with a far less helpful error.
+ * An active template has to be a template in Proxmox, otherwise provisioning
+ * would fail with a far less helpful error. An inactive
+ * (or deprecated) one may point at a free VMID, to be built or created there
+ * before it is activated. A VMID held by a regular VM is always refused.
  */
-async function assertProxmoxTemplate(vmid: number) {
+async function assertProxmoxTemplate(
+  vmid: number,
+  template: { imageUrl: string | null; status: string },
+) {
   const state = await getProxmoxTemplateState(vmid)
   if (state === "vm") {
     throw new TRPCError({
@@ -98,12 +130,48 @@ async function assertProxmoxTemplate(vmid: number) {
       message: `VM ${vmid} exists but is not a template`,
     })
   }
-  if (state === "missing") {
+  if (state === "missing" && template.status === "active") {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: `No VM ${vmid} on node ${env.PROXMOX_NODE}`,
+      message: template.imageUrl
+        ? `No template ${vmid} in Proxmox yet. Save it as inactive and build it from its image first.`
+        : `No template ${vmid} on node ${env.PROXMOX_NODE}. Save it as inactive until the template exists.`,
     })
   }
+  return state
+}
+
+async function assertNotBuilding(db: DB, id: string) {
+  if (await hasActiveBuild(db, id)) {
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "This template is being built. Wait for the build to finish.",
+    })
+  }
+}
+
+async function proxmoxStates(): Promise<Map<number, boolean> | null> {
+  try {
+    const resources = await proxmox.cluster.resources.$get({ type: "vm" })
+    return new Map(
+      resources.flatMap((vm) =>
+        typeof vm.vmid === "number" && vm.node === env.PROXMOX_NODE
+          ? [[vm.vmid, !!vm.template] as const]
+          : [],
+      ),
+    )
+  } catch {
+    return null
+  }
+}
+
+function proxmoxStateOf(
+  states: Map<number, boolean> | null,
+  vmid: number,
+): ProxmoxTemplateState {
+  if (!states) return "unknown"
+  if (!states.has(vmid)) return "missing"
+  return states.get(vmid) ? "template" : "vm"
 }
 
 function uniqueConflict(error: unknown): never {
@@ -126,34 +194,56 @@ function uniqueConflict(error: unknown): never {
 }
 
 export const adminTemplateRouter = createTRPCRouter({
+  build: adminTemplateBuildRouter,
+
   category: adminOsCategoryRouter,
 
   create: adminProcedure
-    .input(templateInputSchema)
-    .output(z.object({ id: z.string() }))
+    .input(templateCreateInputSchema)
+    .output(
+      z.object({
+        id: z.string(),
+        proxmox: proxmoxTemplateStateSchema.exclude(["unknown", "vm"]),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      await assertProxmoxTemplate(input.pveVmid)
+      const proxmox = await assertProxmoxTemplate(input.pveVmid, input)
+      const { newRelease, releaseId, ...values } = input
+      const actor = adminActor(ctx)
 
-      const [template] = await ctx.db
-        .insert(operatingSystemTable)
-        .values({ ...input, id: randomUUID() })
-        .returning()
-        .catch(uniqueConflict)
+      // A new family/release only exists if its template does.
+      const template = await ctx.db.transaction(async (tx) => {
+        const release =
+          releaseId ??
+          (newRelease
+            ? await ensureTemplateRelease(tx, newRelease, actor)
+            : null)
+        if (!release) throw new Error("Unreachable: no release")
 
-      await logActivity(ctx.db, "template_created", {
-        ...adminActor(ctx),
-        metadata: { name: template.name },
-        referenceId: template.id,
-        referenceType: "platform",
+        const [created] = await tx
+          .insert(operatingSystemTable)
+          .values({ ...values, id: randomUUID(), releaseId: release })
+          .returning()
+          .catch(uniqueConflict)
+
+        await logActivity(tx, "template_created", {
+          ...actor,
+          metadata: { name: created.name },
+          referenceId: created.id,
+          referenceType: "platform",
+        })
+        return created
       })
 
-      return { id: template.id }
+      return { id: template.id, proxmox }
     }),
 
   delete: adminProcedure
     .input(z.object({ id: z.string() }))
     .output(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
+      await assertNotBuilding(ctx.db, input.id)
+
       const used = await ctx.db.$count(
         instanceTable,
         eq(instanceTable.operatingSystemId, input.id),
@@ -187,11 +277,17 @@ export const adminTemplateRouter = createTRPCRouter({
   list: adminProcedure
     .output(
       z.array(
-        selectOperatingSystemSchema.extend({ instanceCount: z.number() }),
+        selectOperatingSystemSchema.extend({
+          build: templateBuildSchema.nullable(),
+          imageUrl: z.string().nullable(),
+          instanceCount: z.number(),
+          proxmox: proxmoxTemplateStateSchema,
+        }),
       ),
     )
     .query(async ({ ctx }) => {
-      const [templates, usage] = await Promise.all([
+      await failLostBuilds(ctx.db)
+      const [templates, usage, builds, states] = await Promise.all([
         ctx.db.query.operatingSystemTable.findMany({
           orderBy: (os, { asc }) => asc(os.name),
           with: operatingSystemWith,
@@ -201,12 +297,40 @@ export const adminTemplateRouter = createTRPCRouter({
           .from(instanceTable)
           .where(isNull(instanceTable.deletedAt))
           .groupBy(instanceTable.operatingSystemId),
+        latestBuilds(ctx.db),
+        proxmoxStates(),
       ])
 
-      return templates.map((template) => ({
-        ...template,
-        instanceCount: usage.find((u) => u.id === template.id)?.count ?? 0,
-      }))
+      const confirmed = await Promise.all(
+        templates.map(async (template) => {
+          const listed = proxmoxStateOf(states, template.pveVmid)
+          if (listed === "template" || listed === "unknown") return listed
+          return await getProxmoxTemplateState(template.pveVmid).catch(
+            () => listed,
+          )
+        }),
+      )
+
+      return templates.map((template, index) => {
+        const build = builds.get(template.id)
+        return {
+          ...template,
+          build: build ? toTemplateBuild(build) : null,
+          instanceCount: usage.find((u) => u.id === template.id)?.count ?? 0,
+          proxmox: confirmed[index] ?? "unknown",
+        }
+      })
+    }),
+
+  nextVmid: adminProcedure
+    .output(
+      z.object({
+        proxmoxChecked: z.boolean(),
+        vmid: z.number().nullable(),
+      }),
+    )
+    .query(async ({ ctx }) => {
+      return await suggestNewTemplateVmid(ctx.db)
     }),
 
   proxmoxTemplates: adminProcedure
@@ -377,8 +501,19 @@ export const adminTemplateRouter = createTRPCRouter({
       })
       if (!existing) notFound("Template")
 
-      if (values.pveVmid !== undefined && values.pveVmid !== existing.pveVmid) {
-        await assertProxmoxTemplate(values.pveVmid)
+      const next = {
+        imageUrl:
+          values.imageUrl === undefined ? existing.imageUrl : values.imageUrl,
+        pveVmid: values.pveVmid ?? existing.pveVmid,
+        status: values.status ?? existing.status,
+      }
+      const vmidChanged = next.pveVmid !== existing.pveVmid
+      const activating =
+        next.status === "active" && existing.status !== "active"
+
+      if (vmidChanged) await assertNotBuilding(ctx.db, id)
+      if (vmidChanged || activating) {
+        await assertProxmoxTemplate(next.pveVmid, next)
       }
 
       const [template] = await ctx.db

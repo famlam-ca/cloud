@@ -23,6 +23,7 @@ export function FormDialog({
   children,
   description,
   error,
+  onBack,
   onOpenChange,
   onSubmit,
   open,
@@ -34,6 +35,7 @@ export function FormDialog({
   children: React.ReactNode
   description: string
   error?: string | null
+  onBack?: () => void
   onOpenChange: (open: boolean) => void
   onSubmit: () => void
   open: boolean
@@ -76,11 +78,11 @@ export function FormDialog({
           <ResponsiveDialogFooter>
             <Button
               disabled={pending}
-              onClick={() => onOpenChange(false)}
+              onClick={() => (onBack ? onBack() : onOpenChange(false))}
               type="button"
               variant="ghost"
             >
-              Cancel
+              {onBack ? "Back" : "Cancel"}
             </Button>
             <Button disabled={!canSubmit || pending} type="submit">
               {pending ? <Spinner /> : null}

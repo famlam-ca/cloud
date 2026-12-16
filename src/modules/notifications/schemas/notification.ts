@@ -1,6 +1,7 @@
 import type { Icon as TablerIcon } from "@tabler/icons-react"
 import {
   IconCubeSend,
+  IconDatabase,
   IconMailOpened,
   IconShieldLock,
   IconSpeakerphone,
@@ -54,6 +55,14 @@ export const notificationRegistry = {
       title: z.string(),
     }),
     source: "platform",
+  },
+  template_build: {
+    icon: IconDatabase,
+    metadataSchema: z.object({
+      buildId: z.string(),
+      operatingSystemId: z.string(),
+    }),
+    source: "user",
   },
 } satisfies Record<string, NotificationTypeConfig<z.ZodType>>
 

@@ -254,6 +254,7 @@ export const operatingSystemTable = createTable(
     cloudInitEnabled: d.boolean("cloud_init_enabled").default(false).notNull(),
     createdAt: d.timestamp("created_at").defaultNow().notNull(),
     id: d.text("id").primaryKey(),
+    imageUrl: d.text("image_url"),
     name: d.text("name").notNull(),
     pveVmid: d.integer("pve_vmid").unique().notNull(),
     releaseId: d.text("release_id").notNull(),
@@ -274,6 +275,63 @@ export const operatingSystemTable = createTable(
       foreignColumns: [operatingSystemReleaseTable.id],
       name: "os_release_fk",
     }).onDelete("restrict"),
+  ],
+)
+
+export const templateBuildStatusEnum = pgEnum("template_build_status", [
+  "queued",
+  "running",
+  "succeeded",
+  "failed",
+])
+
+export const templateBuildStageEnum = pgEnum("template_build_stage", [
+  "verifying",
+  "downloading",
+  "creating",
+  "converting",
+  "switching",
+  "cleaning",
+])
+
+export const templateBuildTable = createTable(
+  "template_build",
+  (d) => ({
+    activate: d.boolean("activate").default(true).notNull(),
+    checksum: d.text("checksum"),
+    checksumAlgorithm: d.text("checksum_algorithm"),
+    createdAt: d.timestamp("created_at").defaultNow().notNull(),
+    deletePrevious: d.boolean("delete_previous").default(true).notNull(),
+    diskStorage: d.text("disk_storage").notNull(),
+    error: d.text("error"),
+    finishedAt: d.timestamp("finished_at"),
+    id: d.text("id").primaryKey(),
+    imageUrl: d.text("image_url").notNull(),
+    importStorage: d.text("import_storage").notNull(),
+    importVolume: d.text("import_volume"),
+    operatingSystemId: d
+      .text("operating_system_id")
+      .notNull()
+      .references(() => operatingSystemTable.id, { onDelete: "cascade" }),
+    previousVmid: d.integer("previous_vmid"),
+    stage: templateBuildStageEnum("stage"),
+    startedAt: d.timestamp("started_at"),
+    startedBy: d
+      .text("started_by")
+      .references(() => user.id, { onDelete: "set null" }),
+    status: templateBuildStatusEnum("status").default("queued").notNull(),
+    targetVmid: d.integer("target_vmid").notNull(),
+    vmCreatedAt: d.timestamp("vm_created_at"),
+    warning: d.text("warning"),
+  }),
+  (t) => [
+    index("template_build_os_created_idx").on(t.operatingSystemId, t.createdAt),
+    uniqueIndex("template_build_active_os_uniq")
+      .on(t.operatingSystemId)
+      .where(sql`${t.status} in ('queued', 'running')`),
+    uniqueIndex("template_build_active_vmid_uniq")
+      .on(t.targetVmid)
+      .where(sql`${t.status} in ('queued', 'running')`),
   ],
 )
 
@@ -991,10 +1049,25 @@ export const operatingSystemReleaseRelations = relations(
 
 export const operatingSystemRelations = relations(
   operatingSystemTable,
-  ({ one }) => ({
+  ({ many, one }) => ({
+    builds: many(templateBuildTable),
     release: one(operatingSystemReleaseTable, {
       fields: [operatingSystemTable.releaseId],
       references: [operatingSystemReleaseTable.id],
+    }),
+  }),
+)
+
+export const templateBuildRelations = relations(
+  templateBuildTable,
+  ({ one }) => ({
+    operatingSystem: one(operatingSystemTable, {
+      fields: [templateBuildTable.operatingSystemId],
+      references: [operatingSystemTable.id],
+    }),
+    starter: one(user, {
+      fields: [templateBuildTable.startedBy],
+      references: [user.id],
     }),
   }),
 )

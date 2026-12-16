@@ -1,4 +1,9 @@
-import type { PostgresJsDatabase } from "drizzle-orm/postgres-js"
+import type { ExtractTablesWithRelations } from "drizzle-orm"
+import type { PgDatabase } from "drizzle-orm/pg-core"
+import type {
+  PostgresJsDatabase,
+  PostgresJsQueryResultHKT,
+} from "drizzle-orm/postgres-js"
 import type postgres from "postgres"
 
 import type * as schema from "@/server/db/schema"
@@ -6,6 +11,12 @@ import type * as schema from "@/server/db/schema"
 export type DB = PostgresJsDatabase<typeof schema> & {
   $client: postgres.Sql<Record<string, never>>
 }
+
+export type DBExecutor = PgDatabase<
+  PostgresJsQueryResultHKT,
+  typeof schema,
+  ExtractTablesWithRelations<typeof schema>
+>
 
 function isConstraintError(
   error: unknown,

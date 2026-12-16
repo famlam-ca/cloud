@@ -92,7 +92,7 @@ const STATE_BADGE = {
 
 const STATE_HINT = {
   missing:
-    "Added as inactive. Create it with the commands below, then activate it.",
+    "Added as inactive. Build it from its cloud image in the next step, or create it with the commands below.",
   template: "Already a template in Proxmox, so it's added as active.",
   unknown: "Proxmox couldn't be checked, so it's added as inactive.",
   vm: "",

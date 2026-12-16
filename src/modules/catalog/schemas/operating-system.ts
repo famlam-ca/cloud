@@ -48,9 +48,11 @@ export const selectOperatingSystemReleaseSchema = createSelectSchema(
 export const selectOperatingSystemSchema = createSelectSchema(
   operatingSystemTable,
   operatingSystemSchemaConstraints,
-).extend({
-  release: selectOperatingSystemReleaseSchema.optional(),
-})
+)
+  .omit({ imageUrl: true })
+  .extend({
+    release: selectOperatingSystemReleaseSchema.optional(),
+  })
 
 export const operatingSystemWith = {
   release: { with: { family: { with: { category: true } } } },

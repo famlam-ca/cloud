@@ -1,9 +1,16 @@
 "use client"
 
+import { IconChevronDown, IconCloudDownload } from "@tabler/icons-react"
 import Link from "next/link"
+import * as React from "react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import {
   Item,
   ItemActions,
@@ -23,6 +30,7 @@ import { plural } from "@/helpers/plural"
 
 import type { StarterSeedResult } from "../../schemas/starter"
 import { STARTER_TEMPLATES } from "../../schemas/starter"
+import { TemplateBuildDialog } from "../catalog/template-build-dialog"
 import { TemplateCommandBlock } from "./template-command-block"
 
 const PROXMOX_NOTE = {
@@ -31,6 +39,10 @@ const PROXMOX_NOTE = {
   unknown: "Proxmox couldn't be checked",
   vm: "VMID is not a template",
 } as const
+
+function isBuildable(template: StarterSeedResult["templates"][number]) {
+  return template.proxmox === "missing" || template.proxmox === "unknown"
+}
 
 export function StarterResult({
   node,
@@ -43,6 +55,8 @@ export function StarterResult({
   pool: string
   result: StarterSeedResult
 }) {
+  const [building, setBuilding] = React.useState<string | null>(null)
+  const [started, setStarted] = React.useState<ReadonlySet<string>>(new Set())
   const inactive = result.templates.filter((t) => t.status === "inactive")
   const toCreate = inactive.flatMap((t) => {
     const starter = STARTER_TEMPLATES.find((s) => s.slug === t.slug)
@@ -73,13 +87,27 @@ export function StarterResult({
               </ItemContent>
               {template.created ? (
                 <ItemActions>
-                  <Badge
-                    variant={
-                      template.status === "active" ? "success" : "warning"
-                    }
-                  >
-                    {template.status === "active" ? "Active" : "Inactive"}
-                  </Badge>
+                  {template.id && started.has(template.id) ? (
+                    <Badge variant="secondary">Building</Badge>
+                  ) : template.id && isBuildable(template) ? (
+                    <Button
+                      onClick={() => setBuilding(template.id)}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      <IconCloudDownload />
+                      Build
+                    </Button>
+                  ) : (
+                    <Badge
+                      variant={
+                        template.status === "active" ? "success" : "warning"
+                      }
+                    >
+                      {template.status === "active" ? "Active" : "Inactive"}
+                    </Badge>
+                  )}
                 </ItemActions>
               ) : null}
             </Item>
@@ -111,17 +139,49 @@ export function StarterResult({
               {toCreate.length === 1 ? "template" : "templates"} in Proxmox
             </h3>
             <p className="text-sm text-muted-foreground">
-              Run this as root on node <span className="font-mono">{node}</span>
-              , then set {toCreate.length === 1 ? "it" : "each one"} to Active
-              under Templates. Copy it now: this dialog is only shown once.
+              Build lets Proxmox download the cloud image and turn it into a
+              template; it is activated when done. You can also do this later
+              under Templates.
             </p>
-            <TemplateCommandBlock
-              node={node}
-              pool={pool}
-              templates={toCreate}
-            />
+            <Collapsible className="flex flex-col gap-2">
+              <CollapsibleTrigger
+                render={
+                  <Button
+                    className="group/trigger w-fit px-0"
+                    size="sm"
+                    type="button"
+                    variant="link"
+                  />
+                }
+              >
+                Or run the commands yourself
+                <IconChevronDown className="transition-transform group-data-panel-open/trigger:rotate-180" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="flex flex-col gap-2">
+                <p className="text-sm text-muted-foreground">
+                  Run this as root on node{" "}
+                  <span className="font-mono">{node}</span>, then set{" "}
+                  {toCreate.length === 1 ? "it" : "each one"} to Active under
+                  Templates.
+                </p>
+                <TemplateCommandBlock
+                  node={node}
+                  pool={pool}
+                  templates={toCreate}
+                />
+              </CollapsibleContent>
+            </Collapsible>
           </div>
         ) : null}
+        <TemplateBuildDialog
+          onOpenChange={(open) => {
+            if (open || !building) return
+            setBuilding(null)
+          }}
+          onStarted={(id) => setStarted((prev) => new Set(prev).add(id))}
+          open={!!building}
+          templateId={building}
+        />
       </ResponsiveDialogBody>
       <ResponsiveDialogFooter>
         {inactive.length > 0 ? (

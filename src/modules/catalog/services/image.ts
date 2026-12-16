@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { createHash, randomUUID } from "node:crypto"
 
 import { catalogImageTable } from "@/server/db/schema"
-import type { DB } from "@/server/db/utils"
+import type { DB, DBExecutor } from "@/server/db/utils"
 
 import { catalogImageName, checkCatalogImage } from "../helpers/image"
 import { catalogImageRef, parseCatalogIcon } from "../schemas/icon"
@@ -64,7 +64,7 @@ export async function storeCatalogImage(
 }
 
 export async function assertCatalogIconExists(
-  db: DB,
+  db: DBExecutor,
   value: string | null | undefined,
 ) {
   const ref = parseCatalogIcon(value)

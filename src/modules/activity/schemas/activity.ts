@@ -82,6 +82,8 @@ const adminNamedSchema = z.object({ name: z.string() })
 
 const securityGroupNamedSchema = z.object({ name: z.string() })
 
+const templateBuildSchema = z.object({ name: z.string(), vmid: z.number() })
+
 const adminQueueJobSchema = z.object({
   jobId: z.string(),
   queue: z.string(),
@@ -614,6 +616,21 @@ export const activityRegistry = {
     metadataSchema: z.object({}),
     render: () => "Updated SSH key",
   },
+  template_build_failed: activityType({
+    icon: IconDatabase,
+    metadataSchema: templateBuildSchema.extend({ error: z.string() }),
+    render: (m) => `Building template ${m.name} at VMID ${m.vmid} failed`,
+  }),
+  template_build_started: activityType({
+    icon: IconDatabase,
+    metadataSchema: templateBuildSchema,
+    render: (m) => `Started building template ${m.name} at VMID ${m.vmid}`,
+  }),
+  template_built: activityType({
+    icon: IconDatabase,
+    metadataSchema: templateBuildSchema,
+    render: (m) => `Built template ${m.name} at VMID ${m.vmid}`,
+  }),
   template_created: activityType({
     icon: IconDatabase,
     metadataSchema: adminNamedSchema,

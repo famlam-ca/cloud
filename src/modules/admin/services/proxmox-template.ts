@@ -1,5 +1,6 @@
 import { env } from "@/env"
 import { getProxmoxClient, isProxmoxNotFoundError } from "@/lib/proxmox"
+import { waitForProxmoxTask } from "@/modules/instances/services/instance"
 
 import type { ProxmoxTemplateState } from "../schemas/starter"
 
@@ -15,6 +16,102 @@ export async function getProxmoxTemplateState(
     return config.template ? "template" : "vm"
   } catch (error) {
     if (isProxmoxNotFoundError(error)) return "missing"
+    throw error
+  }
+}
+
+/**
+ * Waits until the cluster resource list shows `vmid` as a template. It is
+ * refreshed separately from the VM config and can lag a conversion by several
+ * seconds.
+ */
+export async function waitUntilListedAsTemplate(
+  vmid: number,
+  { intervalMs = 1000, timeoutMs = 30_000 } = {},
+) {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      const resources = await getProxmoxClient().cluster.resources.$get({
+        type: "vm",
+      })
+      if (resources.some((vm) => vm.vmid === vmid && !!vm.template)) {
+        return true
+      }
+    } catch {
+      // Unreachable for a moment: try again until the deadline.
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs))
+  }
+  return false
+}
+
+export async function getUsedVmids(): Promise<number[]> {
+  const resources = await getProxmoxClient().cluster.resources.$get({
+    type: "vm",
+  })
+  return resources.flatMap((vm) =>
+    typeof vm.vmid === "number" ? [vm.vmid] : [],
+  )
+}
+
+export type ProxmoxStorage = {
+  avail: number | null
+  content: string[]
+  storage: string
+  total: number | null
+  type: string
+}
+
+/** Enabled storages on the platform's node with their content types. */
+export async function getNodeStorages(): Promise<ProxmoxStorage[]> {
+  const storages = await getProxmoxClient()
+    .nodes.$(env.PROXMOX_NODE)
+    .storage.$get({ enabled: true })
+  return storages
+    .map((s) => ({
+      avail: s.avail ?? null,
+      content: s.content.split(",").map((c) => c.trim()),
+      storage: s.storage,
+      total: s.total ?? null,
+      type: s.type,
+    }))
+    .toSorted((a, b) => a.storage.localeCompare(b.storage))
+}
+
+/** Removes a a downloaded image. Gone already counts as done. */
+export async function deleteStorageVolume(volume: string) {
+  const storage = volume.split(":")[0] ?? ""
+  const proxmox = getProxmoxClient()
+  try {
+    const upid = await proxmox.nodes
+      .$(env.PROXMOX_NODE)
+      .storage.$(storage)
+      .content.$(volume)
+      .$delete()
+    if (typeof upid === "string" && upid.startsWith("UPID:")) {
+      await waitForProxmoxTask(proxmox, upid)
+    }
+  } catch (error) {
+    if (isProxmoxNotFoundError(error)) return
+    throw error
+  }
+}
+
+/**
+ * Destroys a VM or template with its disks. Gone already counts as done.
+ * ! Callers make sure the VMID is one the platform built.
+ */
+export async function destroyProxmoxVm(vmid: number) {
+  const proxmox = getProxmoxClient()
+  try {
+    const upid = await proxmox.nodes
+      .$(env.PROXMOX_NODE)
+      .qemu.$(vmid)
+      .$delete({ "destroy-unreferenced-disks": true, purge: true })
+    await waitForProxmoxTask(proxmox, upid)
+  } catch (error) {
+    if (isProxmoxNotFoundError(error)) return
     throw error
   }
 }

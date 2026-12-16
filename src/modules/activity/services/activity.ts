@@ -8,7 +8,7 @@ import type {
 } from "@/modules/activity/schemas/activity"
 import { activityRegistry } from "@/modules/activity/schemas/activity"
 import { activityTable } from "@/server/db/schema"
-import type { DB } from "@/server/db/utils"
+import type { DBExecutor } from "@/server/db/utils"
 
 type ActorFields =
   | {
@@ -27,7 +27,7 @@ export type UserActivityActor = Extract<ActorFields, { actorType: "user" }> & {
 }
 
 export async function logActivity<T extends ActivityType>(
-  db: DB,
+  db: DBExecutor,
   type: T,
   data: Omit<
     InsertActivity,
