@@ -257,7 +257,7 @@ export function AdminDashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Instances by status</CardTitle>
-            <CardDescription>{totalInstances} not yet deleted</CardDescription>
+            <CardDescription>{totalInstances} active instances</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {stats.instancesByStatus.length === 0 ? (
