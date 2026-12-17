@@ -211,7 +211,7 @@ export const instanceRouter = createTRPCRouter({
           })
           .returning()
           .catch((error) => {
-            const constraintName = "instance_pve_vmid_unique"
+            const constraintName = "instance_pveVmid_active_idx"
             if (isUniqueConstraintError(error, constraintName)) return null
             throw error
           })

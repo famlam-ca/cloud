@@ -486,7 +486,7 @@ export const instanceTable = createTable(
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
     pveNode: d.text("pve_node").notNull(),
-    pveVmid: d.integer("pve_vmid").unique().notNull(),
+    pveVmid: d.integer("pve_vmid").notNull(),
     resourcePlanId: d
       .text("resource_plan_id")
       .notNull()
