@@ -5,7 +5,6 @@ import { env } from "@/env"
 
 export const opnsenseClient = axios.create({
   auth: {
-    // TODO: use dedicated user with limited permissions; currently using root
     password: env.OPNSENSE_API_SECRET,
     username: env.OPNSENSE_API_KEY,
   },
