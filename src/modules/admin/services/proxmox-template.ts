@@ -1,21 +1,51 @@
+import type { Proxmox } from "proxmox-api"
+
 import { env } from "@/env"
-import { getProxmoxClient, isProxmoxNotFoundError } from "@/lib/proxmox"
+import {
+  getProxmoxClient,
+  isProxmoxAlreadyExistsError,
+  isProxmoxNotFoundError,
+  isProxmoxPermissionError,
+} from "@/lib/proxmox"
 import { waitForProxmoxTask } from "@/modules/instances/services/instance"
 
 import type { ProxmoxTemplateState } from "../schemas/starter"
 
-/** What sits at a VMID on the node instances are cloned on. */
+/**
+ * What sits at a VMID on the node instances are cloned on.
+ *
+ * The API token only has access to the VMs in its pool, and for any other
+ * VMID, free or taken, Proxmox answers 403 rather than 404. A 403 is settled
+ * by asking the cluster whether the VMID is free, which needs no privileges.
+ * Throws when a VM the token cannot access holds it.
+ */
 export async function getProxmoxTemplateState(
   vmid: number,
 ): Promise<Exclude<ProxmoxTemplateState, "unknown">> {
+  const proxmox = getProxmoxClient()
   try {
-    const config = await getProxmoxClient()
-      .nodes.$(env.PROXMOX_NODE)
+    const config = await proxmox.nodes
+      .$(env.PROXMOX_NODE)
       .qemu.$(vmid)
       .config.$get()
     return config.template ? "template" : "vm"
   } catch (error) {
     if (isProxmoxNotFoundError(error)) return "missing"
+    if (!isProxmoxPermissionError(error)) throw error
+  }
+
+  if (await isVmidFree(proxmox, vmid)) return "missing"
+  throw new Error(
+    `VMID ${vmid} is taken by a VM HHN Cloud cannot access, most likely one outside pool ${env.PROXMOX_POOL}. Move it into the pool or use another VMID.`,
+  )
+}
+
+async function isVmidFree(proxmox: Proxmox.Api, vmid: number) {
+  try {
+    await proxmox.cluster.nextid.$get({ vmid })
+    return true
+  } catch (error) {
+    if (isProxmoxAlreadyExistsError(error)) return false
     throw error
   }
 }

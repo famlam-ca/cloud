@@ -99,7 +99,7 @@ Good to know:
 - The user has no password, so it cannot sign in to the web UI. With `--privsep 0` the token acts with the user's permissions.
 - Templates must be in the pool for instances to be cloned from them. Built templates and the commands from **Set up platform** put them there. To move an existing template in, run `pveum pool modify "$POOL" --vms <vmid>`.
 - `POOL` in the script and `PROXMOX_POOL` must name the same pool. New VMs are created in `PROXMOX_POOL`, and if the token has no `VM.Allocate` there, cloning fails with a bare `Permission check failed` (no path).
-- The token only sees the VMs in its pool, so keep the instance and template VMID ranges (`NEXT_PUBLIC_PROXMOX_CLOUD_VM_VMID_RANGE`, `NEXT_PUBLIC_PROXMOX_TEMPLATE_VMID_RANGE`) free of other VMs. The platform cannot tell that a VMID there is taken by a VM outside the pool.
+- The token only sees the VMs in its pool, so keep the instance and template VMID ranges (`NEXT_PUBLIC_PROXMOX_CLOUD_VM_VMID_RANGE`, `NEXT_PUBLIC_PROXMOX_TEMPLATE_VMID_RANGE`) free of other VMs. Template builds refuse a VMID that a VM outside the pool holds, but new instances do not check for one.
 - If two of the storages are the same (e.g. `local` for both imports and backups), run both grants on it: roles on the same path add up.
 
 Then set in `.env`:

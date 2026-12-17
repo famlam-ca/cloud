@@ -44,6 +44,11 @@ const fake = vi.hoisted(() => {
       super(`${what} does not exist`)
     }
   }
+  class ForbiddenError extends Error {
+    constructor(path: string) {
+      super(`Permission check failed (${path}, VM.Audit)`)
+    }
+  }
   return {
     /** Every Proxmox call, in order, as "<what> <detail>". */
     calls: [] as string[],
@@ -52,6 +57,7 @@ const fake = vi.hoisted(() => {
     downloads: [] as Record<string, unknown>[],
     /** A task whose UPID contains this fails. */
     failTask: null as string | null,
+    ForbiddenError,
     jobStates: new Map<string, string | null>(),
     /**
      * VMID → how many more cluster listings still show it as a plain VM once
@@ -59,6 +65,11 @@ const fake = vi.hoisted(() => {
      */
     listedAsVm: new Map<number, number>(),
     NotFoundError,
+    /**
+     * VMIDs held by VMs outside the platform's pool: the token cannot read
+     * them, only learn from the cluster that they are taken.
+     */
+    outsidePool: new Set<number>(),
     /** Make listing the cluster's VMs fail, as if Proxmox were unreachable. */
     proxmoxDown: false,
     queued: [] as string[],
@@ -110,8 +121,10 @@ vi.mock("@/lib/proxmox", () => {
         return `UPID:destroy:${vmid}`
       },
       config: {
+        // Like a token scoped to the pool: any VMID it does not hold, free
+        // or not, is a 403 rather than a 404.
         $get: async () => {
-          if (!fake.vms.has(vmid)) throw new fake.NotFoundError(`VM ${vmid}`)
+          if (!fake.vms.has(vmid)) throw new fake.ForbiddenError(`/vms/${vmid}`)
           return { template: fake.vms.get(vmid) ? 1 : undefined }
         },
       },
@@ -150,6 +163,14 @@ vi.mock("@/lib/proxmox", () => {
   return {
     getProxmoxClient: () => ({
       cluster: {
+        nextid: {
+          $get: async ({ vmid }: { vmid: number }) => {
+            if (fake.vms.has(vmid) || fake.outsidePool.has(vmid)) {
+              throw new Error(`vmid: VM ${vmid} already exists`)
+            }
+            return vmid
+          },
+        },
         resources: {
           $get: async () => {
             if (fake.proxmoxDown) throw new Error("Proxmox is down")
@@ -186,8 +207,12 @@ vi.mock("@/lib/proxmox", () => {
         }),
       },
     }),
+    isProxmoxAlreadyExistsError: (error: unknown) =>
+      error instanceof Error && /already exists/.test(error.message),
     isProxmoxNotFoundError: (error: unknown) =>
       error instanceof fake.NotFoundError,
+    isProxmoxPermissionError: (error: unknown) =>
+      error instanceof fake.ForbiddenError,
   }
 })
 
@@ -353,6 +378,7 @@ describe.skipIf(!TEST_DATABASE_URL)("template builds against Postgres", () => {
     fake.failTask = null
     fake.jobStates = new Map()
     fake.listedAsVm = new Map()
+    fake.outsidePool = new Set()
     fake.proxmoxDown = false
     fake.queued = []
     fake.queueDown = false
@@ -533,6 +559,31 @@ describe.skipIf(!TEST_DATABASE_URL)("template builds against Postgres", () => {
       fake.jobStates.set(buildId, "completed")
 
       await expect(admin.delete({ id })).resolves.toEqual({ id })
+    })
+  })
+
+  it("refuses VMIDs held by a VM outside the pool, naming the pool", async () => {
+    await rolledBack(async (tx) => {
+      const { id } = await seed(tx)
+      const admin = templates("admin", tx)
+
+      fake.outsidePool.add(vmid)
+      await expect(admin.build.start(buildInput(id))).rejects.toThrow(
+        /VMID \d+ is taken by a VM HHN Cloud cannot access, most likely one outside pool cloud/,
+      )
+      expect(fake.queued).toHaveLength(0)
+    })
+
+    await rolledBack(async (tx) => {
+      fake.vms = new Map([[vmid, true]])
+      const { id } = await seed(tx, { status: "active" })
+      const admin = templates("admin", tx)
+
+      fake.outsidePool.add(vmid + 1)
+      await expect(
+        admin.build.start(buildInput(id, { targetVmid: vmid + 1 })),
+      ).rejects.toThrow(/outside pool cloud/)
+      expect(fake.queued).toHaveLength(0)
     })
   })
 
