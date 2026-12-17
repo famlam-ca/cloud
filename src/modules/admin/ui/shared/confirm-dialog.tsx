@@ -73,8 +73,9 @@ export function ConfirmDialog({
             {confirmText ? (
               <Field>
                 <FieldLabel htmlFor={inputId}>
-                  Type <span className="font-mono">{confirmText}</span> to
-                  confirm
+                  Type{" "}
+                  <span className="font-mono normal-case">{confirmText}</span>{" "}
+                  to confirm
                 </FieldLabel>
                 <Input
                   autoComplete="off"
