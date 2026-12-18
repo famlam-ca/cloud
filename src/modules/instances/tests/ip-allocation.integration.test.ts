@@ -20,16 +20,19 @@ import {
 } from "vite-plus/test"
 
 import type * as InstanceRouterModule from "@/modules/instances/api/routers/instance"
+import type * as DeleteInstanceQueueModule from "@/modules/instances/queues/delete-instance-queue"
 import type * as InitModule from "@/server/api/init"
 import type * as DbModule from "@/server/db"
 import type * as SchemaModule from "@/server/db/schema"
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL
 
-type Processor = (job: { data: { instanceId: string } }) => Promise<unknown>
+type Processor = (job: { data: unknown }) => Promise<unknown>
 
 const fake = vi.hoisted(() => ({
   destroyed: [] as number[],
+  /** Allocations a queued deletion without a row still has to release. */
+  heldAllocations: new Set<string>(),
   /** Every change to a set, in order. */
   ipsetCalls: [] as string[],
   /** Proxmox address sets, by name; a VM's are prefixed with its VMID. */
@@ -59,6 +62,7 @@ vi.mock("@/env", () => ({
 }))
 vi.mock("bullmq", () => ({
   createNodeRedisClient: () => ({}),
+  Queue: class {},
   Worker: class {
     constructor(_name: string, processor: Processor) {
       fake.processor = processor
@@ -131,7 +135,7 @@ vi.mock("@/lib/proxmox", () => ({
           return {
             $: (cidr: string) => ({
               $delete: async () => {
-                fake.ipsetCalls.push(`remove ${cidr}`)
+                fake.ipsetCalls.push(`${key}: remove ${cidr}`)
                 fake.ipsets.set(
                   key,
                   entries().filter((c) => c !== cidr),
@@ -140,7 +144,7 @@ vi.mock("@/lib/proxmox", () => ({
             }),
             $get: async () => entries().map((cidr) => ({ cidr })),
             $post: async ({ cidr }: { cidr: string }) => {
-              fake.ipsetCalls.push(`add ${cidr}`)
+              fake.ipsetCalls.push(`${key}: add ${cidr}`)
               entries().push(toNetwork(cidr))
             },
           }
@@ -214,9 +218,14 @@ vi.mock("@/modules/platform-settings/services/platform-setting", () => ({
     key === "instances.creationEnabled" ? true : 0,
 }))
 vi.mock("@/modules/instances/queues/backup-queue", () => ({}))
-vi.mock("@/modules/instances/queues/delete-instance-queue", () => ({
-  DELETE_INSTANCE_QUEUE_KEY: "delete",
-}))
+vi.mock(
+  "@/modules/instances/queues/delete-instance-queue",
+  async (importOriginal) => ({
+    ...(await importOriginal<typeof DeleteInstanceQueueModule>()),
+    isHeldByDetachedDeletion: async (id: string) =>
+      fake.heldAllocations.has(id),
+  }),
+)
 vi.mock("@/modules/instances/queues/firewall-sync-queue", () => ({}))
 vi.mock("@/modules/instances/queues/power-action-queue", () => ({}))
 vi.mock("@/modules/instances/queues/provision-queue", () => ({
@@ -332,6 +341,7 @@ describe.skipIf(!TEST_DATABASE_URL)("instance IP addresses", () => {
     )
     await db.execute(sql`delete from instance where organization_id = ${org}`)
     fake.destroyed = []
+    fake.heldAllocations.clear()
     fake.ipsetCalls = []
     fake.ipsets.clear()
     fake.outsidePool.clear()
@@ -438,6 +448,100 @@ describe.skipIf(!TEST_DATABASE_URL)("instance IP addresses", () => {
     expect(await ipOf(newer.instanceId)).toBe(secondIp)
   })
 
+  describe("after the organization is deleted", () => {
+    /** Drops the row like deleting the organization does. */
+    async function detach(instanceId: string) {
+      const [allocation] = await db
+        .select({ id: schema.ipAllocationTable.id })
+        .from(schema.ipAllocationTable)
+        .where(eq(schema.ipAllocationTable.instanceId, instanceId))
+      const data = {
+        detached: {
+          hostname: "detached",
+          ipAllocationIds: [allocation.id],
+          organizationId: org,
+          pveVmid: await vmidOf(instanceId),
+        },
+        instanceId,
+      }
+      await db.execute(sql`delete from instance where id = ${instanceId}`)
+      return { allocationId: allocation.id, data }
+    }
+
+    async function allocationCount() {
+      return db.$count(
+        schema.ipAllocationTable,
+        eq(schema.ipAllocationTable.networkId, networkId),
+      )
+    }
+
+    it("still destroys the VM and frees its address", async () => {
+      const { instanceId } = await create("detached-01")
+      const { data } = await detach(instanceId)
+      fake.vms.add(data.detached.pveVmid)
+      fake.ipsets.set(`org_${org}`, [firstIp])
+
+      await fake.processor!({ data })
+
+      expect(fake.destroyed).toEqual([data.detached.pveVmid])
+      expect(await allocationCount()).toBe(0)
+      expect(fake.reservations.size).toBe(0)
+      expect(fake.ipsets.get(`org_${org}`)).toEqual([])
+    })
+
+    it("leaves an address alone that someone else got since", async () => {
+      const { instanceId } = await create("detached-02")
+      const { allocationId, data } = await detach(instanceId)
+      await db.execute(
+        sql`delete from ip_allocation where id = ${allocationId}`,
+      )
+      fake.reservations.clear()
+      const next = await create("next-03")
+      expect(await ipOf(next.instanceId)).toBe(firstIp)
+
+      await fake.processor!({ data })
+
+      expect(await ipOf(next.instanceId)).toBe(firstIp)
+      expect(fake.reservations.has(firstIp)).toBe(true)
+    })
+
+    it("lets admins release the address only once no deletion holds it", async () => {
+      const { adminAllocationRouter } =
+        await import("@/modules/admin/api/routers/allocation")
+      const { createCallerFactory } = await import("@/server/api/init")
+      const admin = createCallerFactory(adminAllocationRouter)({
+        db,
+        headers: new Headers(),
+        session: {
+          session: { activeOrganizationId: null, userId: user },
+          user: {
+            email: `${user}@example.test`,
+            id: user,
+            image: null,
+            name: user,
+            role: "admin",
+          },
+        },
+      } as never)
+      const { instanceId } = await create("detached-03")
+      const { allocationId } = await detach(instanceId)
+
+      fake.heldAllocations.add(allocationId)
+      await expect(admin.release({ id: allocationId })).rejects.toMatchObject({
+        code: "CONFLICT",
+      })
+      expect(fake.reservations.has(firstIp)).toBe(true)
+
+      fake.heldAllocations.clear()
+      await expect(admin.release({ id: allocationId })).resolves.toEqual({
+        ipAddress: firstIp,
+      })
+      await db.execute(
+        sql`delete from activity where reference_id = ${allocationId}`,
+      )
+    })
+  })
+
   describe("firewall address sets", () => {
     const orgSet = `org_${org}`
 
@@ -485,20 +589,27 @@ describe.skipIf(!TEST_DATABASE_URL)("instance IP addresses", () => {
       fake.ipsets.set(orgSet, ["192.168.80.0/24"])
       fake.ipsets.set(filter, ["192.168.80.0/24"])
 
-      expect(await reconcile()).toEqual({ failed: 0, synced: 2 })
+      // It covers every instance in the database, so look at this one's sets.
+      const ownCalls = () =>
+        fake.ipsetCalls.filter(
+          (call) =>
+            call.startsWith(`${orgSet}:`) || call.startsWith(`${filter}:`),
+        )
+
+      expect((await reconcile()).failed).toBe(0)
 
       expect(fake.ipsets.get(orgSet)).toEqual([firstIp])
       expect(fake.ipsets.get(filter)).toEqual([firstIp])
-      expect(fake.ipsetCalls).toEqual([
-        `add ${firstIp}`,
-        "remove 192.168.80.0/24",
-        `add ${firstIp}`,
-        "remove 192.168.80.0/24",
+      expect(ownCalls()).toEqual([
+        `${filter}: add ${firstIp}`,
+        `${filter}: remove 192.168.80.0/24`,
+        `${orgSet}: add ${firstIp}`,
+        `${orgSet}: remove 192.168.80.0/24`,
       ])
 
       fake.ipsetCalls = []
       await reconcile()
-      expect(fake.ipsetCalls).toEqual([])
+      expect(ownCalls()).toEqual([])
     })
 
     it("leaves out another organization's addresses", async () => {

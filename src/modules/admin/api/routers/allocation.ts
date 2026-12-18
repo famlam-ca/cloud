@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm"
 import * as z from "zod"
 
 import { logActivity } from "@/modules/activity/services/activity"
+import { isHeldByDetachedDeletion } from "@/modules/instances/queues/delete-instance-queue"
 import { releaseIpAddress } from "@/modules/networking/services/network"
 import { adminProcedure, createTRPCRouter } from "@/server/api/init"
 import { instanceStatusEnum, ipAllocationTable } from "@/server/db/schema"
@@ -136,6 +137,18 @@ export const adminAllocationRouter = createTRPCRouter({
         throw new TRPCError({
           code: "CONFLICT",
           message: `${allocation.ipAddress} still belongs to ${allocation.instance?.hostname}. Delete the instance instead.`,
+        })
+      }
+
+      // Without its organization an instance has no row, but until the delete
+      // job ran its VM still uses the address.
+      if (
+        !allocation.instance &&
+        (await isHeldByDetachedDeletion(allocation.id))
+      ) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: `${allocation.ipAddress} belongs to an instance that is still being deleted. It is released when its job in the instance deletion queue finishes.`,
         })
       }
 

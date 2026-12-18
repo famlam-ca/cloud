@@ -33,6 +33,12 @@ const { setActiveOrganization } = vi.hoisted(() => ({
   setActiveOrganization: vi.fn(async () => ({})),
 }))
 vi.mock("@/server/auth", () => ({ auth: { api: { setActiveOrganization } } }))
+const { detachDeleteInstanceJob } = vi.hoisted(() => ({
+  detachDeleteInstanceJob: vi.fn(async () => {}),
+}))
+vi.mock("@/modules/instances/queues/delete-instance-queue", () => ({
+  detachDeleteInstanceJob,
+}))
 vi.mock("@/lib/redis", () => ({
   getRedisClient: () => ({ del: async () => 0 }),
 }))
@@ -46,6 +52,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
     const orgA = `set-org-a-${run}`
     const orgB = `set-org-b-${run}`
     const orgC = `set-org-c-${run}`
+    const vmidBase = 800000 + Math.floor(Math.random() * 90000)
     const userId = (person: Person) => `set-${person}-${run}`
     const memberId = (person: Person, organizationId: string) =>
       `m-${userId(person)}-${organizationId}`
@@ -85,6 +92,22 @@ describe.skipIf(!TEST_DATABASE_URL)(
       )
     }
 
+    /** An instance of org A whose deletion was requested. */
+    async function makeDeletedInstance(
+      name: string,
+      n: number,
+      status: string,
+    ) {
+      await db.execute(sql`
+        insert into instance (id, hostname, organization_id, network_id, operating_system_id,
+          resource_plan_id, cores, memory, disk, pve_node, pve_vmid, status, deleted_at)
+        values (${`${name}-${run}`}, ${name}, ${orgA}, ${`net-${run}`}, ${`os-${run}`},
+          ${`plan-${run}`}, 1, 512, 10, 'node', ${vmidBase + n}, ${status}, now())`)
+      await db.execute(sql`
+        insert into ip_allocation (id, instance_id, network_id, gateway, ip_address)
+        values (${`ip-${name}-${run}`}, ${`${name}-${run}`}, ${`net-${run}`}, '10.0.0.1', ${`10.0.0.${n + 1}`})`)
+    }
+
     async function override(
       person: Person,
       permission: string,
@@ -110,6 +133,18 @@ describe.skipIf(!TEST_DATABASE_URL)(
       await db.execute(
         sql`insert into organization (id, name, slug) values (${orgA}, 'A', ${orgA}), (${orgB}, 'B', ${orgB}), (${orgC}, 'C', ${orgC})`,
       )
+      await db.execute(sql`insert into network (id, name, network, gateway, vlan_id, dns_servers)
+        values (${`net-${run}`}, 'n', '10.0.0.0', '10.0.0.1', 1, '{1.1.1.1}')`)
+      await db.execute(sql`insert into operating_system_category (id, name, slug)
+        values (${`cat-${run}`}, ${`Linux ${run}`}, ${`linux-${run}`})`)
+      await db.execute(sql`insert into operating_system_family (id, category_id, name, slug)
+        values (${`fam-${run}`}, ${`cat-${run}`}, 'Ubuntu', ${`ubuntu-${run}`})`)
+      await db.execute(sql`insert into operating_system_release (id, family_id, version)
+        values (${`rel-${run}`}, ${`fam-${run}`}, '24.04')`)
+      await db.execute(sql`insert into operating_system (id, name, slug, pve_vmid, release_id, status)
+        values (${`os-${run}`}, 'os', ${`os-${run}`}, ${vmidBase}, ${`rel-${run}`}, 'active')`)
+      await db.execute(sql`insert into resource_plan (id, name, slug, description, cores, memory, disk, status)
+        values (${`plan-${run}`}, 'p', ${`plan-${run}`}, 'd', 1, 512, 10, 'active')`)
       for (const person of ["owner", "admin", "member", "outsider"] as const) {
         await makeUser(person)
       }
@@ -132,6 +167,25 @@ describe.skipIf(!TEST_DATABASE_URL)(
       )
       await db.execute(
         sql`delete from "user" where email like ${`%-${run}@example.test`}`,
+      )
+      await db.execute(
+        sql`delete from ip_allocation where network_id = ${`net-${run}`}`,
+      )
+      await db.execute(sql`delete from network where id = ${`net-${run}`}`)
+      await db.execute(
+        sql`delete from operating_system where id = ${`os-${run}`}`,
+      )
+      await db.execute(
+        sql`delete from operating_system_release where id = ${`rel-${run}`}`,
+      )
+      await db.execute(
+        sql`delete from operating_system_family where id = ${`fam-${run}`}`,
+      )
+      await db.execute(
+        sql`delete from operating_system_category where id = ${`cat-${run}`}`,
+      )
+      await db.execute(
+        sql`delete from resource_plan where id = ${`plan-${run}`}`,
       )
     })
 
@@ -292,10 +346,37 @@ describe.skipIf(!TEST_DATABASE_URL)(
         )
         setActiveOrganization.mockClear()
 
+        await makeDeletedInstance("pending", 1, "pending_deletion")
+        await makeDeletedInstance("failed", 2, "failed")
+        await makeDeletedInstance("done", 3, "deleted")
+
+        // Nothing is deleted while the cleanup can't be queued.
+        detachDeleteInstanceJob.mockRejectedValueOnce(new Error("Redis down"))
+        await expect(org("owner").delete({ id: orgA })).rejects.toThrow()
+        await expect(org("owner").get()).resolves.toMatchObject({ id: orgA })
+        detachDeleteInstanceJob.mockClear()
+
         await expect(org("owner").delete({ id: orgA })).resolves.toEqual({
           id: orgA,
           name: "A",
         })
+
+        // Instances still being deleted keep a job that can finish alone.
+        expect(detachDeleteInstanceJob).toHaveBeenCalledTimes(2)
+        for (const [name, n] of [
+          ["pending", 1],
+          ["failed", 2],
+        ] as const) {
+          expect(detachDeleteInstanceJob).toHaveBeenCalledWith({
+            detached: {
+              hostname: name,
+              ipAllocationIds: [`ip-${name}-${run}`],
+              organizationId: orgA,
+              pveVmid: vmidBase + n,
+            },
+            instanceId: `${name}-${run}`,
+          })
+        }
 
         // The caller's session moves to their default straight away.
         expect(setActiveOrganization).toHaveBeenCalledWith(

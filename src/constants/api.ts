@@ -1,5 +1,5 @@
 /** Semver of the public REST API. */
-export const API_VERSION = "3.0.1"
+export const API_VERSION = "3.0.2"
 
 export const API_MAJOR_VERSION = API_VERSION.slice(0, API_VERSION.indexOf("."))
 

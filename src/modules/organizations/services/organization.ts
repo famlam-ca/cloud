@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server"
 import { and, eq, isNotNull, isNull } from "drizzle-orm"
 
 import { purgeApiKeys } from "@/modules/api-keys/services/api-key-storage"
+import { detachDeleteInstanceJob } from "@/modules/instances/queues/delete-instance-queue"
 import { addSecurityGroupSyncJob } from "@/modules/security-groups/queues/security-group-sync-queue"
 import {
   apikey as apikeyTable,
@@ -128,6 +129,31 @@ export async function deleteOrganization(
     throw new TRPCError({
       code: "CONFLICT",
       message: `${blockers.strandedMembers.map((m) => m.name).join(", ")} would be left without an organization.`,
+    })
+  }
+
+  // Their rows go with the organization, but their VMs and addresses are only
+  // cleaned up by the delete job. Done first, so nothing is deleted when the
+  // queue is unreachable.
+  const pendingInstances = await db.query.instanceTable.findMany({
+    columns: { hostname: true, id: true, pveVmid: true },
+    where: (i, { and, eq, isNotNull, ne }) =>
+      and(
+        eq(i.organizationId, org.id),
+        isNotNull(i.deletedAt),
+        ne(i.status, "deleted"),
+      ),
+    with: { ipAllocations: { columns: { id: true } } },
+  })
+  for (const instance of pendingInstances) {
+    await detachDeleteInstanceJob({
+      detached: {
+        hostname: instance.hostname,
+        ipAllocationIds: instance.ipAllocations.map((a) => a.id),
+        organizationId: org.id,
+        pveVmid: instance.pveVmid,
+      },
+      instanceId: instance.id,
     })
   }
 
