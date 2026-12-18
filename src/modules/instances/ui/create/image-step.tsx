@@ -21,8 +21,10 @@ import {
   FieldTitle,
 } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { api } from "@/lib/api/client"
+import { releaseLabel } from "@/modules/catalog/helpers/display"
 import {
   getCategoryIcon,
   getFamilyIcon,
@@ -131,23 +133,22 @@ export function ImageStep({
                       <FamilyIcon className="size-4" />
                       {family?.name}
                     </h3>
-                    <div className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @4xl:grid-cols-3">
                       {list.map((os) => {
                         const id = `os-${os.slug}`
                         return (
                           <FieldLabel htmlFor={id} key={os.id}>
                             <Field orientation="horizontal">
                               <FamilyIcon className="size-9 shrink-0" />
-                              <FieldContent>
-                                <FieldTitle className="flex-wrap">
+                              <FieldContent className="min-w-0">
+                                <FieldTitle className="flex-wrap wrap-anywhere">
                                   {os.name}
                                   {os.release.isLts && (
                                     <Badge variant="secondary">LTS</Badge>
                                   )}
                                 </FieldTitle>
                                 <FieldDescription className="truncate capitalize">
-                                  {os.release.codename ??
-                                    `Version ${os.release.version}`}
+                                  {releaseLabel(os.release)}
                                 </FieldDescription>
                               </FieldContent>
                               <RadioGroupItem
@@ -168,6 +169,23 @@ export function ImageStep({
           </>
         )}
       />
+    </div>
+  )
+}
+
+/** Shaped like the image step: category tabs, a family heading and cards. */
+export function ImageStepSkeleton() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-6">
+      <Skeleton className="h-10 w-64 max-sm:w-full" />
+      <section className="flex flex-col gap-3">
+        <Skeleton className="h-5 w-28" />
+        <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @4xl:grid-cols-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton className="h-18.5 rounded-lg" key={i} />
+          ))}
+        </div>
+      </section>
     </div>
   )
 }

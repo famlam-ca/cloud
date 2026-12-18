@@ -7,6 +7,20 @@ export function formatMemory(mib: number) {
   return `${Number.isInteger(gib) ? gib : gib.toFixed(1)} GB`
 }
 
+/**
+ * How a release is named to users: its codename, else its version. Numeric
+ * versions read as "Version 24.04"; others ("rolling") stand on their own.
+ */
+export function releaseLabel(release: {
+  codename: string | null
+  version: string
+}) {
+  if (release.codename) return release.codename
+  return /^\d/.test(release.version)
+    ? `Version ${release.version}`
+    : release.version
+}
+
 export function getOperatingSystemStatusColor(
   status: OperatingSystem["status"],
 ) {

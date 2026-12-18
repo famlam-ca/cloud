@@ -21,6 +21,7 @@ export default async function Page({
   await requireAllOrgPermissions(["instance:create", "sshKey:read"])
 
   await Promise.all([
+    api.access.forOrg.prefetch(),
     api.instance.list.prefetchInfinite({ limit: DEFAULT_PAGE_SIZE }),
     api.sshKey.list.prefetch(),
     api.operatingSystem.category.list.prefetch(),

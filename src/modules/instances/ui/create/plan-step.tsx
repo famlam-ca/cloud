@@ -1,6 +1,7 @@
 "use client"
 
 import { IconStack2 } from "@tabler/icons-react"
+import { cn } from "cn"
 import { type Control, Controller } from "react-hook-form"
 
 import {
@@ -19,6 +20,7 @@ import {
   FieldTitle,
 } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Skeleton } from "@/components/ui/skeleton"
 import { api } from "@/lib/api/client"
 import { formatMemory } from "@/modules/catalog/helpers/display"
 import type { ResourcePlan } from "@/modules/catalog/schemas/resource-plan"
@@ -26,7 +28,13 @@ import { getPlanIcon } from "@/modules/catalog/ui/catalog-icon"
 
 import type { CreateInstanceValues } from "./steps"
 
-export function PlanSpecs({ plan }: { plan: ResourcePlan | undefined }) {
+export function PlanSpecs({
+  className,
+  plan,
+}: {
+  className?: string
+  plan: ResourcePlan | undefined
+}) {
   const specs = [
     { label: plan?.cores === 1 ? "vCPU" : "vCPUs", value: plan?.cores },
     { label: "Memory", value: plan && formatMemory(plan.memory) },
@@ -34,7 +42,12 @@ export function PlanSpecs({ plan }: { plan: ResourcePlan | undefined }) {
   ]
 
   return (
-    <dl className="grid grid-cols-3 divide-x rounded-lg bg-muted/50">
+    <dl
+      className={cn(
+        "grid grid-cols-3 divide-x rounded-lg bg-muted/50",
+        className,
+      )}
+    >
       {specs.map((spec) => (
         <div className="flex flex-col gap-0.5 px-3 py-2" key={spec.label}>
           <dt className="text-xs text-muted-foreground">{spec.label}</dt>
@@ -85,7 +98,7 @@ export function PlanStep({
         <>
           <RadioGroup
             aria-label="Resource plan"
-            className="grid gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3"
+            className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3"
             name={field.name}
             onValueChange={field.onChange}
             value={field.value}
@@ -101,8 +114,10 @@ export function PlanStep({
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                         <Icon className="size-4.5" />
                       </span>
-                      <FieldContent>
-                        <FieldTitle>{plan.name}</FieldTitle>
+                      <FieldContent className="min-w-0">
+                        <FieldTitle className="wrap-anywhere">
+                          {plan.name}
+                        </FieldTitle>
                         <FieldDescription>{plan.description}</FieldDescription>
                       </FieldContent>
                       <RadioGroupItem
@@ -121,5 +136,19 @@ export function PlanStep({
         </>
       )}
     />
+  )
+}
+
+/** Shaped like the plan step's grid of plan cards. */
+export function PlanStepSkeleton() {
+  return (
+    <div
+      aria-busy="true"
+      className="grid grid-cols-1 gap-3 @2xl:grid-cols-2 @5xl:grid-cols-3"
+    >
+      {Array.from({ length: 3 }, (_, i) => (
+        <Skeleton className="h-38 rounded-lg" key={i} />
+      ))}
+    </div>
   )
 }
