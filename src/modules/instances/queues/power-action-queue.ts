@@ -32,17 +32,24 @@ export const addPowerActionSchema = z.object({
   instanceId: z.uuid(),
 })
 
+/**
+ * Queues a power action. A repeat of the same action is ignored while the first
+ * is still queued or running. No static job id: finished jobs are kept for a
+ * while, and BullMQ would ignore every later request with the same id.
+ */
 export async function addPowerActionJob(
   data: z.infer<typeof addPowerActionSchema>,
 ): Promise<{ jobId: Job["id"] }> {
   const parsed = addPowerActionSchema.parse(data)
 
-  const jobId = `power-action-${parsed.action}-${parsed.instanceId}-job`
-
   const powerActionJob = await getPowerActionQueue().add(
     POWER_ACTION_QUEUE_KEY,
     parsed,
-    { deduplication: { id: jobId }, jobId },
+    {
+      deduplication: {
+        id: `power-action-${parsed.action}-${parsed.instanceId}`,
+      },
+    },
   )
 
   return { jobId: powerActionJob.id }
