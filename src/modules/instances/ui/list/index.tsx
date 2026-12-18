@@ -1,16 +1,12 @@
 "use client"
 
-import {
-  IconCirclePlus,
-  IconFilterOff,
-  IconSearch,
-  IconServer2,
-  IconX,
-} from "@tabler/icons-react"
-import Link from "next/link"
+import { IconFilterOff, IconServer2 } from "@tabler/icons-react"
 import * as React from "react"
 
-import { PageBody, PageHeader } from "@/components/page-header"
+import { ActionError } from "@/components/action-error"
+import { PageBody } from "@/components/page-header"
+import { PendingLabel } from "@/components/pending-label"
+import { QueryBoundary } from "@/components/query-error"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
@@ -21,24 +17,9 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty"
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Spinner } from "@/components/ui/spinner"
 import { DEFAULT_PAGE_SIZE } from "@/constants/app"
 import { plural } from "@/helpers/plural"
 import { api } from "@/lib/api/client"
-import { organizationPath } from "@/lib/organization-path"
 import {
   getInstanceStatusGroup,
   isTransitionalStatus,
@@ -46,32 +27,23 @@ import {
 import type { InstanceListItem } from "@/modules/instances/schemas/instance"
 
 import { InstanceCards } from "./cards"
-import type { StatusFilterValue } from "./status-filter"
-import { StatusFilter } from "./status-filter"
+import {
+  CreateInstanceButton,
+  InstanceListHeader,
+  useCanCreateInstance,
+} from "./header"
+import { InstanceListBodySkeleton } from "./skeleton"
+import { SORTS, type SortKey } from "./sort"
+import {
+  STATUS_FILTER_LABELS,
+  StatusFilter,
+  type StatusFilterValue,
+} from "./status-filter"
 import { InstanceTable } from "./table"
+import { InstanceToolbar } from "./toolbar"
 
 /** How often to refresh while something is starting, stopping, etc. */
 const TRANSITION_POLL_MS = 4000
-
-const SORTS = {
-  name: {
-    compare: (a: InstanceListItem, b: InstanceListItem) =>
-      a.hostname.localeCompare(b.hostname, undefined, { numeric: true }),
-    label: "Name (A–Z)",
-  },
-  newest: {
-    compare: (a: InstanceListItem, b: InstanceListItem) =>
-      (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0),
-    label: "Newest first",
-  },
-  oldest: {
-    compare: (a: InstanceListItem, b: InstanceListItem) =>
-      (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0),
-    label: "Oldest first",
-  },
-} as const
-
-type SortKey = keyof typeof SORTS
 
 function matchesSearch(instance: InstanceListItem, query: string) {
   if (!query) return true
@@ -83,7 +55,104 @@ function matchesSearch(instance: InstanceListItem, query: string) {
   ].some((value) => value?.toLowerCase().includes(query))
 }
 
-export function InstanceList({ slug }: { slug: string }) {
+/** How many instances are shown, honest about ones not loaded yet. */
+function countLabel({
+  isFiltering,
+  isPartial,
+  total,
+  visible,
+}: {
+  isFiltering: boolean
+  isPartial: boolean
+  total: number
+  visible: number
+}) {
+  if (isFiltering && visible === 0) return "No matches"
+  if (isFiltering) return `${visible} of ${total}${isPartial ? " loaded" : ""}`
+  return `${plural(total, "instance")}${isPartial ? " loaded" : ""}`
+}
+
+/** First use: nothing has been created, or nothing the user may see. */
+function NoInstances({ slug }: { slug: string }) {
+  const { canCreate } = useCanCreateInstance()
+
+  return (
+    <Empty className="border border-dashed bg-card/60 py-20">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <IconServer2 />
+        </EmptyMedia>
+        <EmptyTitle>No instances yet</EmptyTitle>
+        <EmptyDescription>
+          {canCreate
+            ? "Spin up your first virtual machine. Pick an image and a plan, and it's running in about a minute."
+            : "There are no instances you can see in this organization. Ask an admin to create one or give you access."}
+        </EmptyDescription>
+      </EmptyHeader>
+      {canCreate && (
+        <EmptyContent>
+          <CreateInstanceButton label="Create instance" slug={slug} />
+        </EmptyContent>
+      )}
+    </Empty>
+  )
+}
+
+/** Instances exist, but none match the search and status filter. */
+function NoMatches({
+  isPartial,
+  onClear,
+  search,
+  status,
+}: {
+  isPartial: boolean
+  onClear: () => void
+  search: string
+  status: StatusFilterValue
+}) {
+  const kind =
+    status === "all"
+      ? "instances"
+      : `${STATUS_FILTER_LABELS[status].toLowerCase()} instances`
+
+  return (
+    <Empty className="py-14">
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <IconFilterOff />
+        </EmptyMedia>
+        <EmptyTitle className="wrap-anywhere">
+          No {kind}
+          {search && (
+            <>
+              {" "}
+              match{" "}
+              <span className="tracking-normal normal-case">“{search}”</span>
+            </>
+          )}
+        </EmptyTitle>
+        <EmptyDescription>
+          {isPartial
+            ? "Only the instances loaded so far were checked. Load more below to check the rest."
+            : search
+              ? "Search looks at names, IDs, IP addresses and images."
+              : "None of your instances has this status right now."}
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button onClick={onClear} variant="outline">
+          {search
+            ? status === "all"
+              ? "Clear search"
+              : "Clear search and filter"
+            : "Show all instances"}
+        </Button>
+      </EmptyContent>
+    </Empty>
+  )
+}
+
+function InstanceListBody({ slug }: { slug: string }) {
   const [data, query] = api.instance.list.useSuspenseInfiniteQuery(
     { limit: DEFAULT_PAGE_SIZE },
     {
@@ -97,11 +166,6 @@ export function InstanceList({ slug }: { slug: string }) {
           : false,
     },
   )
-
-  const [orgAccess] = api.access.forOrg.useSuspenseQuery()
-  const canCreate =
-    orgAccess.permissions.includes("instance:create") &&
-    orgAccess.permissions.includes("sshKey:read")
 
   const [search, setSearch] = React.useState("")
   const [status, setStatus] = React.useState<StatusFilterValue>("all")
@@ -147,122 +211,64 @@ export function InstanceList({ slug }: { slug: string }) {
     setStatus("all")
   }
 
-  const newInstanceButton = canCreate && (
-    <Button
-      nativeButton={false}
-      render={<Link href={organizationPath(slug, "instances/create")} />}
-    >
-      <IconCirclePlus /> New instance
-    </Button>
-  )
+  const { hasNextPage } = query
 
-  const header = (
-    <PageHeader
-      actions={newInstanceButton}
-      description="Your virtual machines, their status and how to reach them."
-      title="Instances"
-    />
-  )
-
-  if (instances.length === 0) {
-    return (
-      <PageBody>
-        {header}
-        <Empty className="border border-dashed bg-card/60 py-20">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <IconServer2 />
-            </EmptyMedia>
-            <EmptyTitle>No instances yet</EmptyTitle>
-            <EmptyDescription>
-              {canCreate
-                ? "Spin up your first virtual machine. Pick an image and a plan, and it's running in about a minute."
-                : "There are no instances you can see in this organization. Ask an admin to create one or give you access."}
-            </EmptyDescription>
-          </EmptyHeader>
-          {newInstanceButton && (
-            <EmptyContent>{newInstanceButton}</EmptyContent>
-          )}
-        </Empty>
-      </PageBody>
-    )
-  }
+  if (instances.length === 0) return <NoInstances slug={slug} />
 
   return (
-    <PageBody>
-      {header}
-
-      <StatusFilter counts={counts} onChange={setStatus} value={status} />
+    <>
+      <StatusFilter
+        counts={counts}
+        isPartial={hasNextPage}
+        onChange={setStatus}
+        value={status}
+      />
 
       <Card className="gap-0 py-0" size="sm">
-        <div className="flex flex-col gap-2 border-b p-4 sm:flex-row sm:items-center">
-          <InputGroup className="sm:max-w-xs">
-            <InputGroupAddon>
-              <IconSearch />
-            </InputGroupAddon>
-            <InputGroupInput
-              aria-label="Search instances"
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, IP or image…"
-              value={search}
-            />
-            {search && (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  aria-label="Clear search"
-                  onClick={() => setSearch("")}
-                  size="icon-xs"
+        <InstanceToolbar
+          count={countLabel({
+            isFiltering,
+            isPartial: hasNextPage,
+            total: instances.length,
+            visible: visible.length,
+          })}
+          onSearchChange={setSearch}
+          onSortChange={setSort}
+          search={search}
+          sort={sort}
+        />
+
+        {query.isRefetchError && query.error && (
+          <div className="border-b p-4">
+            <ActionError
+              error={query.error}
+              note="What you see here may be out of date."
+              title="Couldn't refresh the instances"
+            >
+              <Button
+                disabled={query.isRefetching}
+                onClick={() => void query.refetch()}
+                size="sm"
+                variant="outline"
+              >
+                <PendingLabel
+                  pending={query.isRefetching}
+                  pendingLabel="Refreshing…"
                 >
-                  <IconX />
-                </InputGroupButton>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
-          <div className="flex items-center gap-2 sm:ml-auto">
-            <p
-              aria-live="polite"
-              className="mr-auto text-sm text-muted-foreground tabular-nums sm:mr-2"
-            >
-              {isFiltering
-                ? `${visible.length} of ${instances.length}`
-                : plural(instances.length, "instance")}
-            </p>
-            <Select
-              onValueChange={(value) => value && setSort(value as SortKey)}
-              value={sort}
-            >
-              <SelectTrigger aria-label="Sort instances" className="w-40">
-                <SelectValue>{SORTS[sort].label}</SelectValue>
-              </SelectTrigger>
-              <SelectContent align="end">
-                {Object.entries(SORTS).map(([key, { label }]) => (
-                  <SelectItem key={key} value={key}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                  Try again
+                </PendingLabel>
+              </Button>
+            </ActionError>
           </div>
-        </div>
+        )}
 
         {visible.length === 0 ? (
-          <Empty className="py-14">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <IconFilterOff />
-              </EmptyMedia>
-              <EmptyTitle>No matching instances</EmptyTitle>
-              <EmptyDescription>
-                Nothing matches your search and filters
-                {query.hasNextPage ? " in the instances loaded so far" : ""}.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
-              <Button onClick={clearFilters} variant="outline">
-                Clear filters
-              </Button>
-            </EmptyContent>
-          </Empty>
+          <NoMatches
+            isPartial={hasNextPage}
+            onClear={clearFilters}
+            search={search.trim()}
+            status={status}
+          />
         ) : (
           <>
             <div className="hidden md:block">
@@ -274,19 +280,45 @@ export function InstanceList({ slug }: { slug: string }) {
           </>
         )}
 
-        {query.hasNextPage && (
-          <div className="flex justify-center border-t p-3">
+        {hasNextPage && (
+          <div className="flex flex-col items-center gap-3 border-t p-3">
+            {query.isFetchNextPageError && query.error && (
+              <ActionError
+                error={query.error}
+                title="Couldn't load more instances"
+              />
+            )}
             <Button
               disabled={query.isFetchingNextPage}
               onClick={() => void query.fetchNextPage()}
               variant="ghost"
             >
-              {query.isFetchingNextPage && <Spinner />}
-              Load more instances
+              <PendingLabel
+                pending={query.isFetchingNextPage}
+                pendingLabel="Loading…"
+              >
+                {query.isFetchNextPageError
+                  ? "Try again"
+                  : "Load more instances"}
+              </PendingLabel>
             </Button>
           </div>
         )}
       </Card>
+    </>
+  )
+}
+
+export function InstanceList({ slug }: { slug: string }) {
+  return (
+    <PageBody>
+      <InstanceListHeader slug={slug} />
+      <QueryBoundary
+        fallback={<InstanceListBodySkeleton />}
+        title="Couldn't load the instances"
+      >
+        <InstanceListBody slug={slug} />
+      </QueryBoundary>
     </PageBody>
   )
 }

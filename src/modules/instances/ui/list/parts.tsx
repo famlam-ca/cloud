@@ -1,13 +1,5 @@
 "use client"
 
-import {
-  IconCopy,
-  IconDatabaseExport,
-  IconDots,
-  IconExternalLink,
-  IconShieldLock,
-  IconTerminal2,
-} from "@tabler/icons-react"
 import { cn } from "cn"
 import { CpuIcon, HardDriveIcon, MemoryStickIcon } from "lucide-react"
 import type { Route } from "next"
@@ -15,37 +7,20 @@ import Link from "next/link"
 import type * as React from "react"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { organizationPath } from "@/lib/organization-path"
 import { formatMemory } from "@/modules/catalog/helpers/display"
 import { getFamilyIcon } from "@/modules/catalog/ui/catalog-icon"
 import {
-  canRequestPowerAction,
   formatInstanceStatus,
   getInstanceStatusAnimation,
   getInstanceStatusBadgeVariant,
   getInstanceStatusColor,
 } from "@/modules/instances/helpers/status"
-import {
-  POWER_ACTION_LABELS,
-  useInstancePowerAction,
-} from "@/modules/instances/hooks/use-instance-power-action"
 import type {
   InstanceListItem,
   InstanceStatusEnum,
 } from "@/modules/instances/schemas/instance"
 import { IPAddress } from "@/modules/instances/ui/shared/ip-address"
-import { POWER_ACTIONS } from "@/modules/instances/ui/shared/power-actions"
 
 export function instanceHref(slug: string, id: string, sub = "") {
   return organizationPath(slug, `instances/${id}${sub}`) as Route
@@ -102,16 +77,16 @@ export function InstanceIdentity({
   slug: string
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex min-w-0 items-center gap-3">
       <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
         <IconSlot
           className="size-5"
           icon={getFamilyIcon(instance.operatingSystem?.release.family)}
         />
       </span>
-      <div>
+      <div className="min-w-0">
         <Link
-          className="block truncate rounded-sm font-medium transition-colors outline-none group-hover/row:text-primary after:absolute after:inset-0 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          className="line-clamp-1 rounded-sm font-medium wrap-anywhere whitespace-normal transition-colors outline-none group-hover/row:text-primary after:absolute after:inset-0 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           href={instanceHref(slug, instance.id)}
         >
           {instance.hostname}
@@ -181,107 +156,5 @@ export function InstanceIp({ ip }: { ip: string | undefined }) {
       ipAddress={ip}
       showGlobe={false}
     />
-  )
-}
-
-export function InstanceRowActions({
-  instance,
-  slug,
-}: {
-  instance: InstanceListItem
-  slug: string
-}) {
-  const { copyToClipboard } = useCopyToClipboard()
-  const power = useInstancePowerAction()
-  const ip = primaryIp(instance)
-
-  const has = (permission: string) => instance.permissions.includes(permission)
-  const canPower = has("instance:power")
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            aria-label={`Actions for ${instance.hostname}`}
-            className="relative z-10"
-            size="icon-sm"
-            variant="ghost"
-          />
-        }
-      >
-        <IconDots />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="truncate">
-            {instance.hostname}
-          </DropdownMenuLabel>
-          <DropdownMenuItem
-            render={<Link href={instanceHref(slug, instance.id)} />}
-          >
-            <IconExternalLink /> Open
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            render={<Link href={instanceHref(slug, instance.id, "/access")} />}
-          >
-            <IconTerminal2 /> Access
-          </DropdownMenuItem>
-          {has("instance:backup") && (
-            <DropdownMenuItem
-              render={
-                <Link href={instanceHref(slug, instance.id, "/backups")} />
-              }
-            >
-              <IconDatabaseExport /> Backups
-            </DropdownMenuItem>
-          )}
-          {has("firewall:read") && (
-            <DropdownMenuItem
-              render={
-                <Link href={instanceHref(slug, instance.id, "/firewall")} />
-              }
-            >
-              <IconShieldLock /> Firewall
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuGroup>
-        {canPower && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Power</DropdownMenuLabel>
-              {POWER_ACTIONS.map(({ action, icon: ActionIcon }) => (
-                <DropdownMenuItem
-                  className={cn(
-                    action === "stop" &&
-                      "text-destructive focus:bg-destructive/10 focus:text-destructive dark:focus:bg-destructive/20 *:[svg]:text-destructive",
-                  )}
-                  disabled={
-                    power.isPending ||
-                    !canRequestPowerAction(instance.status, action)
-                  }
-                  key={action}
-                  onClick={() => power.run(action, instance.id)}
-                >
-                  <ActionIcon /> {POWER_ACTION_LABELS[action].label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuGroup>
-          </>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          {ip && (
-            <DropdownMenuItem onClick={() => copyToClipboard(ip)}>
-              <IconCopy /> Copy IP address
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuItem onClick={() => copyToClipboard(instance.id)}>
-            <IconCopy /> Copy ID
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }

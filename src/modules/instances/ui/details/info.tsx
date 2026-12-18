@@ -11,9 +11,10 @@ import { cn } from "cn"
 import type { Route } from "next"
 import { useRouter } from "next/navigation"
 import * as React from "react"
-import { toast } from "sonner"
 
+import { ActionError } from "@/components/action-error"
 import { PageHeader } from "@/components/page-header"
+import { PendingLabel } from "@/components/pending-label"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -27,6 +28,7 @@ import {
 import {
   ResponsiveDialog,
   ResponsiveDialogAction,
+  ResponsiveDialogBody,
   ResponsiveDialogCancel,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
@@ -36,7 +38,6 @@ import {
   ResponsiveDialogTitle,
 } from "@/components/ui/responsive-dialog"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Spinner } from "@/components/ui/spinner"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { api } from "@/lib/api/client"
 import {
@@ -48,6 +49,7 @@ import {
   isTransitionalStatus,
 } from "@/modules/instances/helpers/status"
 import {
+  type InstancePowerAction,
   POWER_ACTION_LABELS,
   useInstancePowerAction,
 } from "@/modules/instances/hooks/use-instance-power-action"
@@ -55,20 +57,19 @@ import type { Instance } from "@/modules/instances/schemas/instance"
 import { IPAddress } from "@/modules/instances/ui/shared/ip-address"
 import { POWER_ACTIONS } from "@/modules/instances/ui/shared/power-actions"
 
-function InstanceActions({ instance }: { instance: Instance }) {
+function InstanceActions({
+  instance,
+  power,
+}: {
+  instance: Instance
+  power: InstancePowerAction
+}) {
   const router = useRouter()
   const utils = api.useUtils()
   const { copyToClipboard } = useCopyToClipboard()
   const [confirmDelete, setConfirmDelete] = React.useState(false)
-  const power = useInstancePowerAction()
 
   const deleteMutation = api.instance.delete.useMutation({
-    onError(error) {
-      console.error("Error deleting instance:", error)
-      toast.error("Failed to delete instance.", {
-        description: error.message,
-      })
-    },
     onSuccess(data) {
       router.push("../" as Route)
       void utils.instance.get.invalidate({ id: data.instanceId })
@@ -127,7 +128,9 @@ function InstanceActions({ instance }: { instance: Instance }) {
 
       <ResponsiveDialog
         onOpenChange={(open) => {
-          if (!deleteMutation.isPending) setConfirmDelete(open)
+          if (deleteMutation.isPending) return
+          deleteMutation.reset()
+          setConfirmDelete(open)
         }}
         open={confirmDelete}
         variant="alert"
@@ -144,6 +147,14 @@ function InstanceActions({ instance }: { instance: Instance }) {
               data.
             </ResponsiveDialogDescription>
           </ResponsiveDialogHeader>
+          {deleteMutation.error && (
+            <ResponsiveDialogBody>
+              <ActionError
+                error={deleteMutation.error}
+                title="The instance was not deleted"
+              />
+            </ResponsiveDialogBody>
+          )}
           <ResponsiveDialogFooter>
             <ResponsiveDialogCancel disabled={deleteMutation.isPending}>
               Keep instance
@@ -153,8 +164,12 @@ function InstanceActions({ instance }: { instance: Instance }) {
               onClick={() => deleteMutation.mutate({ id: instance.id })}
               variant="destructive"
             >
-              {deleteMutation.isPending && <Spinner />}
-              Delete
+              <PendingLabel
+                pending={deleteMutation.isPending}
+                pendingLabel="Deleting…"
+              >
+                Delete
+              </PendingLabel>
             </ResponsiveDialogAction>
           </ResponsiveDialogFooter>
         </ResponsiveDialogContent>
@@ -165,6 +180,7 @@ function InstanceActions({ instance }: { instance: Instance }) {
 
 export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
   const { copyToClipboard, isCopied } = useCopyToClipboard()
+  const power = useInstancePowerAction()
 
   const { data: instance } = api.instance.get.useQuery(
     { id: instanceId },
@@ -193,50 +209,59 @@ export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
   }
 
   return (
-    <PageHeader
-      actions={<InstanceActions instance={instance} />}
-      description={
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {instance.ipAllocations.map((allocation) => (
-            <IPAddress ipAddress={allocation.ipAddress} key={allocation.id} />
-          ))}
-          <span className="text-sm text-muted-foreground">
-            {instance.cores} vCPU · {(instance.memory / 1024).toFixed(1)} GB RAM
-            · {instance.disk} GB disk
+    <>
+      <PageHeader
+        actions={<InstanceActions instance={instance} power={power} />}
+        description={
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            {instance.ipAllocations.map((allocation) => (
+              <IPAddress ipAddress={allocation.ipAddress} key={allocation.id} />
+            ))}
+            <span className="text-sm text-muted-foreground">
+              {instance.cores} vCPU · {(instance.memory / 1024).toFixed(1)} GB
+              RAM · {instance.disk} GB disk
+            </span>
+          </div>
+        }
+        eyebrow={
+          <span className="inline-flex items-center gap-2">
+            <span
+              className={cn(
+                "size-2 rounded-full",
+                getInstanceStatusColor(instance.status),
+                getInstanceStatusAnimation(instance.status),
+              )}
+            />
+            {formatInstanceStatus(instance.status)}
           </span>
-        </div>
-      }
-      eyebrow={
-        <span className="inline-flex items-center gap-2">
-          <span
-            className={cn(
-              "size-2 rounded-full",
-              getInstanceStatusColor(instance.status),
-              getInstanceStatusAnimation(instance.status),
-            )}
-          />
-          {formatInstanceStatus(instance.status)}
-        </span>
-      }
-      media={
-        <span className="hidden size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">
-          <IconServer2 className="size-6" />
-        </span>
-      }
-      title={
-        <span className="group/hostname inline-flex items-center gap-2">
-          {instance.hostname}
-          <Button
-            aria-label="Copy hostname"
-            className="opacity-0 group-hover/hostname:opacity-100 focus-visible:opacity-100"
-            onClick={() => copyToClipboard(instance.hostname)}
-            size="icon-sm"
-            variant="ghost"
-          >
-            {isCopied ? <IconCheck className="text-primary" /> : <IconCopy />}
-          </Button>
-        </span>
-      }
-    />
+        }
+        media={
+          <span className="hidden size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">
+            <IconServer2 className="size-6" />
+          </span>
+        }
+        title={
+          <span className="group/hostname inline-flex items-center gap-2">
+            {instance.hostname}
+            <Button
+              aria-label="Copy hostname"
+              className="opacity-0 group-hover/hostname:opacity-100 focus-visible:opacity-100"
+              onClick={() => copyToClipboard(instance.hostname)}
+              size="icon-sm"
+              variant="ghost"
+            >
+              {isCopied ? <IconCheck className="text-primary" /> : <IconCopy />}
+            </Button>
+          </span>
+        }
+      />
+      {power.failure && (
+        <ActionError
+          error={power.failure.error}
+          onDismiss={power.clearFailure}
+          title={`Couldn't ${POWER_ACTION_LABELS[power.failure.action].verb} ${instance.hostname}`}
+        />
+      )}
+    </>
   )
 }
