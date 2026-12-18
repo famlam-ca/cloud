@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  IconAlertTriangle,
   IconArrowLeft,
   IconPlayerTrackNext,
   IconRefresh,
@@ -10,10 +11,10 @@ import type { inferRouterOutputs } from "@trpc/server"
 import { formatDate } from "date-fns"
 import Link from "next/link"
 import * as React from "react"
-import { toast } from "sonner"
 
 import { JsonCodeBlock } from "@/components/json-code-block"
 import { QueryError } from "@/components/query-error"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -24,6 +25,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Spinner } from "@/components/ui/spinner"
 import {
   Table,
   TableBody,
@@ -60,6 +62,11 @@ export function QueueJobs({
   const utils = api.useUtils()
   const [state, setState] = React.useState<QueueJobState>(initialState)
   const [selected, setSelected] = React.useState<Job | null>(null)
+  const [actionError, setActionError] = React.useState<{
+    message: string
+    title: string
+  } | null>(null)
+  const activeTabRef = React.useRef<HTMLButtonElement>(null)
 
   const { data: queues } = api.admin.infra.queues.useQuery()
   const info = queues?.find((q) => q.slug === queue)
@@ -69,24 +76,49 @@ export function QueueJobs({
     { refetchInterval: 5000, retry: false },
   )
 
-  const done = (message: string) => async () => {
-    toast.success(message)
+  // The tab list scrolls on narrow screens. Counts change the tab widths, so
+  // line the active tab up again once they arrive.
+  const hasCounts = !!info
+  React.useEffect(() => {
+    activeTabRef.current?.scrollIntoView({ block: "nearest", inline: "center" })
+  }, [hasCounts, state])
+
+  function onMutate() {
+    setActionError(null)
+  }
+  async function onSuccess() {
     setSelected(null)
     await utils.admin.infra.invalidate()
   }
-  const onError = (error: { message: string }) => toast.error(error.message)
   const retry = api.admin.infra.retryJob.useMutation({
-    onError,
-    onSuccess: done("Job retried"),
+    onError: (error) =>
+      setActionError({ message: error.message, title: "Couldn't retry job" }),
+    onMutate,
+    onSuccess,
   })
   const remove = api.admin.infra.removeJob.useMutation({
-    onError,
-    onSuccess: done("Job removed"),
+    onError: (error) =>
+      setActionError({ message: error.message, title: "Couldn't remove job" }),
+    onMutate,
+    onSuccess,
   })
   const promote = api.admin.infra.promoteJob.useMutation({
-    onError,
-    onSuccess: done("Job will run now"),
+    onError: (error) =>
+      setActionError({ message: error.message, title: "Couldn't run job now" }),
+    onMutate,
+    onSuccess,
   })
+  const isBusy = retry.isPending || remove.isPending || promote.isPending
+
+  const actionAlert = actionError ? (
+    <Alert variant="destructive">
+      <IconAlertTriangle />
+      <AlertTitle>{actionError.title}</AlertTitle>
+      <AlertDescription className="wrap-anywhere">
+        {actionError.message}
+      </AlertDescription>
+    </Alert>
+  ) : null
 
   function jobActions(job: Job) {
     return (
@@ -94,31 +126,46 @@ export function QueueJobs({
         {state === "failed" ? (
           <Button
             aria-label="Retry job"
+            disabled={isBusy}
             onClick={() => retry.mutate({ jobId: job.id, queue })}
             size="icon-sm"
             variant="ghost"
           >
-            <IconRefresh />
+            {retry.isPending && retry.variables.jobId === job.id ? (
+              <Spinner />
+            ) : (
+              <IconRefresh />
+            )}
           </Button>
         ) : null}
         {state === "delayed" ? (
           <Button
             aria-label="Run job now"
+            disabled={isBusy}
             onClick={() => promote.mutate({ jobId: job.id, queue })}
             size="icon-sm"
             variant="ghost"
           >
-            <IconPlayerTrackNext />
+            {promote.isPending && promote.variables.jobId === job.id ? (
+              <Spinner />
+            ) : (
+              <IconPlayerTrackNext />
+            )}
           </Button>
         ) : null}
         {state !== "active" ? (
           <Button
             aria-label="Remove job"
+            disabled={isBusy}
             onClick={() => remove.mutate({ jobId: job.id, queue })}
             size="icon-sm"
             variant="ghost"
           >
-            <IconTrash className="text-destructive" />
+            {remove.isPending && remove.variables.jobId === job.id ? (
+              <Spinner />
+            ) : (
+              <IconTrash className="text-destructive" />
+            )}
           </Button>
         ) : null}
       </div>
@@ -144,18 +191,28 @@ export function QueueJobs({
       </div>
 
       <Tabs
-        onValueChange={(value) => setState(value as QueueJobState)}
+        onValueChange={(value) => {
+          setState(value as QueueJobState)
+          setActionError(null)
+        }}
         value={state}
       >
-        <TabsList>
+        <TabsList className="max-w-full scrollbar-none justify-start overflow-x-auto overflow-y-hidden">
           {STATES.map((s) => (
-            <TabsTrigger className="capitalize" key={s} value={s}>
+            <TabsTrigger
+              className="flex-none capitalize"
+              key={s}
+              ref={s === state ? activeTabRef : undefined}
+              value={s}
+            >
               {s}
               {info ? ` (${info.counts[s] ?? 0})` : ""}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
+
+      {selected ? null : actionAlert}
 
       <Card className="py-0">
         <CardContent className="px-0">
@@ -186,7 +243,7 @@ export function QueueJobs({
                       Reason
                     </TableHead>
                   ) : null}
-                  <TableHead className="w-28 px-4" />
+                  <TableHead className="px-4 sm:w-28" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -199,11 +256,11 @@ export function QueueJobs({
                       setSelected(job)
                     }}
                   >
-                    <TableCell className="px-4">
-                      <p className="max-w-64 truncate font-mono text-xs">
+                    <TableCell className="px-4 max-sm:w-full max-sm:max-w-0">
+                      <p className="truncate font-mono text-xs sm:max-w-64">
                         {job.id}
                       </p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="truncate text-xs text-muted-foreground sm:max-w-64">
                         {job.name}
                       </p>
                     </TableCell>
@@ -230,7 +287,11 @@ export function QueueJobs({
       </Card>
 
       <Sheet
-        onOpenChange={(open) => !open && setSelected(null)}
+        onOpenChange={(open) => {
+          if (open) return
+          setSelected(null)
+          setActionError(null)
+        }}
         open={!!selected}
       >
         <SheetContent className="w-full overflow-y-auto sm:max-w-lg!">
@@ -294,6 +355,7 @@ export function QueueJobs({
                     />
                   </div>
                 ) : null}
+                {actionAlert}
                 {jobActions(selected)}
               </div>
             </>
