@@ -87,22 +87,57 @@ Rules for agents:
 - Catalog icons (plans, OS categories, OS families) are data, never hardcoded by slug. They are stored as a reference string (`glyph:<key>`, `logo:<key>` or `image:<uuid>`, see `@/modules/catalog/schemas/icon`) and rendered with `CatalogIcon` or `getPlanIcon`/`getFamilyIcon`/`getCategoryIcon` from `@/modules/catalog/ui/catalog-icon`. Admins pick them with `CatalogIconField`. A new built-in glyph goes in `CATALOG_GLYPHS` and `CATALOG_GLYPH_COMPONENTS`; a new built-in logo goes in `CATALOG_LOGOS` with its SVG in `public/catalog/logos/` (a test checks they match).
 - Date and time fields use `DateTimePicker` (`@/components/date-time-picker`), not `<Input type="datetime-local">`. On desktop it reads natural language ("in 2 weeks", "friday 5pm") and has a calendar, time and presets in a popover; on phones it falls back to the system picker. Value is `Date | null`; pass `placeholder` saying what empty means ("Never", "Now"), `presets` (`EXPIRY_PRESETS`, `SCHEDULE_PRESETS` or your own phrases) and `min`/`max` from `useNow()` (never `new Date()` in render). Block submit while `onValidityChange` reports `false`. Durations sent to the server are an `expiresAt` date checked with `expiresInSeconds` from `@/lib/expiry`, not a day count.
 - Dialogs use `ResponsiveDialog` (`@/components/ui/responsive-dialog`): a dialog on desktop, a bottom drawer on phones. Don't import `Dialog` or `AlertDialog` directly in feature code. Use `ResponsiveDialogBody` for the scrolling middle and `ResponsiveDialogForm` to wrap header, body and footer in a form; don't hand-pad or add `max-md:` hacks for the drawer (use `mobileClassName`/`desktopClassName` if needed). `ResponsiveDialogAction` does not close on click unless `closeOnClick` is set, so async actions close themselves on success.
-- Destructive actions confirm with `<ResponsiveDialog variant="alert">` (with `ResponsiveDialogMedia variant="destructive"` for the icon). Every list needs a loading skeleton and an empty state. Layouts must work down to phone width.
+- Destructive actions confirm with `<ResponsiveDialog variant="alert">` (with `ResponsiveDialogMedia variant="destructive"` for the icon). Every view that shows data designs all five states (see below). Layouts must work down to phone width.
 - Prefetch server-side with `HydrateClient` + `api.<proc>.prefetch()` and read with `useSuspenseQuery` where the page prefetches.
+
+### Every data view has five states
+
+A view that shows data is not done when the loaded state looks right. Build and check all five: **loading, empty, error, overflow and loaded**. Users see every one of them, and loading always comes first.
+
+**Loading**
+
+- Keep the page, swap only the box. The page header, tabs, sub-nav, filters, column headers and labels are already known, so they stay on screen; only the region waiting on data shows a loading state. `loading.tsx` files and `Suspense` fallbacks render the surrounding chrome plus a skeleton, never a lone full-page spinner. Put `Suspense` boundaries around the data region, not around the whole page.
+- Skeletons are built from the real content (see `InstanceListSkeleton`): same card size, row height, columns and responsive breakpoints, so nothing jumps when the data arrives. Only grey out what is actually waiting on data; static text renders as real text. A change to a list's or card's layout updates its skeleton in the same change.
+- Spinners are for small in-place waits (inside a button, a panel refresh). Most requests finish in well under a second, and a spinner that blinks on and off looks broken: show it only after ~500ms, and once shown keep it for at least ~200ms.
+- Never take away what the user already has. Changing a filter, page or search keeps the previous rows on screen (`placeholderData: keepPreviousData`), dimmed or with a small inline indicator, until the new ones arrive; it does not fall back to the skeleton. Background refetches show nothing.
+- Long waits (provisioning, template builds, reconciles, first syncs) say what is happening and how far along it is (current step, "2 of 4", progress), not just an endless spinner. This is the same live status the "Long-running or background work" rule below asks for.
+- "Not loaded yet" and "the server said none" are different states. Don't default query data to `[]` (`const rows = query.data ?? []`) before deciding what to render: every returning user briefly sees the empty state, and a failed request keeps showing it as if it were true. Branch on `isPending` and `isError` first, or use `useSuspenseQuery`. A `?? []` is only fine when the value feeds a control with its own loading state (e.g. autocomplete suggestions).
+
+**Empty**: a list can be empty for different reasons, and each gets its own message (all built with `Empty`):
+
+- **Nothing yet** (first use): a short title of three or four words ("No instances yet"), one sentence on what goes here and how it gets here, and one primary button that does exactly that ("Create instance"). Show the button only if the user has the permission; otherwise say who can do it.
+- **No results** for a search or filter: show what was searched for ("No instances match 'web-01'") and a button that clears the search or filters. Never show the first-use state with its create button here.
+- **All clear** (no pending invitations, no drift, no failed jobs): say so plainly and positively ("No drift. Everything matches Proxmox."); this is good news, not a missing feature.
+
+**Error** (with the placement rules under "User feedback" below):
+
+- Say what failed in plain words and whose fault it is, so users know it wasn't them ("Couldn't reach Proxmox. This is a problem on our side."), never just "Something went wrong". Always offer "Try again" (`refetch`). Put technical detail (the server or Proxmox message, a job id, a UPID) underneath in monospace with a copy button, so nobody has to retype it into a support request. The admin `QueryError` is the starting point.
+- Only break the box that broke. Every region with its own query (a status card, a chart, a side panel) has its own error state; a failing secondary query must not replace a page or panel whose other parts loaded fine.
+- Partial failures say how much failed and offer an action for the failed part ("1 of 5 nodes unreachable" with that node's action), not a blanket "Sync failed". Also mark the affected item where it is displayed (a warning badge on the row, node or nav item), so the problem stays visible after the user moves on.
+
+**Overflow and missing data**: test with imperfect, real-world data, not the tidy values of a mockup:
+
+- Long unbroken strings (hostnames, domains, slugs, emails, fingerprints, ids) have nowhere to break and run out of their container. Truncate them or let them wrap anywhere (`wrap-anywhere`); for names that matter, clamp to two lines (`line-clamp-2`) and show the full value in a tooltip or on the detail page.
+- `truncate` does nothing when the box around the text won't shrink below its content: give the shrinking flex/grid child `min-w-0` and the neighbour that must stay visible (a balance, badge or action) `shrink-0`. Check that the ellipsis actually appears.
+- Missing values never render as `undefined`, `null`, `NaN` or `Invalid Date`. Show "—" or a word that says what empty means ("Not set", "Never"), fall back to a sensible default icon, and leave missing numbers out of totals instead of producing `NaN`.
+- Big numbers must not squeeze their labels: exact below 1,000, compact above (`Intl.NumberFormat` with `notation: "compact"`), and units through the existing format helpers (`formatBytes`, `formatMemory`). Columns of numbers use `tabular-nums`.
+- Counts give zero, one and many their own words: `plural()` from `@/helpers/plural` for "1 instance" / "3 instances", and words instead of "0 …" where it reads better ("No matching instances"). Never "1 results".
 
 ### User feedback: no toasts by default
 
 Do not call `toast.*` (sonner) for feedback. A toast shows up far from what the user clicked, disappears before it is read, is easy to miss on phones and tells the user nothing the UI couldn't show itself. Show the outcome where the user's attention already is, and let the changed UI be the confirmation.
 
-- **In progress:** the control that started the action shows it. The button is disabled, shows a `Spinner` and a present-tense label ("Saving…", "Deleting…"); a row or card being changed shows its pending state in place. Don't block the whole page for one action.
+- **In progress:** the control that started the action shows it. The button is disabled, shows a `Spinner` and a present-tense label ("Saving…", "Deleting…"); a row or card being changed shows its pending state in place. Don't block the whole page for one action. The button keeps its width so the layout doesn't jump, and ignores further clicks until the server answers, so an impatient double click never creates two instances.
 - **Success:** the result is the feedback, so don't announce it again.
   - Create: navigate to the new item, or close the dialog and let the new row appear in the list.
   - Update in a form: the form returns to a clean state (Save disabled until something changes again), and the Save button can briefly show a check icon and "Saved" for about 2s before going back to normal.
-  - Toggle, switch, select: the control itself shows the new state. Update optimistically where it is safe, and roll back with an inline error if the mutation fails.
+  - Toggle, switch, select: the control itself shows the new state. Update optimistically where it is safe (cheap, reversible changes that almost never fail, such as a checkbox or reordering rules), and roll back with an inline error if the mutation fails. Never apply deletes, power actions, provisioning or restores optimistically: wait for the server.
   - Delete: the confirm dialog closes and the item is gone from the list, or the user lands on the parent page.
   - Copy to clipboard: the copy button swaps its icon to a check for about 2s.
 - **Errors:** show them next to what failed and keep the user's input.
   - Field validation and server errors that belong to a field: `FieldError` under that field (map server errors onto fields with the form's `setError`).
+  - Don't flag a field while the user is still typing in it for the first time. Forms use react-hook-form's `mode: "onTouched"`: validate when the user leaves the field, then re-validate on every change so the error clears the moment it is fixed.
+  - Never signal an error or status by colour alone: invalid fields get `aria-invalid` and a `FieldError` message, and alerts and status badges carry an icon or text.
   - Other errors in a form or dialog: an `Alert variant="destructive"` inside the form, above the footer. The form or dialog stays open so the user can fix it and retry without retyping.
   - Errors from a row or card action: show them inline on that row or card, or as an `Alert` at the top of the section. Clear the error on the next attempt.
   - A query that fails to load: an error state in place of the content (`Empty` or `Alert` with a retry button), never a blank area plus a toast.
@@ -123,7 +158,7 @@ A toast is allowed only when the outcome has no place on screen: the action fini
 1. Format, lint and `tsc` are clean; tests pass (or you state why they could not run).
 2. New permissions are in the registry, enforced in the router, reflected in the UI, and tested.
 3. Schema changes have a generated migration.
-4. For UI work, the page was opened at desktop and phone width, including a low-permission user and the direct-URL denial page.
+4. For UI work, the page was opened at desktop and phone width, including a low-permission user and the direct-URL denial page, and its loading, empty, error and overflow states were checked (throttle the network, use an empty org, make a query fail, use long names and missing values).
 5. The summary lists what changed, anything the owner should double-check, and known caveats.
 
 <!--VITE PLUS START-->
