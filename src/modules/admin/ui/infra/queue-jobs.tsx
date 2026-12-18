@@ -13,6 +13,7 @@ import * as React from "react"
 import { toast } from "sonner"
 
 import { JsonCodeBlock } from "@/components/json-code-block"
+import { QueryError } from "@/components/query-error"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -38,7 +39,6 @@ import type { AppRouter } from "@/server/api/root"
 
 import { timeAgo } from "../../helpers/format"
 import { DetailList } from "../shared/detail-list"
-import { QueryError } from "../shared/query-states"
 
 type Job = inferRouterOutputs<AppRouter>["admin"]["infra"]["jobs"][number]
 

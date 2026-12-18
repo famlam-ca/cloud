@@ -1,5 +1,6 @@
 "use client"
 
+import { QueryError } from "@/components/query-error"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,
@@ -22,7 +23,6 @@ import { api } from "@/lib/api/client"
 import { formatBytes, formatDuration, percent } from "../../helpers/format"
 import { ServiceHealth } from "../dashboard/dashboard"
 import { DetailList } from "../shared/detail-list"
-import { QueryError } from "../shared/query-states"
 import { UsageBar } from "../shared/stat-card"
 
 function Meter({

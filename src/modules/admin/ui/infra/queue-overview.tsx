@@ -5,6 +5,7 @@ import type { Route } from "next"
 import Link from "next/link"
 import { toast } from "sonner"
 
+import { QueryError } from "@/components/query-error"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/components/ui/card"
 import { api } from "@/lib/api/client"
 
-import { CardsSkeleton, QueryError } from "../shared/query-states"
+import { CardsSkeleton } from "../shared/query-states"
 
 const STATE_LABELS = {
   active: "Active",

@@ -4,6 +4,7 @@ import { IconCircleCheck } from "@tabler/icons-react"
 import type { Route } from "next"
 import Link from "next/link"
 
+import { QueryError } from "@/components/query-error"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,
@@ -23,7 +24,6 @@ import {
 } from "@/components/ui/table"
 import { api } from "@/lib/api/client"
 
-import { QueryError } from "../shared/query-states"
 import { InstanceStatus } from "../shared/status"
 
 function AllClear({ text }: { text: string }) {

@@ -1,46 +1,4 @@
-import { IconAlertTriangle } from "@tabler/icons-react"
-
-import { Button } from "@/components/ui/button"
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from "@/components/ui/empty"
 import { Skeleton } from "@/components/ui/skeleton"
-
-export function QueryError({
-  message,
-  onRetry,
-  title = "Could not load this",
-}: {
-  message: string
-  onRetry?: () => void
-  title?: string
-}) {
-  return (
-    <Empty className="border bg-card py-12">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <IconAlertTriangle />
-        </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription className="font-mono text-xs">
-          {message}
-        </EmptyDescription>
-      </EmptyHeader>
-      {onRetry ? (
-        <EmptyContent>
-          <Button onClick={onRetry} size="sm" variant="outline">
-            Try again
-          </Button>
-        </EmptyContent>
-      ) : null}
-    </Empty>
-  )
-}
 
 export function CardsSkeleton({ count = 4 }: { count?: number }) {
   return (

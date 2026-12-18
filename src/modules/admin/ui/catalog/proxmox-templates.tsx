@@ -3,6 +3,7 @@
 import { IconPlus } from "@tabler/icons-react"
 import * as React from "react"
 
+import { QueryError } from "@/components/query-error"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -24,7 +25,6 @@ import {
 import { api } from "@/lib/api/client"
 import { slugify } from "@/lib/slugify"
 
-import { QueryError } from "../shared/query-states"
 import type { TemplateValues } from "./template-form"
 import { TemplateFormDialog } from "./template-form"
 

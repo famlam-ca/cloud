@@ -3,6 +3,7 @@
 import { IconRocket } from "@tabler/icons-react"
 import * as React from "react"
 
+import { QueryError } from "@/components/query-error"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,7 +18,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { api } from "@/lib/api/client"
 
 import type { StarterSeedResult } from "../../schemas/starter"
-import { QueryError } from "../shared/query-states"
 import { StarterForm } from "./starter-form"
 import { StarterResult } from "./starter-result"
 

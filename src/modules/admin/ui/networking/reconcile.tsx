@@ -4,6 +4,7 @@ import { IconCircleCheck } from "@tabler/icons-react"
 import * as React from "react"
 import { toast } from "sonner"
 
+import { QueryError } from "@/components/query-error"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -24,7 +25,6 @@ import {
 import { api } from "@/lib/api/client"
 
 import { ConfirmDialog } from "../shared/confirm-dialog"
-import { QueryError } from "../shared/query-states"
 import { useReleaseAllocation } from "./allocation-list"
 
 function AllClear({ text }: { text: string }) {

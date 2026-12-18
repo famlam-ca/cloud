@@ -6,12 +6,12 @@ import { formatDate } from "date-fns"
 
 import { DataTableColumnHeader } from "@/components/data-table/column-header"
 import type { DataTableFeatures } from "@/components/data-table/features"
+import { QueryError } from "@/components/query-error"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { api } from "@/lib/api/client"
 
 import { AdminDataTable } from "../shared/data-table"
-import { QueryError } from "../shared/query-states"
 
 type Lease = {
   address: string

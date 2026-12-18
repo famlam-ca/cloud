@@ -6,6 +6,7 @@ import type { Route } from "next"
 import Link from "next/link"
 import { toast } from "sonner"
 
+import { QueryError } from "@/components/query-error"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -29,7 +30,6 @@ import {
 import { api } from "@/lib/api/client"
 
 import { timeAgo } from "../../helpers/format"
-import { QueryError } from "../shared/query-states"
 
 export function Schedules() {
   const utils = api.useUtils()
