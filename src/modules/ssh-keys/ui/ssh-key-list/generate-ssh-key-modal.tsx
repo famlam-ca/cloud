@@ -38,7 +38,9 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   ResponsiveDialog,
+  ResponsiveDialogAction,
   ResponsiveDialogBody,
+  ResponsiveDialogClose,
   ResponsiveDialogContent,
   ResponsiveDialogDescription,
   ResponsiveDialogFooter,
@@ -222,7 +224,15 @@ export function GenerateSSHKeyModal({
               </div>
             </ResponsiveDialogBody>
             <ResponsiveDialogFooter>
-              <Button
+              <ResponsiveDialogClose
+                disabled={isDisabled}
+                onClick={() => handleonOpenChange(false)}
+                render={<Button type="button" variant="outline" />}
+              >
+                Close
+              </ResponsiveDialogClose>
+              <ResponsiveDialogAction
+                disabled={isDisabled}
                 onClick={() => {
                   handleDownloadKey(
                     sshKey.privateKey,
@@ -235,7 +245,7 @@ export function GenerateSSHKeyModal({
               >
                 <IconDownload />
                 Download Key
-              </Button>
+              </ResponsiveDialogAction>
             </ResponsiveDialogFooter>
           </>
         ) : (
@@ -374,22 +384,21 @@ export function GenerateSSHKeyModal({
               </form>
             </ResponsiveDialogBody>
             <ResponsiveDialogFooter>
-              <Button
+              <ResponsiveDialogClose
                 disabled={isDisabled}
                 onClick={() => onOpenChange?.(false)}
-                type="button"
-                variant="outline"
+                render={<Button type="button" variant="outline" />}
               >
                 Cancel
-              </Button>
-              <Button
+              </ResponsiveDialogClose>
+              <ResponsiveDialogAction
                 disabled={isDisabled}
                 onClick={form.handleSubmit(onSubmit)}
                 type="button"
               >
                 {generateSSHKey.isPending ? <Spinner /> : <IconSparkles2 />}
                 Generate
-              </Button>
+              </ResponsiveDialogAction>
             </ResponsiveDialogFooter>
           </>
         )}
