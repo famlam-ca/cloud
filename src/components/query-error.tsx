@@ -30,6 +30,29 @@ export interface QueryErrorProps {
   title?: string
 }
 
+/** Technical detail of an error in monospace, with a copy button. */
+export function ErrorDetail({ message }: { message: string }) {
+  const { copyToClipboard, isCopied } = useCopyToClipboard()
+
+  return (
+    <div className="flex max-w-full items-start gap-1 rounded-md bg-muted py-1 pr-1 pl-2.5">
+      <code className="min-w-0 flex-1 py-1 text-left font-mono text-xs wrap-anywhere text-muted-foreground">
+        {message}
+      </code>
+      <Button
+        aria-label={isCopied ? "Copied" : "Copy error message"}
+        onClick={() => void copyToClipboard(message)}
+        size="icon-xs"
+        title={isCopied ? "Copied" : "Copy error message"}
+        type="button"
+        variant="ghost"
+      >
+        {isCopied ? <IconCheck /> : <IconCopy />}
+      </Button>
+    </div>
+  )
+}
+
 /** Error state shown in place of content that failed to load. */
 export function QueryError({
   className,
@@ -38,8 +61,6 @@ export function QueryError({
   onRetry,
   title = "Could not load this",
 }: QueryErrorProps) {
-  const { copyToClipboard, isCopied } = useCopyToClipboard()
-
   return (
     <Empty className={cn("border bg-card py-12", className)}>
       <EmptyHeader>
@@ -51,23 +72,7 @@ export function QueryError({
       </EmptyHeader>
       {message || onRetry ? (
         <EmptyContent>
-          {message && (
-            <div className="flex max-w-full items-start gap-1 rounded-md bg-muted py-1 pr-1 pl-2.5">
-              <code className="min-w-0 flex-1 py-1 text-left font-mono text-xs wrap-anywhere text-muted-foreground">
-                {message}
-              </code>
-              <Button
-                aria-label={isCopied ? "Copied" : "Copy error message"}
-                onClick={() => void copyToClipboard(message)}
-                size="icon-xs"
-                title={isCopied ? "Copied" : "Copy error message"}
-                type="button"
-                variant="ghost"
-              >
-                {isCopied ? <IconCheck /> : <IconCopy />}
-              </Button>
-            </div>
-          )}
+          {message && <ErrorDetail message={message} />}
           {onRetry && (
             <Button onClick={onRetry} size="sm" type="button" variant="outline">
               Try again
