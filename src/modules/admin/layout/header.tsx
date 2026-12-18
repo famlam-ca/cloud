@@ -5,7 +5,6 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import * as React from "react"
 
-import { ThemeToggle } from "@/components/theme-toggle"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -86,7 +85,6 @@ export function AdminHeader() {
           })}
         </BreadcrumbList>
       </Breadcrumb>
-      <ThemeToggle />
     </header>
   )
 }
