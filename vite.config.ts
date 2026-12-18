@@ -76,5 +76,6 @@ export default defineConfig({
   },
   test: {
     fileParallelism: false,
+    globalSetup: ["./src/server/db/migrate-test-db.ts"],
   },
 })

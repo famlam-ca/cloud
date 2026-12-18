@@ -160,10 +160,11 @@ OPNSENSE_CLOUD_NETWORK_VLAN_ID=<VLAN tag of the cloud network>
 bunx vp test run
 ```
 
-Integration tests run against a real Postgres and need `TEST_DATABASE_URL`. Without it they are skipped.
+Integration tests run against a real Postgres and need `TEST_DATABASE_URL`. Without it they are skipped. Pending migrations are applied to that database before the tests start, so an empty one works too. The `postgres-test` container keeps its data in memory and is empty after every restart.
 
 ```bash
-SKIP_ENV_VALIDATION=1 TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/hhn_test bunx vp test run
+docker compose up -d postgres-test
+TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/hhn_test bunx vp test run
 ```
 
 ## Deployment
