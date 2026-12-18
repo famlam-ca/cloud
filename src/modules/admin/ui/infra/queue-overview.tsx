@@ -1,11 +1,15 @@
 "use client"
 
-import { IconPlayerPause, IconPlayerPlay } from "@tabler/icons-react"
+import {
+  IconAlertTriangle,
+  IconPlayerPause,
+  IconPlayerPlay,
+} from "@tabler/icons-react"
 import type { Route } from "next"
 import Link from "next/link"
-import { toast } from "sonner"
 
 import { QueryError } from "@/components/query-error"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -16,6 +20,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import { Spinner } from "@/components/ui/spinner"
 import { api } from "@/lib/api/client"
 
 import { CardsSkeleton } from "../shared/query-states"
@@ -36,9 +41,7 @@ export function QueueOverview() {
   })
 
   const pause = api.admin.infra.pauseQueue.useMutation({
-    onError: (error) => toast.error(error.message),
-    async onSuccess(data) {
-      toast.success(data.paused ? "Queue paused" : "Queue resumed")
+    async onSuccess() {
       await utils.admin.infra.queues.invalidate()
     },
   })
@@ -83,12 +86,31 @@ export function QueueOverview() {
                 size="icon-sm"
                 variant="outline"
               >
-                {queue.paused ? <IconPlayerPlay /> : <IconPlayerPause />}
+                {pause.isPending && pause.variables.queue === queue.slug ? (
+                  <Spinner />
+                ) : queue.paused ? (
+                  <IconPlayerPlay />
+                ) : (
+                  <IconPlayerPause />
+                )}
               </Button>
             </CardAction>
           </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-5 gap-2 text-center">
+          <CardContent className="@container">
+            {pause.isError && pause.variables.queue === queue.slug ? (
+              <Alert className="mb-4" variant="destructive">
+                <IconAlertTriangle />
+                <AlertTitle>
+                  {pause.variables.paused
+                    ? `Couldn't pause ${queue.label}`
+                    : `Couldn't resume ${queue.label}`}
+                </AlertTitle>
+                <AlertDescription className="wrap-anywhere">
+                  {pause.error.message}
+                </AlertDescription>
+              </Alert>
+            ) : null}
+            <div className="grid grid-cols-3 gap-2 text-center @sm:grid-cols-5">
               {(Object.keys(STATE_LABELS) as (keyof typeof STATE_LABELS)[]).map(
                 (state) => {
                   const count = queue.counts[state] ?? 0
