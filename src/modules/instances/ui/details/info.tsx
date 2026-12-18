@@ -55,9 +55,9 @@ import {
   useInstancePowerAction,
 } from "@/modules/instances/hooks/use-instance-power-action"
 import type { Instance } from "@/modules/instances/schemas/instance"
+import { SshStatusLink } from "@/modules/instances/ui/details/ssh-status-link"
 import { IPAddress } from "@/modules/instances/ui/shared/ip-address"
 import { POWER_ACTIONS } from "@/modules/instances/ui/shared/power-actions"
-import { SshStatusBadge } from "@/modules/instances/ui/shared/ssh-status-badge"
 
 function InstanceActions({
   instance,
@@ -204,12 +204,12 @@ export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
     // The layout already 404s for unknown instances; this is only the gap
     // before the query has data on the client.
     return (
-      <div aria-busy="true" className="flex items-center gap-4 pt-4">
-        <Skeleton className="size-12 rounded-xl" />
-        <div className="space-y-2">
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-8 w-56" />
-          <Skeleton className="h-4 w-72 max-w-full" />
+      <div aria-busy="true" className="flex items-start gap-4 pt-4">
+        <Skeleton className="hidden size-12 rounded-xl sm:block" />
+        <div className="space-y-1">
+          <Skeleton className="h-5 w-44" />
+          <Skeleton className="h-8 w-56 md:h-9" />
+          <Skeleton className="h-7 w-72 max-w-full" />
         </div>
       </div>
     )
@@ -224,13 +224,11 @@ export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
             <span className="inline-flex flex-wrap items-center gap-x-1">
               {instance.ipAllocations.map((allocation) => (
                 <IPAddress
+                  alwaysShowCopy
                   ipAddress={allocation.ipAddress}
                   key={allocation.id}
                 />
               ))}
-              <span aria-live="polite" className="inline-flex">
-                <SshStatusBadge href={accessHref} instance={instance} />
-              </span>
             </span>
             <span className="text-sm text-muted-foreground">
               {instance.cores} vCPU · {(instance.memory / 1024).toFixed(1)} GB
@@ -239,16 +237,24 @@ export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
           </div>
         }
         eyebrow={
-          <span className="inline-flex items-center gap-2">
-            <span
-              className={cn(
-                "size-2 rounded-full",
-                getInstanceStatusColor(instance.status),
-                getInstanceStatusAnimation(instance.status),
-              )}
-            />
-            {formatInstanceStatus(instance.status)}
-          </span>
+          // Everything that changes on its own lives on this line, at its end,
+          // so a status change never moves the facts below the hostname.
+          <div className="flex flex-wrap items-center gap-x-4">
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              <span
+                aria-hidden
+                className={cn(
+                  "size-2 rounded-full",
+                  getInstanceStatusColor(instance.status),
+                  getInstanceStatusAnimation(instance.status),
+                )}
+              />
+              {formatInstanceStatus(instance.status)}
+            </span>
+            <span aria-live="polite" className="inline-flex">
+              <SshStatusLink href={accessHref} instance={instance} />
+            </span>
+          </div>
         }
         media={
           <span className="hidden size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary sm:flex">

@@ -1,8 +1,5 @@
 "use client"
 
-import type { Route } from "next"
-import Link from "next/link"
-
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSshStatus } from "@/modules/instances/hooks/use-ssh-status"
@@ -33,13 +30,11 @@ const BADGES = {
 
 /**
  * Whether an instance accepts SSH connections. Shows nothing while the
- * instance is not running. With `href` it links to where that is explained.
+ * instance is not running.
  */
 export function SshStatusBadge({
-  href,
   instance,
 }: {
-  href?: Route
   instance: Pick<Instance, "id" | "status">
 }) {
   const { data, isError } = useSshStatus(instance)
@@ -53,7 +48,7 @@ export function SshStatusBadge({
   const { dot, text, variant } = BADGES[status]
 
   return (
-    <Badge render={href ? <Link href={href} /> : undefined} variant={variant}>
+    <Badge variant={variant}>
       <span aria-hidden className={`size-1.5 rounded-full ${dot}`} />
       {text}
     </Badge>

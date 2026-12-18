@@ -9,6 +9,8 @@ import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { useRevealOnClick } from "@/hooks/use-reveal-on-click"
 
 interface IPAddressProps {
+  /** Keep the copy button visible instead of showing it on hover. */
+  alwaysShowCopy?: boolean
   className?: string
   ipAddress: string
   showGlobe?: boolean
@@ -16,6 +18,7 @@ interface IPAddressProps {
 }
 
 export function IPAddress({
+  alwaysShowCopy = false,
   className,
   ipAddress,
   showGlobe = true,
@@ -29,7 +32,9 @@ export function IPAddress({
     <Button
       aria-label="Copy IP address"
       className={cn(
-        "opacity-0 group-hover/ip:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
+        alwaysShowCopy
+          ? "text-muted-foreground"
+          : "opacity-0 group-hover/ip:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100",
         isCopied && "opacity-100",
         isSmall && "size-5",
       )}
