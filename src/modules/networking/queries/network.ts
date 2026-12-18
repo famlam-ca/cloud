@@ -7,13 +7,24 @@ import {
   filterReservationsForVLAN,
   filterSubnetForVLAN,
 } from "@/modules/networking/services/network"
-import { db } from "@/server/db"
-import { networkTable } from "@/server/db/schema"
+import { ipAllocationTable, networkTable } from "@/server/db/schema"
+import type { DBExecutor } from "@/server/db/utils"
 
 const OPNSENSE_CLOUD_NETWORK_VLAN_ID = env.OPNSENSE_CLOUD_NETWORK_VLAN_ID
 
-async function getNextAvailableIPAddress(): Promise<string> {
+/**
+ * The first pool address that neither Kea nor our own allocations hold. The two
+ * can disagree: an instance whose deletion failed keeps its allocation even if
+ * its reservation is gone.
+ */
+async function getNextAvailableIPAddress(tx: DBExecutor): Promise<string> {
   const usedIPs = new Set<string>()
+
+  const allocations = await tx
+    .select({ ipAddress: ipAllocationTable.ipAddress })
+    .from(ipAllocationTable)
+
+  for (const allocation of allocations) usedIPs.add(allocation.ipAddress)
 
   const leasesData = await opnsenseClient.get("/kea/leases4/search")
   const leases = filterLeasesForVLAN(leasesData.data.rows)
@@ -52,13 +63,17 @@ async function getNextAvailableIPAddress(): Promise<string> {
   throw new Error("No available IP addresses in the cloud network")
 }
 
-export async function getCloudNetwork(): Promise<{
+/**
+ * The cloud network and its next free address. Nothing is reserved yet: call it
+ * in the transaction that stores the allocation, with other creates locked out.
+ */
+export async function getCloudNetwork(tx: DBExecutor): Promise<{
   gateway: string
   id: string
   ip: string
 }> {
   try {
-    const [network] = await db
+    const [network] = await tx
       .select()
       .from(networkTable)
       .where(eq(networkTable.vlanId, Number(OPNSENSE_CLOUD_NETWORK_VLAN_ID)))
@@ -69,7 +84,7 @@ export async function getCloudNetwork(): Promise<{
       )
     }
 
-    const nextIPAddress = await getNextAvailableIPAddress()
+    const nextIPAddress = await getNextAvailableIPAddress(tx)
 
     if (!nextIPAddress) {
       throw new Error("No available IP addresses in the cloud network")

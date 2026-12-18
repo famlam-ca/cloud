@@ -1,6 +1,6 @@
 import type { Job } from "bullmq"
 import { Worker, createNodeRedisClient } from "bullmq"
-import { eq } from "drizzle-orm"
+import { and, eq, isNull, ne } from "drizzle-orm"
 
 import { getProxmoxClient } from "@/lib/proxmox"
 import { getRedisClient } from "@/lib/redis"
@@ -39,8 +39,23 @@ const deleteInstanceWorker = new Worker(
       .set({ status: "deleting" })
       .where(eq(instanceTable.id, instanceId))
 
-    await stopInstanceIfRunning(proxmox, instance.pveVmid)
-    await destroyInstance(proxmox, instance.pveVmid)
+    // A VMID is free for reuse once its VM is gone, so when a failed deletion is
+    // retried the VM there may belong to a newer instance. Leave that one alone.
+    const [vmidOwner] = await db
+      .select({ id: instanceTable.id })
+      .from(instanceTable)
+      .where(
+        and(
+          eq(instanceTable.pveVmid, instance.pveVmid),
+          ne(instanceTable.id, instanceId),
+          isNull(instanceTable.deletedAt),
+        ),
+      )
+
+    if (!vmidOwner) {
+      await stopInstanceIfRunning(proxmox, instance.pveVmid)
+      await destroyInstance(proxmox, instance.pveVmid)
+    }
 
     for (const ipAllocation of instance.ipAllocations) {
       await releaseIpAddress(ipAllocation.ipAddress)

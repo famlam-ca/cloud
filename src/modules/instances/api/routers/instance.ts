@@ -121,14 +121,6 @@ export const instanceRouter = createTRPCRouter({
         })
       }
 
-      const network = await getCloudNetwork()
-      if (!network) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Network not found",
-        })
-      }
-
       const macAddress = generateMacAddress()
 
       const plan = await ctx.db.query.resourcePlanTable.findFirst({
@@ -189,7 +181,14 @@ export const instanceRouter = createTRPCRouter({
         })
       }
 
-      const instance = await ctx.db.transaction(async (tx) => {
+      const { instance, network } = await ctx.db.transaction(async (tx) => {
+        // One create at a time: the next VMID and IP address are only taken
+        // once this transaction commits, so two at once would pick the same.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext('instance_create'))`,
+        )
+
+        const network = await getCloudNetwork(tx)
         const nextVmid = await getNextVmid(proxmox, tx)
         const instanceHostname = input.hostname.toLowerCase()
 
@@ -301,9 +300,12 @@ export const instanceRouter = createTRPCRouter({
         )
 
         return {
-          hostname: newInstance.hostname,
-          id: newInstance.id,
-          organizationId: newInstance.organizationId,
+          instance: {
+            hostname: newInstance.hostname,
+            id: newInstance.id,
+            organizationId: newInstance.organizationId,
+          },
+          network,
         }
       })
 

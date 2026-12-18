@@ -1,13 +1,13 @@
-import type { Proxmox } from "proxmox-api"
-
 import { env } from "@/env"
 import {
   getProxmoxClient,
-  isProxmoxAlreadyExistsError,
   isProxmoxNotFoundError,
   isProxmoxPermissionError,
 } from "@/lib/proxmox"
-import { waitForProxmoxTask } from "@/modules/instances/services/instance"
+import {
+  isVmidFree,
+  waitForProxmoxTask,
+} from "@/modules/instances/services/instance"
 
 import type { ProxmoxTemplateState } from "../schemas/starter"
 
@@ -38,16 +38,6 @@ export async function getProxmoxTemplateState(
   throw new Error(
     `VMID ${vmid} is taken by a VM HHN Cloud cannot access, most likely one outside pool ${env.PROXMOX_POOL}. Move it into the pool or use another VMID.`,
   )
-}
-
-async function isVmidFree(proxmox: Proxmox.Api, vmid: number) {
-  try {
-    await proxmox.cluster.nextid.$get({ vmid })
-    return true
-  } catch (error) {
-    if (isProxmoxAlreadyExistsError(error)) return false
-    throw error
-  }
 }
 
 /**

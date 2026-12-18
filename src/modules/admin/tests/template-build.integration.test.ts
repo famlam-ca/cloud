@@ -106,6 +106,8 @@ vi.mock("@/modules/admin/queues/template-build-queue", () => ({
   },
 }))
 vi.mock("@/modules/instances/services/instance", () => ({
+  isVmidFree: async (_proxmox: unknown, vmid: number) =>
+    !fake.vms.has(vmid) && !fake.outsidePool.has(vmid),
   waitForProxmoxTask: async (_proxmox: unknown, upid: string) => {
     if (fake.failTask && upid.includes(fake.failTask)) {
       throw new Error(`Task ${upid} failed: import error`)

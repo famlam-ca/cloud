@@ -2,7 +2,10 @@ import { eq } from "drizzle-orm"
 import type { Proxmox } from "proxmox-api"
 
 import { env } from "@/env"
-import { isProxmoxAlreadyExistsError } from "@/lib/proxmox"
+import {
+  isProxmoxAlreadyExistsError,
+  isProxmoxPermissionError,
+} from "@/lib/proxmox"
 import type { ResourcePlan } from "@/modules/catalog/schemas/resource-plan"
 import {
   INSTANCE_FIREWALL_POLICY,
@@ -219,6 +222,36 @@ export function isVmNotFoundError(error: unknown): boolean {
   return message.includes("does not exist")
 }
 
+/** Whether no VM in the cluster uses `vmid`. Needs no Proxmox privileges. */
+export async function isVmidFree(
+  proxmox: Proxmox.Api,
+  vmid: number,
+): Promise<boolean> {
+  try {
+    await proxmox.cluster.nextid.$get({ vmid })
+    return true
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    // Proxmox: "guest ID 8000 is already in use".
+    if (/already (?:in use|exists)/i.test(message)) return false
+    throw error
+  }
+}
+
+/**
+ * Whether `error` means the VM is gone. The API token only has access to the
+ * VMs in its pool, so for a VM that does not exist Proxmox answers 403 rather
+ * than 404. A 403 for a VM that does exist is a real permission problem.
+ */
+async function isVmGone(
+  proxmox: Proxmox.Api,
+  vmid: number,
+  error: unknown,
+): Promise<boolean> {
+  if (isVmNotFoundError(error)) return true
+  return isProxmoxPermissionError(error) && (await isVmidFree(proxmox, vmid))
+}
+
 export async function stopInstanceIfRunning(
   proxmox: Proxmox.Api,
   vmid: number,
@@ -235,7 +268,7 @@ export async function stopInstanceIfRunning(
   try {
     instanceStatus = await getStatus()
   } catch (error) {
-    if (isVmNotFoundError(error)) {
+    if (await isVmGone(proxmox, vmid, error)) {
       console.warn(`Instance ${vmid} does not exist.`)
       return
     }
@@ -259,7 +292,7 @@ export async function destroyInstance(
   try {
     upid = await proxmox.nodes.$(PROXMOX_DEFAULT_NODE).qemu.$(vmid).$delete()
   } catch (error) {
-    if (isVmNotFoundError(error)) {
+    if (await isVmGone(proxmox, vmid, error)) {
       console.warn(`Instance ${vmid} already destroyed.`)
       return
     }
