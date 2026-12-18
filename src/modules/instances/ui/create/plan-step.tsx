@@ -45,6 +45,7 @@ export function PlanSpecs({
     <dl
       className={cn(
         "grid grid-cols-3 divide-x rounded-lg bg-muted/50",
+        "group-has-data-checked/field-label:divide-primary/20 group-has-data-checked/field-label:bg-primary/10",
         className,
       )}
     >
