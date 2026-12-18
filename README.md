@@ -91,7 +91,7 @@ What each grant is for:
 | `/pool/<pool>`                     | `HHNCloudVM`      | Creating, cloning, configuring, powering, backing up, firewalling and deleting instances and templates. Inherited by every VM in the pool.                 |
 | `/sdn/zones/localnetwork/<bridge>` | `HHNCloudNetwork` | Attaching instances to the bridge and the cloud network VLAN.                                                                                              |
 | `/storage/<disk storage>`          | `HHNCloudStorage` | Instance and template disks, including resizing them.                                                                                                      |
-| `/storage/<backup storage>`        | `HHNCloudStorage` | Writing backups and pruning old ones.                                                                                                                      |
+| `/storage/<backup storage>`        | `HHNCloudStorage` | Writing backups and pruning old ones. Pruning is done per VM, so it needs no `Datastore.Allocate`, on any storage type (directory, PBS, …).                |
 | `/storage/<import storage>`        | `HHNCloudImport`  | Downloading cloud images and removing them once imported. Removing a file no VM owns takes `Datastore.Allocate`.                                           |
 
 Good to know:

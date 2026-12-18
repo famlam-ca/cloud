@@ -18,8 +18,15 @@ const BACKUP_POLL_INTERVAL_MS = 5000
 const BACKUP_TIMEOUT_MS = 2 * 60 * 60 * 1000
 
 /**
- * Runs vzdump for one VM and waits for the task to finish. Retention is applied
- * by Proxmox for this VM's backups on the target storage (`prune-backups`).
+ * Runs vzdump for one VM, waits for the task to finish, then prunes this VM's
+ * older backups down to the `backups.keepLast` setting.
+ *
+ * Retention is applied as a separate prune instead of passing `prune-backups`
+ * to vzdump: Proxmox requires `Datastore.Allocate` on the backup storage for
+ * that parameter, while a prune scoped to one VM only needs
+ * `Datastore.AllocateSpace` there and `VM.Backup` on the VM. Without
+ * `prune-backups`, vzdump still applies the storage's own retention settings,
+ * if it has any.
  */
 export async function backupInstance(
   proxmox: Proxmox.Api,
@@ -30,13 +37,10 @@ export async function backupInstance(
     throw new Error("PROXMOX_BACKUP_STORAGE is not configured")
   }
 
-  const keepLast = await getPlatformSetting("backups.keepLast")
-
   const upid = await proxmox.nodes.$(PROXMOX_DEFAULT_NODE).vzdump.$post({
     compress: "zstd",
     mode: "snapshot",
     "notes-template": "{{guestname}} ({{vmid}})",
-    "prune-backups": `keep-last=${keepLast}`,
     storage,
     vmid: String(vmid),
   })
@@ -45,6 +49,45 @@ export async function backupInstance(
     pollIntervalMs: BACKUP_POLL_INTERVAL_MS,
     timeoutMs: BACKUP_TIMEOUT_MS,
   })
+
+  try {
+    await pruneInstanceBackups(proxmox, vmid)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    throw new Error(
+      `Backup succeeded, but pruning older backups failed: ${message}`,
+      { cause: error },
+    )
+  }
+}
+
+/**
+ * Removes this VM's backups beyond the newest `backups.keepLast` from the
+ * backup storage. Protected backups are never removed by Proxmox.
+ */
+export async function pruneInstanceBackups(
+  proxmox: Proxmox.Api,
+  vmid: number,
+): Promise<void> {
+  const storage = env.PROXMOX_BACKUP_STORAGE
+  if (!storage) {
+    throw new Error("PROXMOX_BACKUP_STORAGE is not configured")
+  }
+
+  const keepLast = await getPlatformSetting("backups.keepLast")
+
+  const upid = await proxmox.nodes
+    .$(PROXMOX_DEFAULT_NODE)
+    .storage.$(storage)
+    .prunebackups.$delete({
+      "prune-backups": `keep-last=${keepLast}`,
+      type: "qemu",
+      vmid,
+    })
+
+  if (typeof upid === "string" && upid.startsWith("UPID:")) {
+    await waitForProxmoxTask(proxmox, upid, { timeoutMs: 15 * 60 * 1000 })
+  }
 }
 
 export interface InstanceBackupArchive {
