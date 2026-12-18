@@ -37,7 +37,6 @@ export type ProxmoxFirewallRuleInput =
   | ProxmoxGroupRuleInput
 
 interface PlatformRulesInput {
-  adminCidr: string
   internetAccess: boolean
   organizationId: string
   subnetCidr: string // cloud network
@@ -53,8 +52,29 @@ export function orgIpsetName(organizationId: string) {
   return `org_${organizationId.toLowerCase()}`
 }
 
+/**
+ * Keeps platform operators able to reach every instance over SSH. These go
+ * before every rule an organization controls (see `composeInstanceRules`), so
+ * blocking port 22 never locks operators out.
+ */
+export function buildOperatorRules(
+  adminCidr: string,
+): ProxmoxDirectionalRuleInput[] {
+  return [
+    {
+      action: "ACCEPT",
+      comment: "Platform operator SSH access",
+      dport: "22",
+      enable: 1,
+      proto: "tcp",
+      source: adminCidr,
+      type: "in",
+    },
+  ]
+}
+
+/** What applies to traffic the organization's own rules did not decide. */
 export function buildPlatformRules({
-  adminCidr,
   internetAccess,
   organizationId,
   subnetCidr,
@@ -88,15 +108,6 @@ export function buildPlatformRules({
   ]
 
   const platformRules: ProxmoxDirectionalRuleInput[] = [
-    {
-      action: "ACCEPT",
-      comment: "Platform operator SSH access",
-      dport: "22",
-      enable: 1,
-      proto: "tcp",
-      source: adminCidr,
-      type: "in",
-    },
     {
       action: "ACCEPT",
       comment: `Allow access from organization ${orgId}`,
@@ -204,10 +215,17 @@ export function securityGroupRuleTarget(
  * - Deleting a rule shifts the positions after it, so delete from the highest
  *   `pos` down.
  * - POST inserts at position 0 and ignores `pos`, so post in reverse.
+ *
+ * Posting in reverse writes the first rules last, so one rejected rule would
+ * leave them out. `keepOnFailure` is put on top of whatever was written when
+ * that happens, before the error is rethrown.
  */
 export async function replaceRules(
   target: ProxmoxRuleTarget,
   rules: readonly ProxmoxFirewallRuleInput[],
+  {
+    keepOnFailure = [],
+  }: { keepOnFailure?: readonly ProxmoxFirewallRuleInput[] } = {},
 ) {
   const existingRules = await target.list()
 
@@ -219,19 +237,31 @@ export async function replaceRules(
     })
   }
 
-  for (const rule of [...rules].reverse()) {
-    await target.create(rule)
+  try {
+    for (const rule of [...rules].reverse()) {
+      await target.create(rule)
+    }
+  } catch (error) {
+    for (const rule of [...keepOnFailure].reverse()) {
+      // Best effort: the error worth reporting is the one that stopped the sync.
+      await target.create(rule).catch(() => null)
+    }
+    throw error
   }
 }
 
 export async function replaceProxmoxRules(
   proxmox: Proxmox.Api,
   data: {
+    /** Also part of `rules`; kept in place when the sync fails halfway. */
+    operatorRules: ProxmoxDirectionalRuleInput[]
     rules: ProxmoxFirewallRuleInput[]
     vmid: number
   },
 ) {
-  await replaceRules(vmRuleTarget(proxmox, data.vmid), data.rules)
+  await replaceRules(vmRuleTarget(proxmox, data.vmid), data.rules, {
+    keepOnFailure: data.operatorRules,
+  })
 }
 
 /** Create orgs's IPSet if it does not exist yet. */
@@ -259,15 +289,16 @@ export async function syncPlatformFirewallRules(
     vmid: number
   },
 ) {
+  const operatorRules = buildOperatorRules(data.adminCidr)
   const platformRules = buildPlatformRules({
-    adminCidr: data.adminCidr,
     internetAccess: data.internetAccess,
     organizationId: data.organizationId,
     subnetCidr: data.subnetCidr,
   })
 
   await replaceProxmoxRules(proxmox, {
-    rules: platformRules,
+    operatorRules,
+    rules: [...operatorRules, ...platformRules],
     vmid: data.vmid,
   })
 }

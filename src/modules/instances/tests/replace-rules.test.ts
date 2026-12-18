@@ -73,4 +73,31 @@ describe("replaceRules", () => {
     }
     await expect(replaceRules(gone, [rule("a")])).resolves.toBeUndefined()
   })
+
+  it("keeps the given rules on top when Proxmox rejects one", async () => {
+    const fake = fakeTarget([rule("old")])
+    const { target } = fake
+    const rejecting: ProxmoxRuleTarget = {
+      ...target,
+      async create(next) {
+        if (next.comment === "bad") throw new Error("invalid rule")
+        return target.create(next)
+      },
+    }
+    const operator = rule("operator")
+
+    await expect(
+      replaceRules(
+        rejecting,
+        [operator, rule("bad"), rule("block ssh"), rule("platform")],
+        { keepOnFailure: [operator] },
+      ),
+    ).rejects.toThrow("invalid rule")
+
+    expect(fake.current().map((r) => r.comment)).toEqual([
+      "operator",
+      "block ssh",
+      "platform",
+    ])
+  })
 })

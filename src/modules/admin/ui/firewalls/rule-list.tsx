@@ -204,9 +204,15 @@ function DirectionBadge({ direction }: { direction: "in" | "out" }) {
   )
 }
 
-export function PlatformRuleList({ rules }: { rules: PlatformRule[] }) {
+export function PlatformRuleList({
+  label,
+  rules,
+}: {
+  label: string
+  rules: PlatformRule[]
+}) {
   return (
-    <RuleListFrame label="Platform rules">
+    <RuleListFrame label={label}>
       {rules.map((rule, index) => (
         <RuleLine
           action={rule.action}

@@ -168,7 +168,8 @@ export function InstanceFirewallConfigurator({
       <CardHeader>
         <CardTitle>Rules</CardTitle>
         <CardDescription>
-          Checked top to bottom; the first rule that matches decides.
+          Checked top to bottom; the first rule that matches decides. Platform
+          operators keep SSH access whatever the rules say.
         </CardDescription>
         <CardAction>
           <FirewallSyncStatusBadge status={status.firewallSyncStatus} />

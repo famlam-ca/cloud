@@ -91,7 +91,14 @@ export function AdminInstanceFirewall({ id }: { id: string }) {
   const deleteRule = api.admin.firewall.deleteRule.useMutation()
   const reorderRules = api.admin.firewall.reorderRules.useMutation()
 
-  const { instance, platformRules, policy, rules, securityGroups } = firewall
+  const {
+    instance,
+    operatorRules,
+    platformRules,
+    policy,
+    rules,
+    securityGroups,
+  } = firewall
   const deleted = !!instance.deletedAt
   const groupRuleCount = securityGroups.reduce(
     (n, group) => n + group.rules.length,
@@ -163,12 +170,20 @@ export function AdminInstanceFirewall({ id }: { id: string }) {
           </CardHeader>
           <CardContent className="px-0">
             <Stage
+              description="Added to every instance, before anything its organization can change"
+              step={1}
+              title="Operator access"
+            >
+              <PlatformRuleList label="Operator access" rules={operatorRules} />
+            </Stage>
+
+            <Stage
               description={
                 rules.length === 0
                   ? "Set on this instance by its organization"
                   : `${plural(rules.length, "rule")} set on this instance by its organization`
               }
-              step={1}
+              step={2}
               title="Instance rules"
             >
               <AdminRuleEditor
@@ -208,7 +223,7 @@ export function AdminInstanceFirewall({ id }: { id: string }) {
                   ? "Shared rule sets, in the order they were attached"
                   : `${plural(securityGroups.length, "group")} with ${plural(groupRuleCount, "rule")}, in the order they were attached`
               }
-              step={2}
+              step={3}
               title="Security groups"
             >
               {securityGroups.length === 0 ? (
@@ -256,16 +271,16 @@ export function AdminInstanceFirewall({ id }: { id: string }) {
             </Stage>
 
             <Stage
-              description="Added to every instance: operator access, the organization's own network, and isolation from other tenants"
-              step={3}
+              description="Added to every instance: the organization's own network, and isolation from other tenants"
+              step={4}
               title="Platform rules"
             >
-              <PlatformRuleList rules={platformRules} />
+              <PlatformRuleList label="Platform rules" rules={platformRules} />
             </Stage>
 
             <Stage
               description="Applies when nothing above matched"
-              step={4}
+              step={5}
               title="Default policy"
             >
               <DefaultPolicyList policy={policy} />

@@ -385,13 +385,20 @@ describe.skipIf(!TEST_DATABASE_URL)("admin firewalls against Postgres", () => {
         ["8080", "80"],
       )
       expect(firewall.policy).toEqual({ in: "DROP", out: "ACCEPT" })
-      expect(firewall.platformRules[0]).toMatchObject({
-        action: "ACCEPT",
-        direction: "in",
-        peer: "192.0.2.0/24",
-        port: "22",
-        protocol: "tcp",
-      })
+      expect(firewall.operatorRules).toEqual([
+        {
+          action: "ACCEPT",
+          comment: "Platform operator SSH access",
+          direction: "in",
+          peer: "192.0.2.0/24",
+          port: "22",
+          protocol: "tcp",
+        },
+      ])
+      expect(firewall.platformRules.map((r) => r.peer)).toEqual([
+        `+org_${orgA}`,
+        "10.0.3.0/24",
+      ])
       expect(firewall.platformRules.some((r) => r.direction === "out")).toBe(
         false,
       )

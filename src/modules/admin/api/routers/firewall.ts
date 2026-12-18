@@ -10,8 +10,10 @@ import {
   firewallRuleFieldsSchema,
   updateInstanceFirewallRuleSchema,
 } from "@/modules/instances/schemas/firewall-rule"
+import type { ProxmoxDirectionalRuleInput } from "@/modules/instances/services/firewall"
 import {
   INSTANCE_FIREWALL_POLICY,
+  buildOperatorRules,
   buildPlatformRules,
 } from "@/modules/instances/services/firewall"
 import {
@@ -74,7 +76,7 @@ const adminInstanceFirewallRowSchema = z.object({
   status: z.enum(instanceStatusEnum.enumValues),
 })
 
-/** A rule the platform adds to every instance, after everything else. */
+/** A rule the platform adds to every instance. */
 const platformRuleSchema = z.object({
   action: z.enum(["ACCEPT", "DROP"]),
   comment: z.string().nullable(),
@@ -100,6 +102,9 @@ const adminInstanceFirewallSchema = z.object({
     pveVmid: z.number(),
     status: z.enum(instanceStatusEnum.enumValues),
   }),
+  /** Checked before everything else. */
+  operatorRules: z.array(platformRuleSchema),
+  /** Checked after the instance's rules and its security groups. */
   platformRules: z.array(platformRuleSchema),
   policy: z.object({
     in: z.enum(["ACCEPT", "DROP"]),
@@ -154,6 +159,19 @@ async function loadEditableRule(db: DB, id: string) {
   if (!rule) notFound("Firewall rule")
   const instance = await loadEditableInstance(db, rule.instanceId)
   return { instance, rule }
+}
+
+function toPlatformRuleOutput(
+  rule: ProxmoxDirectionalRuleInput,
+): z.infer<typeof platformRuleSchema> {
+  return {
+    action: rule.action,
+    comment: rule.comment ?? null,
+    direction: rule.type,
+    peer: (rule.type === "in" ? rule.source : rule.dest) ?? null,
+    port: rule.dport ?? null,
+    protocol: rule.proto ?? null,
+  }
 }
 
 export const adminFirewallRouter = createTRPCRouter({
@@ -245,18 +263,10 @@ export const adminFirewallRouter = createTRPCRouter({
               .orderBy(asc(securityGroupRuleTable.priority))
 
       const platformRules = buildPlatformRules({
-        adminCidr: env.PLATFORM_ADMIN_CIDR,
         internetAccess: instance.internetAccess,
         organizationId: instance.organizationId,
         subnetCidr: env.CLOUD_NETWORK_CIDR,
-      }).map((rule) => ({
-        action: rule.action,
-        comment: rule.comment ?? null,
-        direction: rule.type,
-        peer: (rule.type === "in" ? rule.source : rule.dest) ?? null,
-        port: rule.dport ?? null,
-        protocol: rule.proto ?? null,
-      }))
+      })
 
       return {
         instance: {
@@ -273,7 +283,10 @@ export const adminFirewallRouter = createTRPCRouter({
           pveVmid: instance.pveVmid,
           status: instance.status,
         },
-        platformRules,
+        operatorRules: buildOperatorRules(env.PLATFORM_ADMIN_CIDR).map(
+          toPlatformRuleOutput,
+        ),
+        platformRules: platformRules.map(toPlatformRuleOutput),
         policy: INSTANCE_FIREWALL_POLICY,
         rules,
         securityGroups: groups.map((group) => ({

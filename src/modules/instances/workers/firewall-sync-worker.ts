@@ -15,6 +15,7 @@ import {
   hasFollowUpFirewallSync,
 } from "@/modules/instances/queues/firewall-sync-queue"
 import {
+  buildOperatorRules,
   buildPlatformRules,
   replaceProxmoxRules,
   toProxmoxRules,
@@ -54,8 +55,8 @@ const firewallSyncWorker = new Worker(
         }
       }
 
+      const operatorRules = buildOperatorRules(env.PLATFORM_ADMIN_CIDR)
       const platformRules = buildPlatformRules({
-        adminCidr: env.PLATFORM_ADMIN_CIDR,
         internetAccess: instance.internetAccess,
         organizationId: instance.organizationId,
         subnetCidr: env.CLOUD_NETWORK_CIDR,
@@ -66,9 +67,11 @@ const firewallSyncWorker = new Worker(
       )
 
       await replaceProxmoxRules(proxmox, {
+        operatorRules,
         rules: composeInstanceRules({
           groups: await listAttachedSecurityGroupRefs(instanceId),
           instanceRules: userRules,
+          operatorRules,
           platformRules,
         }),
         vmid: instance.pveVmid,

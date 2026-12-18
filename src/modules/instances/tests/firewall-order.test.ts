@@ -11,8 +11,8 @@ function rule(comment: string): ProxmoxDirectionalRuleInput {
 }
 
 const instanceRules = [rule("instance 1"), rule("instance 2")]
+const operatorRules = [rule("operator ssh")]
 const platformRules = [
-  rule("platform ssh"),
   rule("platform org"),
   { ...rule("platform tenants"), action: "DROP" as const },
 ]
@@ -33,22 +33,32 @@ describe("toSecurityGroupRef", () => {
 })
 
 describe("composeInstanceRules", () => {
-  it("puts instance rules first, then groups in attach order, then platform rules", () => {
-    const rules = composeInstanceRules({ groups, instanceRules, platformRules })
+  it("puts operator access first, then instance rules, groups in attach order and platform rules", () => {
+    const rules = composeInstanceRules({
+      groups,
+      instanceRules,
+      operatorRules,
+      platformRules,
+    })
 
     expect(rules.map((r) => r.comment)).toEqual([
+      "operator ssh",
       "instance 1",
       "instance 2",
       "Security group group-1",
       "Security group group-2",
-      "platform ssh",
       "platform org",
       "platform tenants",
     ])
   })
 
   it("always ends with the platform rules", () => {
-    const rules = composeInstanceRules({ groups, instanceRules, platformRules })
+    const rules = composeInstanceRules({
+      groups,
+      instanceRules,
+      operatorRules,
+      platformRules,
+    })
     expect(rules.slice(-platformRules.length)).toEqual(platformRules)
   })
 
@@ -57,19 +67,28 @@ describe("composeInstanceRules", () => {
     const rules = composeInstanceRules({
       groups: [],
       instanceRules: [disabled],
+      operatorRules,
       platformRules,
     })
-    expect(rules[0]).toEqual(disabled)
+    expect(rules[1]).toEqual(disabled)
   })
 
   it("works without groups or instance rules", () => {
     expect(
-      composeInstanceRules({ groups: [], instanceRules: [], platformRules }),
-    ).toEqual(platformRules)
+      composeInstanceRules({
+        groups: [],
+        instanceRules: [],
+        operatorRules,
+        platformRules,
+      }),
+    ).toEqual([...operatorRules, ...platformRules])
     expect(
-      composeInstanceRules({ groups, instanceRules: [], platformRules }).map(
-        (r) => r.type,
-      ),
-    ).toEqual(["group", "group", "in", "in", "in"])
+      composeInstanceRules({
+        groups,
+        instanceRules: [],
+        operatorRules,
+        platformRules,
+      }).map((r) => r.type),
+    ).toEqual(["in", "group", "group", "in", "in"])
   })
 })
