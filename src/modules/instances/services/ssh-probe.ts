@@ -3,7 +3,8 @@ import { connect } from "node:net"
 const SSH_PORT = 22
 const PROBE_TIMEOUT_MS = 3000
 const MAX_GREETING_LENGTH = 8192
-const ANSWER_TTL_MS = 10_000
+/** Shorter than any reboot, so an answer never outlives the boot it is from. */
+const ANSWER_TTL_MS = 3000
 
 /**
  * Whether an SSH server answers at `host`. Waits for its greeting
