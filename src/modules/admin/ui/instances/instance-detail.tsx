@@ -18,10 +18,12 @@ import { organizationPath } from "@/lib/organization-path"
 import { AdminPageHeader } from "@/modules/admin/layout/page-header"
 
 import { formatMemory, timeAgo } from "../../helpers/format"
+import { useInstanceJobs } from "../../hooks/use-instance-jobs"
 import { ActivityFeed } from "../shared/activity-feed"
 import { DetailList } from "../shared/detail-list"
 import { InstanceStatus } from "../shared/status"
 import { InstanceActionsMenu } from "./instance-actions"
+import { InstanceJobAlerts, InstanceJobsError } from "./instance-jobs"
 
 export function AdminInstanceDetail({ id }: { id: string }) {
   const [instance] = api.admin.instance.get.useSuspenseQuery(
@@ -40,6 +42,8 @@ export function AdminInstanceDetail({ id }: { id: string }) {
           : false,
     },
   )
+
+  const jobs = useInstanceJobs(id)
 
   const firewallTone =
     instance.firewallSyncStatus === "failed"
@@ -60,6 +64,15 @@ export function AdminInstanceDetail({ id }: { id: string }) {
         description={`${instance.organization.name} · VM ${instance.pveVmid} on ${instance.pveNode}`}
         title={instance.hostname}
       />
+
+      {jobs.data ? (
+        <InstanceJobAlerts hostname={instance.hostname} jobs={jobs.data} />
+      ) : jobs.error ? (
+        <InstanceJobsError
+          message={jobs.error.message}
+          onRetry={() => void jobs.refetch()}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <Card>

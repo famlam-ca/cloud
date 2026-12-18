@@ -27,6 +27,13 @@ import {
 import type { DB } from "@/server/db/utils"
 
 import { adminActor, notFound } from "../../helpers"
+import {
+  INSTANCE_JOB_ACTIONS,
+  INSTANCE_JOB_QUEUES,
+  INSTANCE_JOB_STATES,
+} from "../../helpers/instance-job"
+import { QUEUES } from "../../queues/registry"
+import { listInstanceJobs, runInstanceJob } from "../../services/instance-job"
 
 const proxmox = getProxmoxClient()
 
@@ -77,6 +84,27 @@ const adminInstanceDetailSchema = adminInstanceRowSchema.extend({
   ),
   updatedAt: z.date(),
 })
+
+const instanceJobSchema = z.object({
+  action: z.enum(INSTANCE_JOB_ACTIONS).nullable(),
+  ahead: z.number(),
+  delayMs: z.number(),
+  failedAt: z.date().nullable(),
+  failedReason: z.string().nullable(),
+  instanceId: z.string(),
+  jobId: z.string(),
+  powerAction: instancePowerActionEnum.nullable(),
+  queue: z.enum(INSTANCE_JOB_QUEUES),
+  queuedAt: z.date(),
+  queuePaused: z.boolean(),
+  state: z.enum(INSTANCE_JOB_STATES),
+})
+
+const JOB_ACTION_ACTIVITY = {
+  promote: "queue_job_promoted",
+  retry: "queue_job_retried",
+  "run-next": "queue_job_prioritized",
+} as const
 
 async function loadInstance(db: DB, id: string) {
   const instance = await db.query.instanceTable.findFirst({
@@ -264,6 +292,11 @@ export const adminInstanceRouter = createTRPCRouter({
       }
     }),
 
+  jobs: adminProcedure
+    .input(z.object({ id: z.string().optional() }))
+    .output(z.array(instanceJobSchema))
+    .query(({ ctx, input }) => listInstanceJobs(ctx.db, input.id)),
+
   list: adminProcedure
     .input(z.object({ includeDeleted: z.boolean().default(false) }))
     .output(z.array(adminInstanceRowSchema))
@@ -373,6 +406,32 @@ export const adminInstanceRouter = createTRPCRouter({
       })
 
       return { jobId }
+    }),
+
+  runJob: adminProcedure
+    .input(
+      z.object({
+        action: z.enum(INSTANCE_JOB_ACTIONS),
+        id: z.string(),
+        jobId: z.string(),
+        queue: z.enum(INSTANCE_JOB_QUEUES),
+      }),
+    )
+    .output(z.object({ jobId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const instance = await loadInstance(ctx.db, input.id)
+
+      await runInstanceJob(ctx.db, instance, input)
+
+      await logActivity(ctx.db, JOB_ACTION_ACTIVITY[input.action], {
+        ...adminActor(ctx),
+        metadata: { jobId: input.jobId, queue: QUEUES[input.queue].label },
+        organizationId: instance.organizationId,
+        referenceId: instance.id,
+        referenceType: "instance",
+      })
+
+      return { jobId: input.jobId }
     }),
 
   setBackupEnabled: adminProcedure

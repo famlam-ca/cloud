@@ -248,6 +248,9 @@ export function AdminDataTable<T extends RowData>({
                       ? (event) => {
                           // Let buttons, links and menus inside the row work.
                           const target = event.target as HTMLElement
+                          // React also bubbles clicks from a dialog opened in
+                          // the row, which is not a click on the row.
+                          if (!event.currentTarget.contains(target)) return
                           if (target.closest("a,button,[role=menuitem]")) {
                             return
                           }

@@ -477,6 +477,11 @@ export const activityRegistry = {
     }),
     render: (m) => `Changed ${m.label} from ${m.from} to ${m.to}`,
   }),
+  queue_job_prioritized: activityType({
+    icon: IconListDetails,
+    metadataSchema: adminQueueJobSchema,
+    render: (m) => `Moved ${m.queue} job ${m.jobId} to the front of its queue`,
+  }),
   queue_job_promoted: activityType({
     icon: IconListDetails,
     metadataSchema: adminQueueJobSchema,
