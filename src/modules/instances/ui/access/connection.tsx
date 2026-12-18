@@ -14,6 +14,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { useRevealOnClick } from "@/hooks/use-reveal-on-click"
 import { api } from "@/lib/api/client"
+import {
+  SshFirewallHint,
+  SshStatusAlert,
+} from "@/modules/instances/ui/access/ssh-status"
+import { SshStatusBadge } from "@/modules/instances/ui/shared/ssh-status-badge"
 
 export function InstanceAccessConnection({
   instanceId,
@@ -41,12 +46,15 @@ export function InstanceAccessConnection({
 
   return (
     <Card className="overflow-hidden">
-      <CardHeader>
+      <CardHeader className="flex flex-wrap items-center gap-3">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           Connect
         </CardTitle>
+        <SshStatusBadge instance={instance} />
       </CardHeader>
       <CardContent className="space-y-4">
+        <SshStatusAlert instance={instance} />
+
         <div className="flex items-center gap-2 rounded-lg border bg-background px-3 py-3">
           <code className="flex-1 overflow-x-auto font-mono text-sm whitespace-nowrap">
             <span className="text-muted-foreground">ssh -i</span>{" "}
@@ -96,6 +104,7 @@ export function InstanceAccessConnection({
             Opens your system&apos;s default client, if one is registered
           </span>
         </div>
+        <SshFirewallHint instance={instance} />
 
         <Alert variant="warning">
           <IconAlertTriangle />

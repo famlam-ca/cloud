@@ -9,7 +9,7 @@ import {
 } from "@tabler/icons-react"
 import { cn } from "cn"
 import type { Route } from "next"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import * as React from "react"
 
 import { ActionError } from "@/components/action-error"
@@ -40,6 +40,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { api } from "@/lib/api/client"
+import { organizationSlugFromPath } from "@/lib/organization-path"
 import {
   canRequestPowerAction,
   formatInstanceStatus,
@@ -56,6 +57,7 @@ import {
 import type { Instance } from "@/modules/instances/schemas/instance"
 import { IPAddress } from "@/modules/instances/ui/shared/ip-address"
 import { POWER_ACTIONS } from "@/modules/instances/ui/shared/power-actions"
+import { SshStatusBadge } from "@/modules/instances/ui/shared/ssh-status-badge"
 
 function InstanceActions({
   instance,
@@ -181,6 +183,11 @@ function InstanceActions({
 export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
   const { copyToClipboard, isCopied } = useCopyToClipboard()
   const power = useInstancePowerAction()
+  const pathname = usePathname()
+  const slug = pathname ? organizationSlugFromPath(pathname) : undefined
+  const accessHref = slug
+    ? (`/orgs/${slug}/instances/${instanceId}/access` as Route)
+    : undefined
 
   const { data: instance } = api.instance.get.useQuery(
     { id: instanceId },
@@ -214,9 +221,17 @@ export function InstanceDetailsInfo({ instanceId }: { instanceId: string }) {
         actions={<InstanceActions instance={instance} power={power} />}
         description={
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            {instance.ipAllocations.map((allocation) => (
-              <IPAddress ipAddress={allocation.ipAddress} key={allocation.id} />
-            ))}
+            <span className="inline-flex flex-wrap items-center gap-x-1">
+              {instance.ipAllocations.map((allocation) => (
+                <IPAddress
+                  ipAddress={allocation.ipAddress}
+                  key={allocation.id}
+                />
+              ))}
+              <span aria-live="polite" className="inline-flex">
+                <SshStatusBadge href={accessHref} instance={instance} />
+              </span>
+            </span>
             <span className="text-sm text-muted-foreground">
               {instance.cores} vCPU · {(instance.memory / 1024).toFixed(1)} GB
               RAM · {instance.disk} GB disk

@@ -28,7 +28,9 @@ import {
   refinedUpdateInstanceSchema,
   selectInstanceSchema,
 } from "@/modules/instances/schemas/instance"
+import { sshStatusSchema } from "@/modules/instances/schemas/ssh-status"
 import { requestPowerAction } from "@/modules/instances/services/power-action"
+import { getSshStatus } from "@/modules/instances/services/ssh-status"
 import { getCloudNetwork } from "@/modules/networking/queries/network"
 import { createDhcpReservation } from "@/modules/networking/services/network"
 import { getPlatformSetting } from "@/modules/platform-settings/services/platform-setting"
@@ -780,6 +782,31 @@ export const instanceRouter = createTRPCRouter({
       const action: InstancePowerActionEnum = "shutdown"
 
       return await powerAction(action, { ctx, input })
+    }),
+
+  sshStatus: protectedProcedure
+    .meta(
+      toTRPCMeta(
+        openapi({
+          method: "GET",
+          path: "/instance/{id}/ssh-status",
+          summary: "Check whether an instance accepts SSH connections",
+          tags: ["Instances"],
+        }),
+      ),
+    )
+    .input(z.object({ id: z.string() }))
+    .output(sshStatusSchema)
+    .query(async ({ ctx, input }) => {
+      const instance = await getOrgInstanceOrThrow(
+        input.id,
+        ctx.organizationId,
+        ctx.session.session.userId,
+        "instance:read",
+        { ipAllocations: true },
+      )
+
+      return getSshStatus(proxmox, instance)
     }),
 
   start: protectedProcedure

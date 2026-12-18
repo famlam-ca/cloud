@@ -167,7 +167,15 @@ export async function rebootInstance(
   proxmox: Proxmox.Api,
   vmid: number,
 ): Promise<{ vmid: number }> {
-  await proxmox.nodes.$(PROXMOX_DEFAULT_NODE).qemu.$(vmid).status.reboot.$post()
+  const upid = await proxmox.nodes
+    .$(PROXMOX_DEFAULT_NODE)
+    .qemu.$(vmid)
+    .status.reboot.$post()
+
+  // The VM still counts as running until it has gone down, so its status alone
+  // would look finished right away. The task ends once the VM is down; Proxmox
+  // then starts it again.
+  await waitForProxmoxTask(proxmox, upid)
   return waitForVmStatus(proxmox, vmid, "running")
 }
 

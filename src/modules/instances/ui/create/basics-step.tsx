@@ -77,8 +77,8 @@ function KeyLoginAlert() {
       <IconLock />
       <AlertTitle>Key-based login only</AlertTitle>
       <AlertDescription>
-        Password logins are disabled. Once the instance reports as running, give
-        SSH a minute to come up while it finishes booting.
+        Password logins are disabled. SSH takes about a minute to come up after
+        the instance starts; its page shows when it is ready.
       </AlertDescription>
     </Alert>
   )
