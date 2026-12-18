@@ -1,8 +1,8 @@
 import { eq, sql } from "drizzle-orm"
 /**
- * Handing out and releasing IP addresses against a real Postgres: the create
- * procedure and the delete worker, with Kea, Proxmox and the queues replaced
- * by in-memory fakes. Skipped unless TEST_DATABASE_URL points at a migrated
+ * Handing out and releasing IP addresses, and the firewall sets that hold them,
+ * against a real Postgres: the create procedure and the delete worker, with
+ * Kea, Proxmox and the queues replaced by in-memory fakes. Skipped unless TEST_DATABASE_URL points at a migrated
  * database. Creates its own rows and deletes them again.
  *
  *   TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/hhn_test \
@@ -30,6 +30,10 @@ type Processor = (job: { data: { instanceId: string } }) => Promise<unknown>
 
 const fake = vi.hoisted(() => ({
   destroyed: [] as number[],
+  /** Every change to a set, in order. */
+  ipsetCalls: [] as string[],
+  /** Proxmox address sets, by name; a VM's are prefixed with its VMID. */
+  ipsets: new Map<string, string[]>(),
   outsidePool: new Set<number>(),
   processor: null as Processor | null,
   reservations: new Map<string, string>(),
@@ -39,6 +43,7 @@ const fake = vi.hoisted(() => ({
 
 vi.mock("@/env", () => ({
   env: {
+    CLOUD_NETWORK_CIDR: "192.168.80.0/24",
     DATABASE_URL: process.env.TEST_DATABASE_URL,
     NEXT_PUBLIC_PROXMOX_CLOUD_VM_VMID_RANGE: [
       fake.vmidStart,
@@ -48,6 +53,7 @@ vi.mock("@/env", () => ({
     NODE_ENV: "test",
     OPNSENSE_CLOUD_NETWORK_VLAN_ID: "80",
     OPNSENSE_SUBNET_UUID: "subnet",
+    PLATFORM_ADMIN_CIDR: "192.0.2.0/24",
     PROXMOX_NODE: "node",
   },
 }))
@@ -109,8 +115,44 @@ vi.mock("@/lib/proxmox", () => ({
         `GET /nodes/node/qemu/${vmid} failed with 403: Permission check failed (/vms/${vmid}, VM.Audit)`,
       )
     }
+    // Like Proxmox, cuts an address with a prefix length down to its network.
+    function toNetwork(cidr: string) {
+      return cidr.replace(/\.\d+\/24$/, ".0/24")
+    }
+    function ipsets(prefix = "") {
+      return {
+        $: (name: string) => {
+          const key = prefix + name
+          function entries() {
+            const set = fake.ipsets.get(key)
+            if (!set) throw new Error(`no such IPSet '${name}'`)
+            return set
+          }
+          return {
+            $: (cidr: string) => ({
+              $delete: async () => {
+                fake.ipsetCalls.push(`remove ${cidr}`)
+                fake.ipsets.set(
+                  key,
+                  entries().filter((c) => c !== cidr),
+                )
+              },
+            }),
+            $get: async () => entries().map((cidr) => ({ cidr })),
+            $post: async ({ cidr }: { cidr: string }) => {
+              fake.ipsetCalls.push(`add ${cidr}`)
+              entries().push(toNetwork(cidr))
+            },
+          }
+        },
+        $post: async ({ name }: { name: string }) => {
+          fake.ipsets.set(prefix + name, [])
+        },
+      }
+    }
     return {
       cluster: {
+        firewall: { ipset: ipsets() },
         nextid: {
           $get: async ({ vmid }: { vmid: number }) => {
             if (fake.vms.has(vmid) || fake.outsidePool.has(vmid)) {
@@ -135,6 +177,11 @@ vi.mock("@/lib/proxmox", () => ({
                 fake.destroyed.push(vmid)
                 return "UPID:destroy"
               },
+              firewall: {
+                ipset: ipsets(`${vmid}/`),
+                options: { $put: async () => null },
+                rules: { $get: async () => [], $post: async () => null },
+              },
               status: {
                 current: {
                   $get: async () => {
@@ -157,6 +204,8 @@ vi.mock("@/lib/proxmox", () => ({
     }
   },
   isProxmoxAlreadyExistsError: () => false,
+  isProxmoxNotFoundError: (error: unknown) =>
+    error instanceof Error && /no such/.test(error.message),
   isProxmoxPermissionError: (error: unknown) =>
     error instanceof Error && /failed with 403\b/.test(error.message),
 }))
@@ -173,7 +222,6 @@ vi.mock("@/modules/instances/queues/power-action-queue", () => ({}))
 vi.mock("@/modules/instances/queues/provision-queue", () => ({
   addProvisionJob: async () => ({ jobId: "job" }),
 }))
-vi.mock("@/modules/instances/services/firewall", () => ({}))
 
 describe.skipIf(!TEST_DATABASE_URL)("instance IP addresses", () => {
   const run = randomUUID().slice(0, 8)
@@ -284,6 +332,8 @@ describe.skipIf(!TEST_DATABASE_URL)("instance IP addresses", () => {
     )
     await db.execute(sql`delete from instance where organization_id = ${org}`)
     fake.destroyed = []
+    fake.ipsetCalls = []
+    fake.ipsets.clear()
     fake.outsidePool.clear()
     fake.reservations.clear()
     fake.vms.clear()
@@ -386,5 +436,99 @@ describe.skipIf(!TEST_DATABASE_URL)("instance IP addresses", () => {
     expect(fake.destroyed).toEqual([])
     expect(await ipOf(old.instanceId)).toBeUndefined()
     expect(await ipOf(newer.instanceId)).toBe(secondIp)
+  })
+
+  describe("firewall address sets", () => {
+    const orgSet = `org_${org}`
+
+    async function provisionFirewall(instanceId: string) {
+      const { configureInstanceFirewall } =
+        await import("@/modules/instances/services/instance")
+      const { getProxmoxClient } = await import("@/lib/proxmox")
+      await configureInstanceFirewall(getProxmoxClient(), {
+        adminCidr: "192.0.2.0/24",
+        instanceId,
+        internetAccess: true,
+        organizationId: org,
+        vmid: await vmidOf(instanceId),
+      })
+    }
+
+    async function reconcile() {
+      const { reconcileFirewallAddresses } =
+        await import("@/modules/instances/services/firewall-address")
+      const { getProxmoxClient } = await import("@/lib/proxmox")
+      return reconcileFirewallAddresses(getProxmoxClient())
+    }
+
+    it("holds single addresses, never the whole network", async () => {
+      const first = await create("set-01")
+      const second = await create("set-02")
+      await provisionFirewall(first.instanceId)
+      await provisionFirewall(second.instanceId)
+
+      expect(fake.ipsets.get(orgSet)).toEqual([firstIp, secondIp])
+      expect(
+        fake.ipsets.get(`${await vmidOf(first.instanceId)}/ipfilter-net0`),
+      ).toEqual([firstIp])
+      expect(
+        fake.ipsets.get(`${await vmidOf(second.instanceId)}/ipfilter-net0`),
+      ).toEqual([secondIp])
+    })
+
+    it("replaces a stored network, adding the address before removing it", async () => {
+      const { instanceId } = await create("heal-01")
+      const filter = `${await vmidOf(instanceId)}/ipfilter-net0`
+      await db.execute(
+        sql`update instance set status = 'running' where id = ${instanceId}`,
+      )
+      fake.ipsets.set(orgSet, ["192.168.80.0/24"])
+      fake.ipsets.set(filter, ["192.168.80.0/24"])
+
+      expect(await reconcile()).toEqual({ failed: 0, synced: 2 })
+
+      expect(fake.ipsets.get(orgSet)).toEqual([firstIp])
+      expect(fake.ipsets.get(filter)).toEqual([firstIp])
+      expect(fake.ipsetCalls).toEqual([
+        `add ${firstIp}`,
+        "remove 192.168.80.0/24",
+        `add ${firstIp}`,
+        "remove 192.168.80.0/24",
+      ])
+
+      fake.ipsetCalls = []
+      await reconcile()
+      expect(fake.ipsetCalls).toEqual([])
+    })
+
+    it("leaves out another organization's addresses", async () => {
+      const mine = await create("mine-01")
+      const theirs = await create("theirs-01")
+      const otherOrg = `${org}-other`
+      await db.execute(
+        sql`insert into organization (id, name, slug) values (${otherOrg}, 'O', ${otherOrg})`,
+      )
+      try {
+        await db.execute(
+          sql`update instance set organization_id = ${otherOrg} where id = ${theirs.instanceId}`,
+        )
+        await provisionFirewall(mine.instanceId)
+        expect(fake.ipsets.get(orgSet)).toEqual([firstIp])
+      } finally {
+        await db.execute(sql`delete from organization where id = ${otherOrg}`)
+      }
+    })
+
+    it("drops a deleted instance's address and keeps the others", async () => {
+      const gone = await create("gone-01")
+      const stays = await create("stays-01")
+      await provisionFirewall(gone.instanceId)
+      await provisionFirewall(stays.instanceId)
+      await requestDelete(gone.instanceId)
+
+      await runDelete(gone.instanceId)
+
+      expect(fake.ipsets.get(orgSet)).toEqual([secondIp])
+    })
   })
 })

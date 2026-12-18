@@ -20,6 +20,7 @@ import {
   replaceProxmoxRules,
   toProxmoxRules,
 } from "@/modules/instances/services/firewall"
+import { reconcileFirewallAddresses } from "@/modules/instances/services/firewall-address"
 import { db } from "@/server/db"
 import { instanceTable } from "@/server/db/schema"
 
@@ -148,3 +149,13 @@ firewallSyncWorker.on("failed", async (job, error) => {
 })
 
 void firewallSyncWorker.run()
+
+reconcileFirewallAddresses(proxmox)
+  .then(({ failed, synced }) =>
+    console.info(
+      `Firewall addresses reconciled (${synced} synced, ${failed} failed)`,
+    ),
+  )
+  .catch((error) =>
+    console.error("Failed to reconcile firewall addresses", error),
+  )

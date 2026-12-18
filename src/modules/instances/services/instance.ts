@@ -2,17 +2,16 @@ import { eq } from "drizzle-orm"
 import type { Proxmox } from "proxmox-api"
 
 import { env } from "@/env"
-import {
-  isProxmoxAlreadyExistsError,
-  isProxmoxPermissionError,
-} from "@/lib/proxmox"
+import { isProxmoxPermissionError } from "@/lib/proxmox"
 import type { ResourcePlan } from "@/modules/catalog/schemas/resource-plan"
 import {
   INSTANCE_FIREWALL_POLICY,
-  ensureOrgIpset,
-  orgIpsetName,
   syncPlatformFirewallRules,
 } from "@/modules/instances/services/firewall"
+import {
+  syncInstanceIpFilter,
+  syncOrgIpset,
+} from "@/modules/instances/services/firewall-address"
 import { db } from "@/server/db"
 import { sshKeyTable } from "@/server/db/schema"
 
@@ -104,27 +103,13 @@ export async function configureInstanceFirewall(
   proxmox: Proxmox.Api,
   data: {
     adminCidr: string
-    hostname: string
+    instanceId: string
     internetAccess: boolean
-    network: {
-      ip: string
-    }
     organizationId: string
     vmid: number
   },
 ) {
-  const ipsetName = orgIpsetName(data.organizationId)
-
-  await ensureOrgIpset(proxmox, data.organizationId)
-
-  try {
-    await proxmox.cluster.firewall.ipset.$(ipsetName).$post({
-      cidr: String(data.network.ip),
-      comment: data.hostname,
-    })
-  } catch (error) {
-    if (!isProxmoxAlreadyExistsError(error)) throw error
-  }
+  await syncOrgIpset(proxmox, data.organizationId)
 
   await proxmox.nodes
     .$(PROXMOX_DEFAULT_NODE)
@@ -136,22 +121,10 @@ export async function configureInstanceFirewall(
       policy_out: INSTANCE_FIREWALL_POLICY.out,
     })
 
-  await proxmox.nodes
-    .$(PROXMOX_DEFAULT_NODE)
-    .qemu.$(data.vmid)
-    .firewall.ipset.$post({
-      comment: "IP filter for net0",
-      name: "ipfilter-net0",
-    })
-
-  await proxmox.nodes
-    .$(PROXMOX_DEFAULT_NODE)
-    .qemu.$(data.vmid)
-    .firewall.ipset.$("ipfilter-net0")
-    .$post({
-      cidr: String(data.network.ip),
-      comment: data.hostname,
-    })
+  await syncInstanceIpFilter(proxmox, {
+    id: data.instanceId,
+    pveVmid: data.vmid,
+  })
 
   await syncPlatformFirewallRules(proxmox, {
     adminCidr: env.PLATFORM_ADMIN_CIDR,

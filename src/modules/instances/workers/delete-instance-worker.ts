@@ -6,6 +6,7 @@ import { getProxmoxClient } from "@/lib/proxmox"
 import { getRedisClient } from "@/lib/redis"
 import { logActivity } from "@/modules/activity/services/activity"
 import { DELETE_INSTANCE_QUEUE_KEY } from "@/modules/instances/queues/delete-instance-queue"
+import { syncOrgIpset } from "@/modules/instances/services/firewall-address"
 import {
   destroyInstance,
   stopInstanceIfRunning,
@@ -56,6 +57,10 @@ const deleteInstanceWorker = new Worker(
       await stopInstanceIfRunning(proxmox, instance.pveVmid)
       await destroyInstance(proxmox, instance.pveVmid)
     }
+
+    // Before the addresses can be handed out again: the organization's other
+    // instances would keep trusting whoever gets them next.
+    await syncOrgIpset(proxmox, instance.organizationId)
 
     for (const ipAllocation of instance.ipAllocations) {
       await releaseIpAddress(ipAllocation.ipAddress)
