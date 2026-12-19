@@ -28,6 +28,7 @@ describe("buildTemplateCommand", () => {
       { ...ubuntu, pveVmid: 9000 },
       { ...debian, pveVmid: 9100 },
     ],
+    vlanId: 80,
   })
 
   it("follows the Proxmox Cloud-Init steps in order for each template", () => {
@@ -43,12 +44,36 @@ describe("buildTemplateCommand", () => {
       "qm set 9000",
       "qm set 9000",
       "qm set 9000",
+      "qm start 9000",
+      "qm wait 9000",
+      "qm set 9000",
+      "qm set 9000",
       "qm template 9000",
     ])
     expect(command).toContain("--scsihw virtio-scsi-pci")
     expect(command).toContain('--ide2 "$STORAGE:cloudinit"')
     expect(command).toContain("--boot order=scsi0")
     expect(command).toContain("--serial0 socket --vga serial0")
+  })
+
+  it("installs the guest agent before converting", () => {
+    expect(command).toContain(
+      "cat > \"$SEED/user-data\" <<'HHN_CLOUD_EOF'\n#cloud-config\n",
+    )
+    expect(command).toContain("qemu-guest-agent")
+    expect(command).toContain("--net0 virtio,bridge=vmbr0,tag=80 ")
+
+    // The seed disk is gone before the cloud-init drive takes its place.
+    const order = [
+      'qm set 9000 --scsi1 "$STORAGE:0,import-from=$SEED/seed.raw"',
+      "qm start 9000",
+      "qm wait 9000",
+      "qm set 9000 --delete scsi1 --force 1",
+      'qm set 9000 --ide2 "$STORAGE:cloudinit"',
+      "qm template 9000",
+    ].map((line) => command.indexOf(line))
+    expect(order).not.toContain(-1)
+    expect(order).toEqual(order.toSorted((a, b) => a - b))
   })
 
   it("imports the image it downloaded, into the platform's pool", () => {

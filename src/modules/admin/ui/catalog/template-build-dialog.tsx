@@ -139,8 +139,8 @@ export function TemplateBuildDialog({
       canSubmit={canSubmit}
       description={
         rebuild
-          ? "Builds a fresh template from the image at a new VMID, then switches this template over to it. Instances already deployed are full clones and are not affected."
-          : "Proxmox downloads the cloud image, imports it as the disk of a new VM and turns that into a template."
+          ? "Builds a fresh template from the image at a new VMID, with the QEMU guest agent installed, then switches this template over to it. Instances already deployed are full clones and are not affected."
+          : "Proxmox downloads the cloud image, imports it as the disk of a new VM, boots it once to install the QEMU guest agent and turns it into a template."
       }
       error={start.error?.message}
       onOpenChange={(next) => {

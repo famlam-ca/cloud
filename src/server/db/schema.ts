@@ -289,6 +289,7 @@ export const templateBuildStageEnum = pgEnum("template_build_stage", [
   "verifying",
   "downloading",
   "creating",
+  "installing",
   "converting",
   "switching",
   "cleaning",

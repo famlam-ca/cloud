@@ -90,6 +90,22 @@ async function removeDhcpLease(ip: string): Promise<void> {
   }
 }
 
+/**
+ * Removes every lease a network card holds on the cloud network. There can be
+ * more than one: an image may ask for an address under another client ID during
+ * early boot than it does later.
+ */
+export async function removeDhcpLeasesByMac(mac: string): Promise<void> {
+  const response = await opnsenseClient.get("/kea/leases4/search")
+  const leases = filterLeasesForVLAN(response.data.rows)
+
+  for (const lease of leases) {
+    if (lease.hwaddr?.toLowerCase() === mac.toLowerCase()) {
+      await removeDhcpLease(lease.address)
+    }
+  }
+}
+
 async function removeDhcpReservation(ip: string): Promise<void> {
   const reservationData = await opnsenseClient.get(
     "/kea/dhcpv4/search_reservation",

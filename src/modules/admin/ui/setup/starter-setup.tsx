@@ -66,6 +66,7 @@ function StarterDialog({
     node: string
     pool: string
     result: StarterSeedResult
+    vlanId: number
   } | null>(null)
 
   function close() {
@@ -80,15 +81,17 @@ function StarterDialog({
         onClose={close}
         pool={done.pool}
         result={done.result}
+        vlanId={done.vlanId}
       />
     )
   } else if (context.data) {
     const { node, pool } = context.data.proxmox
+    const { vlanId } = context.data.network
     content = (
       <StarterForm
         context={context.data}
         onCancel={close}
-        onSeeded={(result) => setDone({ node, pool, result })}
+        onSeeded={(result) => setDone({ node, pool, result, vlanId })}
       />
     )
   } else {

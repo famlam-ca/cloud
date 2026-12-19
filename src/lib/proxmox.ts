@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import type { ProxmoxEngineOptions } from "proxmox-api"
 import proxmoxApi from "proxmox-api"
 import type { RequestInit as UndiciRequestInit } from "undici"
@@ -11,6 +12,8 @@ let proxmoxClient: ReturnType<typeof proxmoxApi> | null = null
 const proxmoxAgent = new Agent({
   connect: { rejectUnauthorized: false },
 })
+
+const UPLOAD_TIMEOUT_MS = 60_000
 
 type FetchInterface = NonNullable<ProxmoxEngineOptions["fetch"]>
 
@@ -90,6 +93,69 @@ export function getProxmoxClient() {
 
   proxmoxClient = wrapProxmoxErrors(client)
   return proxmoxClient
+}
+
+/**
+ * Uploads a file to a storage on the platform's node and returns the task that
+ * moves it into place. The API client only sends form fields, not files.
+ */
+export async function uploadToProxmoxStorage({
+  content,
+  data,
+  filename,
+  storage,
+}: {
+  content: "import" | "iso"
+  data: Uint8Array
+  filename: string
+  storage: string
+}): Promise<string> {
+  const boundary = `hhn-cloud-${randomUUID()}`
+  const body = Buffer.concat([
+    Buffer.from(
+      [
+        `--${boundary}`,
+        'Content-Disposition: form-data; name="content"',
+        "",
+        content,
+        `--${boundary}`,
+        `Content-Disposition: form-data; name="filename"; filename="${filename}"`,
+        "Content-Type: application/octet-stream",
+        "",
+        "",
+      ].join("\r\n"),
+    ),
+    data,
+    Buffer.from(`\r\n--${boundary}--\r\n`),
+  ])
+
+  const url = `https://${env.PROXMOX_HOST}:8006/api2/json/nodes/${env.PROXMOX_NODE}/storage/${storage}/upload`
+
+  try {
+    const response = await proxmoxFetch(url, {
+      body,
+      headers: {
+        Authorization: `PVEAPIToken=${env.PROXMOX_TOKEN_ID}=${env.PROXMOX_TOKEN_SECRET}`,
+        "Content-Type": `multipart/form-data; boundary=${boundary}`,
+      },
+      method: "POST",
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    })
+    if (!response.ok) {
+      // Worded like the API client's errors, so it is formatted like them.
+      throw new Error(
+        `POST ${url} return Error ${response.status} ${response.statusText}: ${await response.text()}`,
+      )
+    }
+    const result = (await response.json()) as { data: string }
+    return result.data
+  } catch (error) {
+    console.error("Proxmox upload failed", { error, filename, storage })
+    if (error instanceof Error) {
+      error.message = redactHost(formatProxmoxErrorMessage(error.message))
+    }
+    throw error
+  }
 }
 
 export function isProxmoxAlreadyExistsError(error: unknown): boolean {

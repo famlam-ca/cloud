@@ -28,13 +28,20 @@ On a fresh database, sign in as a platform admin and use **Set up platform** on 
 
 ### Building templates from cloud images
 
-A template with a cloud image URL can be built, and later rebuilt from a newer image, from **Admin > Templates**. Proxmox downloads the image itself, imports it as the disk of a new VM in the template VMID range and converts that into a template. A rebuild goes to a new VMID and the template is switched over once it is ready, so new instances never wait on a missing template. Requirements:
+A template with a cloud image URL can be built, and later rebuilt from a newer image, from **Admin > Templates**. Proxmox downloads the image itself, imports it as the disk of a new VM in the template VMID range, boots that once to install the QEMU guest agent and converts it into a template. A rebuild goes to a new VMID and the template is switched over once it is ready, so new instances never wait on a missing template. Requirements:
 
 - Proxmox VE 9.x. Older 8.x releases lack some or all of the `import` content type this relies on.
 - A storage with the **Import** content type enabled (usually `local`, under Datacenter > Storage) to download images to, and one that holds disk images (e.g. `local-lvm`) for the template. Pick them in the build dialog, or preselect them with `PROXMOX_IMPORT_STORAGE` and `PROXMOX_TEMPLATE_STORAGE`.
+- DHCP and internet access on the cloud network's VLAN, for the build VM to download the guest agent.
 - The API token needs the `HHNCloudImport` role on the import storage (see [Proxmox](#proxmox)). Downloading from a URL also needs `Sys.Audit` and `Sys.Modify` on `/`, which the `HHNCloudSystem` role grants.
 
 The image is verified against the distribution's `SHA512SUMS`, `SHA256SUMS` or `CHECKSUM` file next to it when there is one, or against a checksum entered in the dialog.
+
+#### Guest agent
+
+Every built template has the [QEMU guest agent](https://pve.proxmox.com/wiki/Qemu-guest-agent) installed, so every instance has it from its first boot, also one without internet access. Proxmox uses it to shut instances down cleanly and to freeze their file systems during backups.
+
+Cloud images mostly come without it. The build therefore uploads a small seed disk next to the image, from which cloud-init installs the agent on the VM's first boot, resets what that boot left behind (cloud-init state, machine ID, SSH host keys, logs) and powers the VM off. The build then removes the DHCP leases the VM got. A VM that hasn't turned itself off after 15 minutes fails the build and is removed. This works for distributions that use apt, dnf, yum, zypper, pacman or apk.
 
 ## Infrastructure setup
 

@@ -19,10 +19,6 @@ export const roadmap: RoadmapItem[] = [
   },
   {
     stage: "next",
-    title: "`qemu-guest-agent` missing from VM template",
-  },
-  {
-    stage: "next",
     title: "Multi-network support (VLANs, multiple NICs, etc.)",
   },
   {
@@ -54,6 +50,11 @@ export const roadmap: RoadmapItem[] = [
   {
     stage: "wishlist",
     title: "VM migration between nodes (cold + live)",
+  },
+  {
+    note: "Installed while a template is built, so every new instance has it",
+    stage: "shipped",
+    title: "`qemu-guest-agent` in VM templates",
   },
   {
     stage: "shipped",

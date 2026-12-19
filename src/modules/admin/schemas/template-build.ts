@@ -26,6 +26,7 @@ export const TEMPLATE_BUILD_STAGE_LABELS: Record<TemplateBuildStage, string> = {
   converting: "Converting to template…",
   creating: "Importing disk…",
   downloading: "Downloading image…",
+  installing: "Installing guest agent…",
   switching: "Switching over…",
   verifying: "Looking up checksum…",
 }

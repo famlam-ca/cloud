@@ -1,0 +1,1 @@
+ALTER TYPE "public"."template_build_stage" ADD VALUE 'installing' BEFORE 'converting';

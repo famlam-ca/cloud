@@ -3,15 +3,21 @@ import { and, desc, eq, inArray, lt, sql } from "drizzle-orm"
 import { randomUUID } from "node:crypto"
 
 import { env } from "@/env"
-import { getProxmoxClient } from "@/lib/proxmox"
+import { getProxmoxClient, uploadToProxmoxStorage } from "@/lib/proxmox"
 import type { UserActivityActor } from "@/modules/activity/services/activity"
 import { logActivity } from "@/modules/activity/services/activity"
-import { waitForProxmoxTask } from "@/modules/instances/services/instance"
+import {
+  startInstance,
+  stopInstanceIfRunning,
+  waitForProxmoxTask,
+} from "@/modules/instances/services/instance"
+import { removeDhcpLeasesByMac } from "@/modules/networking/services/network"
 import { createNotification } from "@/modules/notifications/services/notification"
 import { operatingSystemTable, templateBuildTable } from "@/server/db/schema"
 import type { DB } from "@/server/db/utils"
 import { isUniqueConstraintError } from "@/server/db/utils"
 
+import { buildSeedImage } from "../helpers/seed-image"
 import type { Checksum, ChecksumAlgorithm } from "../helpers/template-image"
 import {
   checksumFileUrls,
@@ -21,8 +27,10 @@ import {
   importFileName,
   nextFreeVmid,
   parseChecksum,
+  seedFileFor,
   suggestTemplateVmid,
 } from "../helpers/template-image"
+import { SEED_LABEL, prepareSeedFiles } from "../helpers/template-prepare"
 import {
   addTemplateBuildJob,
   getTemplateBuildJobState,
@@ -48,6 +56,7 @@ const [VMID_MIN, VMID_MAX] = env.NEXT_PUBLIC_PROXMOX_TEMPLATE_VMID_RANGE
 
 const DOWNLOAD_TIMEOUT_MS = 60 * 60_000
 const IMPORT_TIMEOUT_MS = 30 * 60_000
+const PREPARE_TIMEOUT_MS = 15 * 60_000
 const TASK_POLL_INTERVAL_MS = 3000
 const CHECKSUM_FETCH_TIMEOUT_MS = 15_000
 const CHECKSUM_FILE_MAX_BYTES = 4 * 1024 * 1024
@@ -55,8 +64,13 @@ const CHECKSUM_FILE_MAX_BYTES = 4 * 1024 * 1024
 const TEMPLATE_HARDWARE = {
   agent: "enabled=1",
   boot: "order=scsi0",
+  // Proxmox's own default for new VMs. Without it they get kvm64, on which
+  // RHEL 9 and its relatives don't boot.
+  cpu: "x86-64-v2-AES",
   memory: "2048",
-  net0: "virtio,bridge=vmbr0",
+  // The instances' network: the VM gets an address there over DHCP while the
+  // guest agent is installed. Instances get their own network card.
+  net0: `virtio,bridge=vmbr0,tag=${env.OPNSENSE_CLOUD_NETWORK_VLAN_ID}`,
   ostype: "l26",
   scsihw: "virtio-scsi-pci",
   serial0: "socket",
@@ -461,9 +475,52 @@ async function notifyStarter(
 }
 
 /**
+ * Boots the new VM once to install the guest agent (see `prepareSeedFiles`)
+ * and waits until it has turned itself off, which it only does on success.
+ */
+async function prepareTemplateVm(vmid: number) {
+  const proxmox = getProxmoxClient()
+  await startInstance(proxmox, vmid)
+
+  const deadline = Date.now() + PREPARE_TIMEOUT_MS
+  while (Date.now() < deadline) {
+    const { status } = await proxmox.nodes
+      .$(env.PROXMOX_NODE)
+      .qemu.$(vmid)
+      .status.current.$get()
+    if (status === "stopped") return
+    await new Promise((resolve) => setTimeout(resolve, TASK_POLL_INTERVAL_MS))
+  }
+  throw new Error(
+    `The guest agent wasn't installed within ${PREPARE_TIMEOUT_MS / 60_000} minutes. The VM needs an address over DHCP and internet access on VLAN ${env.OPNSENSE_CLOUD_NETWORK_VLAN_ID}, and the image has to support cloud-init.`,
+  )
+}
+
+/**
+ * Gives back the address the VM got over DHCP while it was being prepared.
+ * Call it once the VM is off, or it asks for a new one. Never fails the build:
+ * a lease left behind expires by itself.
+ */
+async function releaseBuildLeases(vmid: number) {
+  try {
+    const config = await getProxmoxClient()
+      .nodes.$(env.PROXMOX_NODE)
+      .qemu.$(vmid)
+      .config.$get()
+    const mac = /(?:[0-9a-f]{2}:){5}[0-9a-f]{2}/i.exec(config.net0 ?? "")?.[0]
+    if (mac) await removeDhcpLeasesByMac(mac)
+  } catch (error) {
+    console.warn(
+      `Couldn't release the DHCP lease of template VM ${vmid}: ${errorMessage(error)}`,
+    )
+  }
+}
+
+/**
  * Builds the template: download the image to the import storage, create a
- * VM that imports it as its disk, convert it to a template, then point the
- * catalog at it and clean up. Runs in the template-build worker.
+ * VM that imports it as its disk, boot it once to install the guest agent,
+ * convert it to a template, then point the catalog at it and clean up. Runs in
+ * the template-build worker.
  */
 export async function runTemplateBuild(db: DB, buildId: string) {
   const build = await db.query.templateBuildTable.findFirst({
@@ -532,13 +589,23 @@ export async function runTemplateBuild(db: DB, buildId: string) {
     })
 
     await setStage(db, build.id, "creating")
+    const upload = await uploadToProxmoxStorage({
+      content: "import",
+      data: buildSeedImage(
+        SEED_LABEL,
+        prepareSeedFiles(`hhn-cloud-template-${build.id}`),
+      ),
+      filename: seedFileFor(fileName),
+      storage: build.importStorage,
+    })
+    await waitForProxmoxTask(proxmox, upload)
     const create = await node.qemu.$post({
       ...TEMPLATE_HARDWARE,
       description: `Built by HHN Cloud from ${build.imageUrl}`,
-      ide2: `${build.diskStorage}:cloudinit`,
       name: template.slug,
       pool: env.PROXMOX_POOL,
       scsi0: `${build.diskStorage}:0,import-from=${volume}`,
+      scsi1: `${build.diskStorage}:0,import-from=${seedFileFor(volume)}`,
       vmid,
     })
     await setStage(db, build.id, "creating", { vmCreatedAt: new Date() })
@@ -547,7 +614,21 @@ export async function runTemplateBuild(db: DB, buildId: string) {
       timeoutMs: IMPORT_TIMEOUT_MS,
     })
 
+    await setStage(db, build.id, "installing")
+    await prepareTemplateVm(vmid)
+    await releaseBuildLeases(vmid)
+
     await setStage(db, build.id, "converting")
+    // Swap the seed disk for the drive Proxmox writes each instance's own
+    // cloud-init settings to. `force` deletes the disk with it.
+    await waitForProxmoxTask(
+      proxmox,
+      await node.qemu.$(vmid).config.$post({
+        delete: "scsi1",
+        force: true,
+        ide2: `${build.diskStorage}:cloudinit`,
+      }),
+    )
     await waitForProxmoxTask(proxmox, await node.qemu.$(vmid).template.$post())
     if ((await getProxmoxTemplateState(vmid)) !== "template") {
       throw new Error(`VM ${vmid} did not become a template`)
@@ -590,16 +671,26 @@ export async function runTemplateBuild(db: DB, buildId: string) {
   }
 }
 
-async function cleanUpAfterBuild(build: BuildRow, volume: string) {
-  const warnings: string[] = []
-
-  try {
-    await deleteStorageVolume(volume)
-  } catch (error) {
-    warnings.push(
-      `The downloaded image ${volume} couldn't be removed: ${errorMessage(error)}.`,
-    )
+/** Removes the downloaded image and the seed disk uploaded next to it. */
+async function deleteImportedFiles(volume: string) {
+  const problems: string[] = []
+  for (const [what, file] of [
+    ["downloaded image", volume],
+    ["seed disk", seedFileFor(volume)],
+  ] as const) {
+    try {
+      await deleteStorageVolume(file)
+    } catch (error) {
+      problems.push(
+        `The ${what} ${file} couldn't be removed: ${errorMessage(error)}.`,
+      )
+    }
   }
+  return problems
+}
+
+async function cleanUpAfterBuild(build: BuildRow, volume: string) {
+  const warnings = await deleteImportedFiles(volume)
 
   if (build.previousVmid !== null && build.deletePrevious) {
     try {
@@ -646,9 +737,14 @@ export async function failTemplateBuild(
 
   // The VMID was free when the build started. Once the build got past
   // converting, the catalog has been/is being switched over to it, so it stays.
-  const unfinished = build.stage === "creating" || build.stage === "converting"
+  const unfinished =
+    build.stage === "creating" ||
+    build.stage === "installing" ||
+    build.stage === "converting"
   if (build.vmCreatedAt && unfinished) {
     try {
+      await stopInstanceIfRunning(getProxmoxClient(), build.targetVmid)
+      await releaseBuildLeases(build.targetVmid)
       await destroyProxmoxVm(build.targetVmid)
     } catch (cleanupError) {
       problems.push(
@@ -658,13 +754,7 @@ export async function failTemplateBuild(
   }
 
   if (build.importVolume) {
-    try {
-      await deleteStorageVolume(build.importVolume)
-    } catch (cleanupError) {
-      problems.push(
-        `The downloaded image ${build.importVolume} couldn't be removed: ${errorMessage(cleanupError)}.`,
-      )
-    }
+    problems.push(...(await deleteImportedFiles(build.importVolume)))
   }
 
   if (problems.length > 0) {

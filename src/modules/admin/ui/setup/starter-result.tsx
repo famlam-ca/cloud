@@ -49,11 +49,13 @@ export function StarterResult({
   onClose,
   pool,
   result,
+  vlanId,
 }: {
   node: string
   onClose: () => void
   pool: string
   result: StarterSeedResult
+  vlanId: number
 }) {
   const [building, setBuilding] = React.useState<string | null>(null)
   const [started, setStarted] = React.useState<ReadonlySet<string>>(new Set())
@@ -168,6 +170,7 @@ export function StarterResult({
                   node={node}
                   pool={pool}
                   templates={toCreate}
+                  vlanId={vlanId}
                 />
               </CollapsibleContent>
             </Collapsible>

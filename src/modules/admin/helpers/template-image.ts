@@ -129,3 +129,8 @@ export function importFileName(
 ) {
   return `${slug}-${buildId.slice(0, 8)}.${format}`
 }
+
+/** The seed disk that goes with a downloaded image, by file name or volume. */
+export function seedFileFor(image: string) {
+  return image.replace(/\.[^.]+$/, "-seed.raw")
+}

@@ -50,6 +50,8 @@ const fake = vi.hoisted(() => {
     }
   }
   return {
+    /** Whether a started VM installs the agent and turns itself off. */
+    agentInstalls: true,
     /** Every Proxmox call, in order, as "<what> <detail>". */
     calls: [] as string[],
     /** Checksum list served next to the image, or null for 404. */
@@ -59,12 +61,16 @@ const fake = vi.hoisted(() => {
     failTask: null as string | null,
     ForbiddenError,
     jobStates: new Map<string, string | null>(),
+    /** Cloud network leases in Kea. A VM that starts gets two. */
+    leases: [] as { address: string; hwaddr: string; if: string }[],
     /**
      * VMID → how many more cluster listings still show it as a plain VM once
      * it is a template, like Proxmox's lagging resource list.
      */
     listedAsVm: new Map<number, number>(),
     NotFoundError,
+    /** Make OPNsense calls fail, as if it were unreachable. */
+    opnsenseDown: false,
     /**
      * VMIDs held by VMs outside the platform's pool: the token cannot read
      * them, only learn from the cluster that they are taken.
@@ -75,6 +81,8 @@ const fake = vi.hoisted(() => {
     queued: [] as string[],
     /** Make reading a job's state fail, as if Redis were unreachable. */
     queueDown: false,
+    running: new Set<number>(),
+    seeds: [] as { content: string; data: Uint8Array; filename: string }[],
     storages: [] as { content: string; storage: string; type: string }[],
     vmConfigs: new Map<number, Record<string, unknown>>(),
     /** VMID → whether it is a template, on the platform's node. */
@@ -83,12 +91,22 @@ const fake = vi.hoisted(() => {
   }
 })
 
+const { BUILD_MAC, OTHER_LEASE } = vi.hoisted(() => ({
+  BUILD_MAC: "bc:24:11:00:00:01",
+  OTHER_LEASE: {
+    address: "192.168.80.50",
+    hwaddr: "bc:24:11:00:00:99",
+    if: "vlan0.80",
+  },
+}))
+
 vi.mock("@/env", () => ({
   env: {
     DATABASE_URL: process.env.TEST_DATABASE_URL,
     NEXT_PUBLIC_PROXMOX_CLOUD_VM_VMID_RANGE: [1, 2_000_000],
     NEXT_PUBLIC_PROXMOX_TEMPLATE_VMID_RANGE: [1, 2_000_000],
     NODE_ENV: "test",
+    OPNSENSE_CLOUD_NETWORK_VLAN_ID: "80",
     PROXMOX_IMPORT_STORAGE: "local",
     PROXMOX_NODE: "node",
     PROXMOX_POOL: "cloud",
@@ -108,10 +126,36 @@ vi.mock("@/modules/admin/queues/template-build-queue", () => ({
 vi.mock("@/modules/instances/services/instance", () => ({
   isVmidFree: async (_proxmox: unknown, vmid: number) =>
     !fake.vms.has(vmid) && !fake.outsidePool.has(vmid),
+  startInstance: async (_proxmox: unknown, vmid: number) => {
+    fake.calls.push(`start ${vmid}`)
+    fake.leases.push(
+      { address: "192.168.80.60", hwaddr: BUILD_MAC, if: "vlan0.80" },
+      { address: "192.168.80.61", hwaddr: BUILD_MAC, if: "vlan0.80" },
+    )
+    if (!fake.agentInstalls) fake.running.add(vmid)
+    return { vmid }
+  },
+  stopInstanceIfRunning: async (_proxmox: unknown, vmid: number) => {
+    if (fake.running.delete(vmid)) fake.calls.push(`stop ${vmid}`)
+  },
   waitForProxmoxTask: async (_proxmox: unknown, upid: string) => {
     if (fake.failTask && upid.includes(fake.failTask)) {
       throw new Error(`Task ${upid} failed: import error`)
     }
+  },
+}))
+vi.mock("@/lib/opnsense", () => ({
+  opnsenseClient: {
+    get: async () => {
+      if (fake.opnsenseDown) throw new Error("OPNsense is down")
+      return { data: { rows: [...fake.leases] } }
+    },
+    post: async (path: string) => {
+      const address = path.split("/").at(-1)
+      fake.calls.push(`release ${address}`)
+      fake.leases = fake.leases.filter((lease) => lease.address !== address)
+      return { data: { status: "ok" } }
+    },
   },
 }))
 vi.mock("@/lib/proxmox", () => {
@@ -119,6 +163,7 @@ vi.mock("@/lib/proxmox", () => {
     return {
       $delete: async () => {
         fake.calls.push(`destroy ${vmid}`)
+        if (fake.running.has(vmid)) throw new Error(`VM ${vmid} is running`)
         if (!fake.vms.delete(vmid)) throw new fake.NotFoundError(`VM ${vmid}`)
         return `UPID:destroy:${vmid}`
       },
@@ -127,7 +172,29 @@ vi.mock("@/lib/proxmox", () => {
         // or not, is a 403 rather than a 404.
         $get: async () => {
           if (!fake.vms.has(vmid)) throw new fake.ForbiddenError(`/vms/${vmid}`)
-          return { template: fake.vms.get(vmid) ? 1 : undefined }
+          return {
+            // Proxmox writes the MAC address it generated in upper case.
+            net0: `virtio=${BUILD_MAC.toUpperCase()},bridge=vmbr0,tag=80`,
+            template: fake.vms.get(vmid) ? 1 : undefined,
+          }
+        },
+        $post: async (params: Record<string, unknown>) => {
+          fake.calls.push(`configure ${vmid}`)
+          const { delete: removed, force: _force, ...changes } = params
+          const config = { ...fake.vmConfigs.get(vmid), ...changes }
+          delete config[String(removed)]
+          fake.vmConfigs.set(vmid, config)
+          return `UPID:configure:${vmid}`
+        },
+      },
+      status: {
+        current: {
+          $get: async () => {
+            if (!fake.running.has(vmid)) return { status: "stopped" }
+            // Still on: let the build's deadline pass by the next check.
+            vi.setSystemTime(Date.now() + 20 * 60_000)
+            return { status: "running" }
+          },
         },
       },
       template: {
@@ -215,6 +282,17 @@ vi.mock("@/lib/proxmox", () => {
       error instanceof fake.NotFoundError,
     isProxmoxPermissionError: (error: unknown) =>
       error instanceof fake.ForbiddenError,
+    uploadToProxmoxStorage: async (file: {
+      content: string
+      data: Uint8Array
+      filename: string
+      storage: string
+    }) => {
+      fake.calls.push(`upload ${file.storage}`)
+      fake.seeds.push(file)
+      fake.volumes.add(`${file.storage}:import/${file.filename}`)
+      return `UPID:upload:${file.storage}`
+    },
   }
 })
 
@@ -374,16 +452,21 @@ describe.skipIf(!TEST_DATABASE_URL)("template builds against Postgres", () => {
   })
 
   beforeEach(() => {
+    fake.agentInstalls = true
     fake.calls = []
     fake.checksumList = `${SHA256} *resolute-server-cloudimg-amd64.img\n`
     fake.downloads = []
     fake.failTask = null
     fake.jobStates = new Map()
     fake.listedAsVm = new Map()
+    fake.leases = [OTHER_LEASE]
+    fake.opnsenseDown = false
     fake.outsidePool = new Set()
     fake.proxmoxDown = false
     fake.queued = []
     fake.queueDown = false
+    fake.running = new Set()
+    fake.seeds = []
     fake.storages = [
       { content: "iso,vztmpl,import,backup", storage: "local", type: "dir" },
       { content: "images,rootdir", storage: "local-lvm", type: "lvmthin" },
@@ -785,6 +868,106 @@ describe.skipIf(!TEST_DATABASE_URL)("template builds against Postgres", () => {
       })
     })
   })
+
+  it("installs the guest agent before converting the VM", async () => {
+    await rolledBack(async (tx) => {
+      const { id } = await seed(tx)
+      const { id: buildId } = await templates("admin", tx).build.start(
+        buildInput(id),
+      )
+
+      await runTemplateBuild(asDb(tx), buildId)
+
+      expect(
+        fake.calls.filter((call) => !call.startsWith("delete-volume")),
+      ).toEqual([
+        "download local",
+        "upload local",
+        `create ${vmid}`,
+        `start ${vmid}`,
+        "release 192.168.80.60",
+        "release 192.168.80.61",
+        `configure ${vmid}`,
+        `template ${vmid}`,
+      ])
+      const [seedDisk] = fake.seeds
+      expect(seedDisk).toMatchObject({
+        content: "import",
+        filename: `ubuntu-${run}-${buildId.slice(0, 8)}-seed.raw`,
+      })
+      expect(Buffer.from(seedDisk?.data ?? []).toString("latin1")).toContain(
+        "qemu-guest-agent",
+      )
+      // On the instances' network while it installs, seed disk gone after.
+      expect(fake.vmConfigs.get(vmid)).toMatchObject({
+        agent: "enabled=1",
+        net0: "virtio,bridge=vmbr0,tag=80",
+      })
+      expect(fake.vmConfigs.get(vmid)).not.toHaveProperty("scsi1")
+      expect(fake.leases).toEqual([OTHER_LEASE])
+    })
+  })
+
+  it("still finishes when the DHCP lease can't be released", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    await rolledBack(async (tx) => {
+      const { id } = await seed(tx)
+      const { id: buildId } = await templates("admin", tx).build.start(
+        buildInput(id),
+      )
+      fake.opnsenseDown = true
+
+      await runTemplateBuild(asDb(tx), buildId)
+
+      expect(await buildRow(tx, buildId)).toMatchObject({
+        status: "succeeded",
+        warning: null,
+      })
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("OPNsense is down"),
+      )
+    })
+    warn.mockRestore()
+  })
+
+  it("fails and removes the VM when the guest agent never gets installed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      await rolledBack(async (tx) => {
+        const { id } = await seed(tx)
+        const { id: buildId } = await templates("admin", tx).build.start(
+          buildInput(id),
+        )
+        fake.agentInstalls = false
+
+        await expect(runTemplateBuild(asDb(tx), buildId)).rejects.toThrow(
+          /guest agent wasn't installed within 15 minutes.*VLAN 80/,
+        )
+
+        expect(fake.calls).not.toContain(`template ${vmid}`)
+        // The address is released only once the VM can't ask for it again.
+        expect(
+          fake.calls.filter((c) => /^(stop|release|destroy) /.test(c)),
+        ).toEqual([
+          `stop ${vmid}`,
+          "release 192.168.80.60",
+          "release 192.168.80.61",
+          `destroy ${vmid}`,
+        ])
+        expect(fake.leases).toEqual([OTHER_LEASE])
+        expect(fake.vms.has(vmid)).toBe(false)
+        expect(fake.volumes.size).toBe(0)
+        expect(await buildRow(tx, buildId)).toMatchObject({
+          stage: "installing",
+          status: "failed",
+          warning: null,
+        })
+        expect(await templateRow(tx, id)).toMatchObject({ status: "inactive" })
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  }, 15_000)
 
   it("cleans up after a failed import and leaves the template as it was", async () => {
     await rolledBack(async (tx) => {

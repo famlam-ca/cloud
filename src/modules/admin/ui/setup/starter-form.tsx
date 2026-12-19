@@ -269,6 +269,7 @@ export function StarterForm({
                       ...t,
                       pveVmid: Number(choices[t.slug].vmid),
                     }))}
+                    vlanId={networkContext.vlanId}
                   />
                 </CollapsibleContent>
               </Collapsible>
