@@ -3,11 +3,9 @@
 import {
   IconCheck,
   IconCopy,
-  IconDatabaseExport,
   IconDots,
   IconExternalLink,
   IconPlayerStopFilled,
-  IconShieldLock,
   IconTerminal2,
 } from "@tabler/icons-react"
 import { cn } from "cn"
@@ -187,24 +185,6 @@ export function InstanceRowActions({
             >
               <IconTerminal2 /> Access
             </DropdownMenuItem>
-            {has("instance:backup") && (
-              <DropdownMenuItem
-                render={
-                  <Link href={instanceHref(slug, instance.id, "/backups")} />
-                }
-              >
-                <IconDatabaseExport /> Backups
-              </DropdownMenuItem>
-            )}
-            {has("firewall:read") && (
-              <DropdownMenuItem
-                render={
-                  <Link href={instanceHref(slug, instance.id, "/firewall")} />
-                }
-              >
-                <IconShieldLock /> Firewall
-              </DropdownMenuItem>
-            )}
           </DropdownMenuGroup>
           {has("instance:power") && (
             <>
